@@ -33,7 +33,7 @@ jobs:
       # No dependency cache: a poisoned one would end up in the published tarball.
       - name: Set up Node
         id: node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
 
@@ -69,7 +69,7 @@ jobs:
 
       # registry-url writes the .npmrc the OIDC exchange depends on.
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ needs.pack.outputs.node-version }}
           registry-url: https://registry.npmjs.org
