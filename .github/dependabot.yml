@@ -63,13 +63,9 @@ updates:
       - dependency-name: typescript
         update-types:
           - version-update:semver-major
-      # This one is blocked rather than judged. ESLint 10 cannot install here at all:
-      # eslint-plugin-react declares a peer ceiling of eslint ^9.7 and 7.37.5 is the
-      # newest it has published, so npm ci fails on the peer conflict before a single
-      # rule runs. The rest of the stack is already ready, react-hooks,
-      # typescript-eslint and config-prettier all accept ^10. Drop this entry once
-      # eslint-plugin-react publishes a release that accepts eslint 10, and expect
-      # @eslint/js to move to 10.x in the same change.
+      # npm ci fails on peer conflicts with ESLint 10: eslint-plugin-react 7.37.5
+      # caps eslint at ^9.7 and eslint-plugin-jsx-a11y 6.10.2 at ^9. Drop this once
+      # both accept 10, and bump @eslint/js to 10 in the same change.
       - dependency-name: eslint
         update-types:
           - version-update:semver-major
