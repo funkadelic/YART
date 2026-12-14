@@ -55,7 +55,7 @@ const byCodeUnit = (a: string, b: string) => {
 };
 
 /** The only place a row's untyped fields are narrowed. */
-function parseFilmRows(rows: unknown[]): Film[] {
+export function parseFilmRows(rows: unknown[]): Film[] {
   return rows.map((row, at) => {
     if (!Array.isArray(row) || row.length !== COLUMNS.length) {
       throw new DatasetError(

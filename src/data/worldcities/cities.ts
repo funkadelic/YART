@@ -56,7 +56,7 @@ interface IndexedCity extends City {
 }
 
 /** The only place a row's untyped fields are narrowed. */
-function parseCityRows(rows: unknown[]): IndexedCity[] {
+export function parseCityRows(rows: unknown[]): IndexedCity[] {
   return rows.map((row, at) => {
     if (!Array.isArray(row) || row.length !== COLUMNS.length) {
       throw new DatasetError(

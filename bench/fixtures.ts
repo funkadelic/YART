@@ -1,5 +1,5 @@
-// Seeded rows shaped like the shipped datasets, which import as URL assets a
-// benchmark process has no bundler to resolve.
+// Seeded rows shaped like the shipped datasets, so a regenerated asset does not
+// change the results.
 
 import type { City } from "../src/api/getCities";
 import type { Film } from "../src/api/getFilms";
