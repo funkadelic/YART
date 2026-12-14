@@ -21,8 +21,9 @@ updates:
     commit-message:
       prefix: deps
       prefix-development: deps-dev
-    # Grouped so a routine week is two pull requests to review rather than a dozen.
-    # Each group is held to minor and patch only. A grouped major is unreviewable: nine
+    # Grouped so a routine week is a few pull requests rather than a dozen. Patches are
+    # apart from minors because a pull request of only patches merges itself once CI
+    # passes. No group takes majors. A grouped major is unreviewable: nine
     # of them arrived as one pull request that could not install, because a single held
     # back peer blocked the whole batch and took the other eight down with it. Majors
     # still arrive, one pull request each, so one can be judged and merged without
@@ -44,16 +45,22 @@ updates:
         patterns:
           - stylelint
           - "stylelint-*"
+      prod-dependencies-patch:
+        dependency-type: production
+        update-types:
+          - patch
       prod-dependencies:
         dependency-type: production
         update-types:
           - minor
+      dev-dependencies-patch:
+        dependency-type: development
+        update-types:
           - patch
       dev-dependencies:
         dependency-type: development
         update-types:
           - minor
-          - patch
     # The entries below are held on purpose, so none is reproposed every week. The
     # first is a decision: TypeScript 7 is the native port compiler, far too large to
     # ride in on a dependency sweep and be read as a routine version bump. The others
@@ -89,6 +96,11 @@ updates:
     commit-message:
       prefix: ci
     groups:
+      github-actions-patch:
+        patterns:
+          - "*"
+        update-types:
+          - patch
       github-actions:
         patterns:
           - "*"
