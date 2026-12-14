@@ -20,6 +20,9 @@ const CPU_SLOWDOWN = 4;
 /** Runs per interaction; each metric is gated on the median. */
 const REPEATS = 5;
 
+/** Copied from DatasetPage. A search that settles sooner than this skipped the debounce. */
+const SEARCH_DEBOUNCE_MS = 150;
+
 /** The smallest duration threshold the event observer accepts. */
 const EVENT_TIMING_FLOOR_MS = 16;
 
@@ -534,14 +537,33 @@ test("searching the whole dataset", async ({ page }, testInfo) => {
     keystrokes,
   );
   report(testInfo, "searchResults", results, resultFrames);
-  // A result arrives a frame or more after the input, so a zero means a dead probe.
   for (const ms of results) {
     expect(
       ms,
-      "the poll recorded nothing for a search over the whole dataset",
-    ).toBeGreaterThan(0);
+      "a search settled before the debounce could have elapsed",
+    ).toBeGreaterThanOrEqual(SEARCH_DEBOUNCE_MS);
   }
 });
+
+/** Blocks one frame and checks that the probe records it, because zero blocking while typing could also mean a dead probe. */
+async function expectLiveFrameProbe(page: Page): Promise<void> {
+  await collect(page, false);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          const end = performance.now() + 150;
+          while (performance.now() < end);
+          resolve();
+        });
+      }),
+  );
+  const { frames } = await collect(page, false);
+  expect(
+    Math.max(0, ...frames.map((frame) => frame.blockingDuration)),
+    "the observer recorded nothing for a deliberately blocked frame",
+  ).toBeGreaterThan(0);
+}
 
 /** Typing cadences either side of the search debounce, with the metrics each one reports. */
 const CADENCES = [
@@ -566,6 +588,7 @@ for (const cadence of CADENCES) {
     const table = page.getByRole("table");
     const searchBox = page.getByRole("textbox", { name: "Search" });
     const runs: Typing[] = [];
+    await expectLiveFrameProbe(page);
 
     for (let run = 0; run < REPEATS; run++) {
       runs.push(await measureTyping(page, cadence.delayMs));
@@ -596,5 +619,20 @@ for (const cadence of CADENCES) {
       frames,
       cadenceMs,
     );
+    // Over all runs, because one quick run can stay under the observer's floor.
+    expect(
+      Math.max(...runs.map((run) => run.keyMs)),
+      "the observer recorded no key event in any run",
+    ).toBeGreaterThan(0);
+    // Checks the observed cadence, because the delay only sets it roughly.
+    const observed = expect(
+      median(cadenceMs),
+      "the typing cadence fell on the wrong side of the debounce",
+    );
+    if (cadence.delayMs > SEARCH_DEBOUNCE_MS) {
+      observed.toBeGreaterThan(SEARCH_DEBOUNCE_MS);
+    } else {
+      observed.toBeLessThan(SEARCH_DEBOUNCE_MS);
+    }
   });
 }
