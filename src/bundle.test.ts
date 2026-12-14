@@ -33,6 +33,7 @@ import {
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 import { build } from "vite";
 import { expect, it } from "vitest";
 
@@ -67,6 +68,11 @@ const SHELL_DATASET: Readonly<Record<string, string>> = {
 // that follows each regression has stopped being a gate.
 const JS_CHUNK_SIZE_CEILING_BYTES = 512000;
 
+// Limits on the total gzipped size of each file type. On 2026-12-14 the build
+// emitted 80,690 bytes of JavaScript and 2,254 of CSS. Raise a limit only in
+// the change that needs it.
+const GZIP_BUDGET_BYTES = { ".js": 90_000, ".css": 3_000 };
+
 // Each emitted dataset carries a content hash in its name, so a corrected
 // dataset reaches a returning visitor instead of their cache.
 //
@@ -84,7 +90,7 @@ const HASHED_JSON_ASSET = /^(?:cities|films)-[A-Za-z0-9_-]{6,}\.json$/;
 const BUILD_TIMEOUT_MS = 60000;
 
 it(
-  "emits no dataset rows in any JavaScript chunk",
+  "emits no dataset rows in any JavaScript chunk and stays within its size budgets",
   async () => {
     // Built into a temporary directory, so running the suite leaves a
     // developer's own build output in the default path untouched.
@@ -121,6 +127,24 @@ it(
           statSync(join(assets, chunk)).size,
           `${chunk} is at or over the chunk-size ceiling`,
         ).toBeLessThan(JS_CHUNK_SIZE_CEILING_BYTES);
+      }
+
+      for (const [extension, budget] of Object.entries(GZIP_BUDGET_BYTES)) {
+        const total = emitted
+          .filter((name) => name.endsWith(extension))
+          .reduce(
+            (sum, name) =>
+              sum + gzipSync(readFileSync(join(assets, name))).length,
+            0,
+          );
+
+        expect(total, `the build emitted no ${extension} file`).toBeGreaterThan(
+          0,
+        );
+        expect(
+          total,
+          `the gzipped ${extension} total is over its budget`,
+        ).toBeLessThanOrEqual(budget);
       }
 
       const datasets = emitted.filter((name) => name.endsWith(".json"));
