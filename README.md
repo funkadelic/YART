@@ -44,6 +44,7 @@ A React and TypeScript single-page app for browsing large datasets in the browse
   - [Why the container debounces](#why-the-container-debounces)
   - [Why the comparator takes the direction](#why-the-comparator-takes-the-direction)
   - [Why the page is clamped where it is read](#why-the-page-is-clamped-where-it-is-read)
+  - [Why nothing reports from production](#why-nothing-reports-from-production)
 - [Testing](#testing)
   - [Unit tests](#unit-tests)
   - [Integration tests](#integration-tests)
@@ -605,6 +606,10 @@ The shared comparator takes the direction rather than being flipped by its calle
 ### Why the page is clamped where it is read
 
 The page position is clamped where it is read, not where it is stored. A result set that narrows renders the last available page; one that widens again restores the user to where they were. Nothing writes a corrected page back into state, which is what lets a position arrive from outside, from a click or from a restored address.
+
+### Why nothing reports from production
+
+The demo sends nothing anywhere: no error reporting, no Web Vitals beacon. A failure shows only to the reader who hit it, and performance is measured in CI by the benchmarks, the latency spec and Lighthouse. A static page with no server has nowhere to send a report of its own, and a hosted service would add a dependency and a privacy notice to a page that collects nothing. [Decision record 19](docs/adr/0019-nothing-reports-from-production.md) has the trade-off. A host using the package reports through its own error boundary.
 
 ## Testing
 
