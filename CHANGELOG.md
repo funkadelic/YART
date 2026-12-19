@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.5](https://github.com/funkadelic/YART/compare/v0.1.4...v0.1.5) (2026-12-19)
+
+
+### Dependencies
+
+* bump glob and style-dictionary ([#197](https://github.com/funkadelic/YART/issues/197)) ([2c43816](https://github.com/funkadelic/YART/commit/2c43816df9e50d034ffee9e0066d103e130fbb9c))
+
 ## [0.1.4](https://github.com/funkadelic/YART/compare/v0.1.3...v0.1.4) (2026-11-27)
 
 
