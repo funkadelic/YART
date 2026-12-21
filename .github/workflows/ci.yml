@@ -30,12 +30,13 @@ jobs:
       HAS_CHROMATIC: ${{ secrets.CHROMATIC_PROJECT_TOKEN != '' }}
     outputs:
       ui-checks: ${{ steps.scope.outputs.ui }}
+      heavy-checks: ${{ steps.scope.outputs.heavy }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Sonar reads blame to decide what counts as new code. A shallow clone
-          # leaves it none, so every line looks new.
+          # The next step diffs against the base commit, and Chromatic walks the
+          # history to find its baseline build.
           fetch-depth: 0
 
       # Turns off the browser suites, Lighthouse, the uploads and Chromatic when
@@ -66,6 +67,7 @@ jobs:
             fi
           fi
           echo "ui=$ui" >> "$GITHUB_OUTPUT"
+          echo "heavy=$heavy" >> "$GITHUB_OUTPUT"
           echo "HEAVY_CHECKS=$heavy" >> "$GITHUB_ENV"
           echo "UI_CHECKS=$ui" >> "$GITHUB_ENV"
 
@@ -107,6 +109,14 @@ jobs:
 
       - name: Test
         run: npm run test:coverage
+
+      - name: Upload coverage for Sonar
+        if: env.HEAVY_CHECKS == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: coverage/lcov.info
+          if-no-files-found: error
 
       - name: Build
         run: npm run build
@@ -210,25 +220,6 @@ jobs:
           --upload-token=${{ secrets.CODECOV_TOKEN }}
           --normalize-assets-pattern="[name]-[hash].js"
 
-      # The scanner's JRE and analyzer plugins, which it otherwise downloads on
-      # every run. ponytail: a fixed key never refreshes, so a plugin Sonar
-      # updates is fetched each run again; bump the key when that shows in the log.
-      - name: Cache SonarQube packages
-        if: github.actor != 'dependabot[bot]' && env.HEAVY_CHECKS == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.sonar/cache
-          key: ${{ runner.os }}-sonar
-
-      # After the browser suites, so a failing test reports as itself, not as an
-      # absent coverage report. Skipped for the updater, whose empty token would
-      # fail the job; a version bump touches no source for the scan to read.
-      - name: SonarQube scan
-        if: github.actor != 'dependabot[bot]' && env.HEAVY_CHECKS == 'true'
-        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-
       # Last, so the deploy gets a bundle that cleared every gate. The `if` carries
       # no status function, which keeps the implicit success(). Pushes to main only,
       # so a pull request builds and publishes nothing.
@@ -239,9 +230,9 @@ jobs:
           path: dist
 
       # Last, because every step above carries no status function and so inherits
-      # success(): a Chromatic failure placed earlier would skip the two uploads,
-      # the scan and the Pages artifact. It reads the archives the end-to-end
-      # tests already wrote, so it rebuilds and re-runs nothing.
+      # success(): a Chromatic failure placed earlier would skip the two uploads
+      # and the Pages artifact. It reads the archives the end-to-end tests already
+      # wrote, so it rebuilds and re-runs nothing.
       #
       # Exits once the build is uploaded rather than waiting out the capture, so
       # a slow queue cannot spend the job's budget. The accept gate is
@@ -301,6 +292,97 @@ jobs:
           else
             gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" > /dev/null
           fi
+
+  sonar:
+    name: Sonar
+    needs: verify
+    if: needs.verify.outputs.heavy-checks == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # id-token lets the Sonar auth step trade the job's OIDC token for a
+    # short-lived analysis token, so no Sonar secret is stored.
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      # Skip the scan when a pull request touches nothing Sonar reads, or for
+      # forks and Dependabot. Pushes to main always analyze so the new-code
+      # baseline stays current.
+      - name: Check whether Sonar analysis is needed
+        id: sonar
+        if: >-
+          !contains(github.event.pull_request.labels.*.name, 'autorelease: pending')
+          && github.actor != 'dependabot[bot]'
+          && (github.event_name != 'pull_request'
+              || github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "Not a pull request; analyzing to keep the main baseline current."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            echo "Base commit $BASE_SHA unavailable; analyzing rather than guessing."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          changed=$(git diff --name-only "${BASE_SHA}...HEAD")
+          if printf '%s\n' "$changed" \
+            | grep -qE '^(src/|sonar-project\.properties$|tsconfig\.json$|package(-lock)?\.json$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No analyzed sources changed; skipping Sonar."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download coverage
+        if: steps.sonar.outputs.run == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage
+          path: coverage
+
+      - name: Set up Node
+        if: steps.sonar.outputs.run == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # Sonar reads types from node_modules. Without them it misses deprecated
+      # calls and needless awaits on anything a dependency declares.
+      - name: Install
+        if: steps.sonar.outputs.run == 'true'
+        # npm expands variables named in .npmrc, so keep the OIDC request token out.
+        run: env -u ACTIONS_ID_TOKEN_REQUEST_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_URL npm ci --ignore-scripts
+
+      # The scanner's JRE and analyzer plugins, which it otherwise downloads on
+      # every run. ponytail: a fixed key never refreshes, so a plugin Sonar
+      # updates is fetched each run again; bump the key when that shows in the log.
+      - name: Cache SonarQube packages
+        if: steps.sonar.outputs.run == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+
+      # Exports SONAR_TOKEN for the scan; org and project key come from
+      # sonar-project.properties.
+      - name: SonarQube auth
+        if: steps.sonar.outputs.run == 'true'
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2
+
+      - name: SonarQube Scan
+        if: steps.sonar.outputs.run == 'true'
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
 
   # A job rather than its own workflow, because `needs` is what makes the publish
   # wait on the gate. The write permissions sit here so the job running untrusted
