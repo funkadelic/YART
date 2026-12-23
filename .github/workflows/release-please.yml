@@ -34,7 +34,7 @@ jobs:
 
       - name: Release please
         id: release
-        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+        uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
         with:
           # Branch protection requires Verify, which never runs on a PR the
           # workflow token opens, so the App authors the release PR.
