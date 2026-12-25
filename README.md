@@ -419,7 +419,7 @@ Keep passing the full `columns` array. The table leaves out the columns listed i
 
 ### Filtering columns
 
-Declare `filter` on a column: `"values"` lists its values as checkboxes, and `"range"` takes a minimum and a maximum over its numbers. Then pass `onFiltersChange`, turn it into a `filters` action, and give `labels` a `filters` group, which `englishTableLabels` already has. A control renders only when all three are there. The package root also exports the `ColumnFilter` type the handler takes.
+Declare `filter` on a column: `"values"` lists its values as checkboxes, and `"range"` takes a minimum and a maximum, on a column whose values are numbers or blank. Then pass `onFiltersChange`, turn it into a `filters` action, and give `labels` a `filters` group, which `englishTableLabels` already has. A control renders only when all three are there. The package root also exports the `ColumnFilter` type the handler takes.
 
 ```tsx
 // A builder of its own, since one builder issues each id once.
@@ -451,7 +451,7 @@ parseTableState(window.location.search, COLUMN_IDS, PART_COLUMNS);
 serializeTableState(state, window.location.search, PART_COLUMNS);
 ```
 
-The table applies `state.filters` with or without the controls, before it sorts. The lists are built from `rows`, so they follow your search, and they show the accessor's value, not what `renderCell` draws. Bounds are inclusive, and a row whose value is not a number is in no range. Keep `state.filters` one identity between changes, as `applyTableAction` does, because a new array filters and sorts again. `englishTableLabels.emptyAnnouncement` mentions only the search, so override it if a filter can empty your table.
+The table applies `state.filters` with or without the controls, before it sorts. The lists are built from `rows`, so they follow your search, and they show the accessor's value, not what `renderCell` draws. Bounds are inclusive, and a row with a blank value is in no range. Keep `state.filters` one identity between changes, as `applyTableAction` does, because a new array filters and sorts again. `englishTableLabels.emptyAnnouncement` mentions only the search, so override it if a filter can empty your table.
 
 Without the last argument, filters are neither read from the address nor written to it, and a `filter.` parameter of your own is carried through. With it, every key opening with `filter.` belongs to the table. Pass it to both functions or neither: with it on the parse alone, a filter the reader has cleared stays in the address, and with it on the write alone, a link's filters are removed unread. If your page shows no filter controls, leave it out, so a link cannot narrow a table the reader has no way to widen.
 
@@ -609,14 +609,14 @@ col.accessor("total", (row) => row.qty * row.unitPrice, { label: "Total" });
 
 Ids have to be unique. A builder throws on an id it has already issued, so use one builder per column array.
 
-| Option       | Type                          | Default                                                                                                 |
-| ------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `label`      | `string`                      | Required. The header text and the column's name in sort announcements                                   |
-| `numeric`    | `boolean`                     | `false`. When true, cells align to the end and use tabular figures                                      |
-| `renderCell` | `(value, row) => ReactNode`   | The value as a string, or an empty cell when it is `null` or `undefined`                                |
-| `filter`     | `"values" \| "range"`         | None. Lists the column's values, or takes a minimum and maximum over its numbers. See Filtering columns |
-| `compare`    | `(a, b, direction) => number` | The shared comparator, below                                                                            |
-| `width`      | `string`                      | Unused. Declared for a future row virtualizer                                                           |
+| Option       | Type                          | Default                                                                                              |
+| ------------ | ----------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `label`      | `string`                      | Required. The header text and the column's name in sort announcements                                |
+| `numeric`    | `boolean`                     | `false`. When true, cells align to the end and use tabular figures                                   |
+| `renderCell` | `(value, row) => ReactNode`   | The value as a string, or an empty cell when it is `null` or `undefined`                             |
+| `filter`     | `"values" \| "range"`         | None. Lists the column's values, or, for numbers, takes a minimum and maximum. See Filtering columns |
+| `compare`    | `(a, b, direction) => number` | The shared comparator, below                                                                         |
+| `width`      | `string`                      | Unused. Declared for a future row virtualizer                                                        |
 
 `renderCell` and `compare` receive the column's value already read, so neither has to know where it came from:
 

@@ -35,8 +35,11 @@ export interface ColumnOptions<T, V> {
   readonly label: string;
   readonly width?: string | undefined;
   readonly numeric?: boolean | undefined;
-  /** A list of the column's values, or a minimum and maximum over its numbers. */
-  readonly filter?: "values" | "range" | undefined;
+  /** A list of the column's values, or, for numbers, a minimum and maximum. */
+  readonly filter?:
+    | "values"
+    | ([V] extends [number | null | undefined] ? "range" : never)
+    | undefined;
   readonly renderCell?: ((value: V, row: T) => ReactNode) | undefined;
   readonly compare?:
     ((a: V, b: V, direction: SortDirection) => number) | undefined;

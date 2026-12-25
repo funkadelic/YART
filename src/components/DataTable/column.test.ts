@@ -139,13 +139,7 @@ describe("columns() id uniqueness", () => {
 });
 
 describe("columns() filters", () => {
-  const read = (value: unknown, filter: "values" | "range") => {
-    const column = col().accessor("field", () => value, {
-      label: "Field",
-      filter,
-    });
-    return column.filter?.read(part("A-1", 1, 1));
-  };
+  const row = part("A-1", 1, 1);
 
   it.each([
     [null, ""],
@@ -153,15 +147,24 @@ describe("columns() filters", () => {
     [0, "0"],
     ["north", "north"],
   ])("reads %j as the text %j for a value list", (value, text) => {
-    expect(read(value, "values")).toBe(text);
+    const column = col().accessor("field", (): unknown => value, {
+      label: "Field",
+      filter: "values",
+    });
+
+    expect(column.filter?.read(row)).toBe(text);
   });
 
   it.each([
     [7, 7],
     [null, Number.NaN],
-    ["7", Number.NaN],
   ])("reads %j as the number %s for a range", (value, number) => {
-    expect(read(value, "range")).toBe(number);
+    const column = col().accessor("field", () => value, {
+      label: "Field",
+      filter: "range",
+    });
+
+    expect(column.filter?.read(row)).toBe(number);
   });
 
   it("carries no filter unless one is asked for", () => {

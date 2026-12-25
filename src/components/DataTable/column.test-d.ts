@@ -8,6 +8,7 @@
 
 import { collatorFor } from "../../i18n/format";
 import { columns } from "./column";
+import type { ColumnOptions } from "./column";
 import type { DataTableLabels, DataTableProps } from "./DataTable";
 import type { TableState } from "./tableState";
 
@@ -143,6 +144,18 @@ export type AssertPinningIsOptional = Expect<
 /** Neither half of the column control is asked of an existing consumer. */
 export type AssertColumnHandlerIsOptional = Expect<
   Not<IsRequired<WidgetTableProps, "onHiddenColumnsChange">>
+>;
+
+/** The filters a column of one value type may declare. */
+type FilterOf<V> = NonNullable<ColumnOptions<unknown, V>["filter"]>;
+
+/** A range is offered over numbers, blanks included, and nothing else. */
+export type AssertNumbersTakeARange = Expect<
+  Equal<FilterOf<number | null | undefined>, "values" | "range">
+>;
+export type AssertTextTakesNoRange = Expect<Equal<FilterOf<string>, "values">>;
+export type AssertMixedValuesTakeNoRange = Expect<
+  Equal<FilterOf<string | number>, "values">
 >;
 
 /** A state and a hand-built column from before filtering still type-check. */
