@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Column } from "./column.js";
+import { activeFilters, filterRows } from "./filterRows.js";
 import {
   effectiveHiddenIds,
   type TableState,
@@ -256,8 +257,18 @@ export function DataTable<T, Id extends string>({
   onSortSettled,
   labels,
 }: DataTableProps<T, Id>) {
+  const filters = useMemo(
+    () => activeFilters(columns, state.filters),
+    [columns, state.filters],
+  );
+  // Filtered before the sort, so everything below counts what the sort returns.
+  const filteredRows = useMemo(
+    () => filterRows(rows, columns, filters),
+    [rows, columns, filters],
+  );
+
   const { sortedRows, sorting } = useSortedRows(
-    rows,
+    filteredRows,
     columns,
     state.sortColumnId,
     state.sortDirection,

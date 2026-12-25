@@ -481,3 +481,108 @@ describe("serializeTableState: hidden columns", () => {
     ).toBe("");
   });
 });
+
+/** A value list column, a range column and one with no filter. */
+const FILTER_COLUMNS = [
+  { id: "name", filter: { type: "values" } },
+  { id: "size", filter: { type: "range" } },
+  { id: "note" },
+] as const;
+
+/** The id union of those columns. */
+type FilterId = (typeof FILTER_COLUMNS)[number]["id"];
+
+const FILTER_IDS: readonly FilterId[] = ["name", "size", "note"];
+
+/** The filters an address gives a caller that passes its columns. */
+const parseFiltered = (search: string) =>
+  parseTableState(search, FILTER_IDS, FILTER_COLUMNS).filters;
+
+/** The address for these filters, written over an existing query. */
+const writeFiltered = (filters: TableState<FilterId>["filters"], search = "") =>
+  serializeTableState<FilterId>(
+    { ...DEFAULT_TABLE_STATE, filters },
+    search,
+    FILTER_COLUMNS,
+  );
+
+describe("filters in the address, without the columns", () => {
+  it("reads no filter and carries the parameter through a write", () => {
+    expect(parseTableState("?filter.size=min.1", WIDGET_COLUMN_IDS)).toEqual(
+      {},
+    );
+    expect(
+      serializeTableState(
+        stateWith({ filters: [{ columnId: "size", type: "range", min: 9 }] }),
+        "?filter.size=min.1",
+      ),
+    ).toBe("?filter.size=min.1");
+  });
+});
+
+describe("filters in the address, with the columns", () => {
+  it("reads values and bounds", () => {
+    expect(
+      parseFiltered(
+        "?filter.size=max.5&filter.name=b&filter.name=a&filter.name=b&filter.size=min.-1.5",
+      ),
+    ).toEqual([
+      { columnId: "name", type: "values", values: ["b", "a"] },
+      { columnId: "size", type: "range", min: -1.5, max: 5 },
+    ]);
+  });
+
+  it("reads an empty value as the blank one", () => {
+    expect(parseFiltered("?filter.name=")).toEqual([
+      { columnId: "name", type: "values", values: [""] },
+    ]);
+  });
+
+  it.each([
+    "?filter.nope=a",
+    "?filter.note=a",
+    "?filter.size=min.x",
+    "?filter.size=min.",
+    "?filter.size=min.%20",
+    "?filter.size=min.Infinity",
+    "?filter.size=5",
+  ])("leaves out %s", (search) => {
+    expect(parseFiltered(search)).toBeUndefined();
+  });
+
+  it("keeps the good bound beside a bad one, and reads a repeat as its first", () => {
+    expect(
+      parseFiltered("?filter.size=min.x&filter.size=max.7&filter.size=max.9"),
+    ).toEqual([{ columnId: "size", type: "range", max: 7 }]);
+  });
+
+  it("writes nothing for no filters", () => {
+    expect(writeFiltered(undefined)).toBe("");
+    expect(writeFiltered([])).toBe("");
+  });
+
+  it("writes one address whatever order the filters or values are in", () => {
+    const name = (values: string[]) =>
+      ({ columnId: "name", type: "values", values }) as const;
+    const size = {
+      columnId: "size",
+      type: "range",
+      min: 1,
+      max: 2,
+    } as const;
+    const address =
+      "?filter.name=a&filter.name=b&filter.size=min.1&filter.size=max.2";
+
+    expect(writeFiltered([name(["a", "b"]), size])).toBe(address);
+    expect(writeFiltered([size, name(["b", "a", "b"])])).toBe(address);
+  });
+
+  it("removes a stale filter key, keeps a foreign one, and omits an undeclared filter", () => {
+    expect(
+      writeFiltered(
+        [{ columnId: "note", type: "values", values: ["a"] }],
+        "?filter.nope=1&utm_source=x&filter.name=old",
+      ),
+    ).toBe("?utm_source=x");
+  });
+});

@@ -15,6 +15,7 @@ export {
   PAGE_SIZE_OPTIONS,
 } from "./components/DataTable/tableState.js";
 export type {
+  ColumnFilter,
   SortDirection,
   TableAction,
   TableState,

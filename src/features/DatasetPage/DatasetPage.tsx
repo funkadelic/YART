@@ -134,7 +134,7 @@ function DatasetView<T, Id extends string>({
   // already the restored view and the first page never flashes for a frame.
   const [tableState, setTableState] = useState<TableState<Id>>(() => ({
     ...DEFAULT_TABLE_STATE,
-    ...parseTableState(window.location.search, columnIds),
+    ...parseTableState(window.location.search, columnIds, columns),
   }));
 
   // The sort last on screen. The address waits for a requested sort to reach
@@ -211,8 +211,8 @@ function DatasetView<T, Id extends string>({
   }, [dispatch, search, query, retryAttempt]);
 
   // One address is one view, per resolved locale: the query string carries the search
-  // term, the sort, the page, the page size and the hidden columns, and the resolved
-  // locale is deliberately not among them, so two readers opening the same link see
+  // term, the sort, the page, the page size, the hidden columns and the filters, and
+  // the resolved locale is deliberately not among them, so two readers opening the same link see
   // the same rows in the order and the number format their own locale produces.
   // Putting the locale in the address would force the sender's language on the
   // recipient and would make the locale part of the table's view state.
@@ -221,7 +221,11 @@ function DatasetView<T, Id extends string>({
     // push. Skipped while a sort is still on its way to the screen, and when
     // the serialized state already matches.
     if (sortPending) return;
-    const next = serializeTableState(tableState, window.location.search);
+    const next = serializeTableState(
+      tableState,
+      window.location.search,
+      columns,
+    );
     if (next === window.location.search) return;
 
     // An empty query is written as the path, since "" resolves to the current
@@ -239,7 +243,7 @@ function DatasetView<T, Id extends string>({
     } catch {
       // The view state is unchanged and correct; only the address fell behind.
     }
-  }, [tableState, sortPending]);
+  }, [tableState, sortPending, columns]);
 
   // The functional updater form keeps these dependency arrays empty.
   const handleSort = useCallback((columnId: Id) => {
@@ -293,7 +297,7 @@ function DatasetView<T, Id extends string>({
 
       const restored: TableState<Id> = {
         ...DEFAULT_TABLE_STATE,
-        ...parseTableState(window.location.search, columnIds),
+        ...parseTableState(window.location.search, columnIds, columns),
       };
 
       setTableState((state) => ({
@@ -310,7 +314,7 @@ function DatasetView<T, Id extends string>({
     return () => {
       window.removeEventListener("popstate", handlePopState);
     };
-  }, [columnIds, cancelSearchCommit]);
+  }, [columnIds, columns, cancelSearchCommit]);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
 

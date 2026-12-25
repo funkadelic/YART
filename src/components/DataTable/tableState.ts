@@ -1,6 +1,20 @@
 /** Which way a sorted column runs. */
 export type SortDirection = "asc" | "desc";
 
+/** A filter on one column: any of the listed values, or a number within bounds. */
+export type ColumnFilter<Id extends string> =
+  | {
+      readonly columnId: Id;
+      readonly type: "values";
+      readonly values: readonly string[];
+    }
+  | {
+      readonly columnId: Id;
+      readonly type: "range";
+      readonly min?: number | undefined;
+      readonly max?: number | undefined;
+    };
+
 /** Everything the table remembers. Five separate writes would be five tears. */
 export interface TableState<Id extends string> {
   readonly sortColumnId: Id | null;
@@ -12,6 +26,8 @@ export interface TableState<Id extends string> {
   readonly hasSorted: boolean;
   /** Columns the reader has hidden; absent means none. */
   readonly hiddenColumnIds?: readonly Id[] | undefined;
+  /** The filters the reader has set; absent means none. */
+  readonly filters?: readonly ColumnFilter<Id>[] | undefined;
 }
 
 export type TableAction<Id extends string> =
@@ -22,6 +38,10 @@ export type TableAction<Id extends string> =
   | {
       readonly type: "hiddenColumns";
       readonly hiddenColumnIds: readonly Id[];
+    }
+  | {
+      readonly type: "filters";
+      readonly filters: readonly ColumnFilter<Id>[];
     };
 
 /** Where a table starts. Typed over no id, so it fits any id union. */
@@ -55,6 +75,8 @@ function changedBy<Id extends string>(
   action: Exclude<TableAction<Id>, { type: "page" | "hiddenColumns" }>,
 ): Partial<TableState<Id>> {
   switch (action.type) {
+    case "filters":
+      return { filters: action.filters };
     case "pageSize":
       return { pageSize: action.pageSize };
     case "query":
@@ -105,7 +127,7 @@ export function applyTableAction<Id extends string>(
     return state;
   }
 
-  // Sort, size and search replace rows, so those three return to page 1. Hidden
-  // columns already returned above; a sixth action has to decide.
+  // Sort, size, search and filters replace rows, so those four return to page 1.
+  // Hidden columns already returned above; a seventh action has to decide.
   return { ...state, ...changedBy(state, action), page: 1 };
 }

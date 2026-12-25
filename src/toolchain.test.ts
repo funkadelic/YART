@@ -490,7 +490,8 @@ const URL_KEYS_MODULE = "src/components/DataTable/tableStateUrl.ts";
 const ADDRESS_WRITERS = [ADDRESS_WRITER];
 
 /**
- * The five keys the query string owns, sorted.
+ * The five fixed keys the query string owns, sorted. A caller that passes its
+ * columns also owns the filter keys, which share one prefix.
  *
  * Pinned as a set instead of asserted as a floor, because the risk runs in the
  * other direction. A sixth entry for the locale would make the reader's language

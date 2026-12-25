@@ -73,6 +73,7 @@ describe("applyTableAction: the page", () => {
     ["sorting", { type: "sort", columnId: "name" }],
     ["changing the page size", { type: "pageSize", pageSize: 25 }],
     ["searching", { type: "query", query: "oslo" }],
+    ["filtering", { type: "filters", filters: [] }],
   ];
 
   for (const [label, action] of RESETS) {
@@ -162,6 +163,7 @@ describe("applyTableAction: purity", () => {
     { type: "pageSize", pageSize: 50 },
     { type: "query", query: "lima" },
     { type: "hiddenColumns", hiddenColumnIds: ["size"] },
+    { type: "filters", filters: [] },
   ];
 
   for (const action of EVERY_ACTION) {
@@ -227,5 +229,18 @@ describe("applyTableAction: hidden columns", () => {
 
     expect(next.hiddenColumnIds).toEqual(["size"]);
     expect(next.page).toBe(4);
+  });
+});
+
+describe("applyTableAction: filters", () => {
+  it("stores the given list and returns to the first page", () => {
+    const filters = [
+      { columnId: "size", type: "range", min: 1 },
+    ] as const satisfies TableState<WidgetColumnId>["filters"];
+
+    const next = applyTableAction(BASE, { type: "filters", filters });
+
+    expect(next.filters).toBe(filters);
+    expect(next.page).toBe(1);
   });
 });

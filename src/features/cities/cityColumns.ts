@@ -19,12 +19,13 @@ export function buildCityColumns(catalog: Catalog, tag: string) {
 
   return [
     col.key("name", { label: headings.name }),
-    col.key("country", { label: headings.country }),
-    col.key("capital", { label: headings.capital }),
+    col.key("country", { label: headings.country, filter: "values" }),
+    col.key("capital", { label: headings.capital, filter: "values" }),
     col.key("countryIso3", { label: headings.countryIso3 }),
     col.key("population", {
       label: headings.population,
       numeric: true,
+      filter: "range",
       renderCell: (value) => number.format(value),
     }),
   ];

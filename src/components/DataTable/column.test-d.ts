@@ -145,6 +145,15 @@ export type AssertColumnHandlerIsOptional = Expect<
   Not<IsRequired<WidgetTableProps, "onHiddenColumnsChange">>
 >;
 
+/** A state and a hand-built column from before filtering still type-check. */
+export type AssertFiltersAreOptional = Expect<
+  Not<IsRequired<TableState<WidgetColumnId>, "filters">>
+>;
+
+export type AssertColumnFilterIsOptional = Expect<
+  Not<IsRequired<WidgetTableProps["columns"][number], "filter">>
+>;
+
 export type AssertColumnLabelIsOptional = Expect<
   Not<IsRequired<DataTableLabels, "columnVisibility">>
 >;

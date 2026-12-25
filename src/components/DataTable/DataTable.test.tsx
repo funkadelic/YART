@@ -591,3 +591,74 @@ describe("DataTable sticky header", () => {
     expect(container).toHaveClass(styles.stickyHeader!);
   });
 });
+
+describe("DataTable filtering", () => {
+  /** Counts how often the filter reads a row. */
+  const read = vi.fn((part: Part) => part.sku);
+  const spied = [
+    {
+      ...columns<Part>(collatorFor("en-US")).key("sku", { label: "SKU" }),
+      filter: { type: "values" as const, read },
+    },
+    PART_COLUMNS[1]!,
+  ];
+  const props = {
+    ...baseProps,
+    columns: spied,
+    rows: PARTS,
+    loading: false,
+    datasetReady: true,
+    errorMessage: null,
+  };
+  const skuFilter = [
+    { columnId: "sku", type: "values", values: ["a", "c"] },
+  ] as const;
+  const cells = () =>
+    screen.getAllByRole("cell").map((cell) => cell.textContent);
+
+  it("shows the filtered rows, counts them everywhere, and still sorts", () => {
+    render(
+      <DataTable
+        {...props}
+        state={{
+          ...DEFAULT_TABLE_STATE,
+          sortColumnId: "qty",
+          sortDirection: "asc",
+          filters: skuFilter,
+        }}
+      />,
+    );
+
+    expect(cells()).toEqual(["c", "1", "a", "3"]);
+    expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "3");
+    expect(screen.getByRole("table")).toHaveAccessibleName(
+      "Parts, 2 entries, sorted by Quantity asc",
+    );
+    expect(document.body).toHaveTextContent("Showing 2 parts out of 2");
+  });
+
+  it("ignores a filter on a column that declares none", () => {
+    render(
+      <DataTable
+        {...props}
+        state={{
+          ...DEFAULT_TABLE_STATE,
+          filters: [{ columnId: "qty", type: "values", values: ["3"] }],
+        }}
+      />,
+    );
+
+    expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "4");
+  });
+
+  it("does not filter again for a change of page", () => {
+    const state = { ...DEFAULT_TABLE_STATE, filters: skuFilter };
+    const { rerender } = render(<DataTable {...props} state={state} />);
+    const calls = read.mock.calls.length;
+    expect(calls).toBeGreaterThan(0);
+
+    rerender(<DataTable {...props} state={{ ...state, page: 2 }} />);
+
+    expect(read).toHaveBeenCalledTimes(calls);
+  });
+});

@@ -89,6 +89,23 @@ test("a reload keeps a column hidden and the sort on it", async ({ page }) => {
   await expectHidden();
 });
 
+test("a link that names filters opens the filtered table", async ({ page }) => {
+  const address = "/?filter.country=Japan&filter.population=min.1000000";
+  const expectFiltered = async () => {
+    await expect(page.getByRole("table")).toHaveAccessibleName(
+      "City data with 14 entries, currently not sorted",
+      { timeout: DATASET_READY_TIMEOUT_MS },
+    );
+    await expect(page).toHaveURL(address);
+  };
+
+  await page.goto(address);
+  await expectFiltered();
+
+  await page.reload();
+  await expectFiltered();
+});
+
 test("the keyboard alone hides a column", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("table")).toBeVisible({

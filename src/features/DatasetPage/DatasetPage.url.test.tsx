@@ -792,3 +792,24 @@ describe("DatasetPage and the address on the films page", () => {
     expect(window.location.hash).toBe("#credits");
   });
 });
+
+describe("DatasetPage, the address, and filters", () => {
+  it("paints the filtered rows on the first render, until a traversal drops the filter", async () => {
+    openAt("?filter.country=Country+2");
+
+    render(<DatasetPage config={pageOf()} />);
+    await screen.findByRole("table");
+
+    expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "2");
+    expect(screen.getByText("City 2")).toBeInTheDocument();
+    expect(window.location.search).toBe("?filter.country=Country+2");
+
+    openAt("/");
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+
+    expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "51");
+    expect(window.location.search).toBe("");
+  });
+});
