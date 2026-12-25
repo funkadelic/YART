@@ -15,7 +15,7 @@ With it, above 768px the wrapper uses `overflow: clip`, which rounds the corners
 
 A host with a fixed header of its own sets `--yart-sticky-offset`. It is read with a zero fallback and declared nowhere, so it can be set on the root or on any ancestor of the table. Overriding the cells' inset through a class name was refused, since class names are best effort. Registering the property with `@property`, which would accept a unitless zero, was refused too: the floor includes Firefox 120, and `@property` arrives in 128.
 
-A focusable element in one of the table's own cells gets a `scroll-margin-block-start` of the offset plus the height of a two-line header, built from the padding token and the font size, so a control tabbed to backward does not stop behind the header. The rule has no specificity, so a consumer's own unlayered scroll margin wins. A layered one, such as a Tailwind utility, does not.
+A link, a button, a form field, a `summary`, or an element with `tabindex` or `contenteditable` in one of the table's own cells gets a `scroll-margin-block-start` of the offset plus the height of a two-line header, built from the padding token and the font size, so a control tabbed to backward does not stop behind the header. The rule has no specificity, so a consumer's own unlayered scroll margin wins. A layered one, such as a Tailwind utility, does not.
 
 ## Consequences
 
@@ -27,7 +27,7 @@ A clipped box cannot be scrolled by script, so on wide screens a control pushed 
 
 A popover rendered inside a cell cannot rise above a host element that has a `z-index`. The body is positioned, so absolute content in a cell with no positioned ancestor of its own is placed against the body and clipped by the wrapper.
 
-A focusable element in a scroller of its own inside a cell gets the scroll margin too.
+Other focusable elements, such as an `iframe`, get no margin and can take focus behind the header. The listed ones get it inside a scroller of their own in a cell too.
 
 A header label that wraps to three lines, or a line height above 1.5, can leave part of a focused control behind the header.
 

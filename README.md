@@ -118,7 +118,7 @@ A React and TypeScript single-page app for browsing large datasets in the browse
 - While columns are hidden, the table reports its full column count and each cell its place in it
 - Under forced colors the borders, the focus ring and the chosen theme segment are repainted from the reader's own palette
 - The table scrolls horizontally on narrow viewports instead of overflowing, and becomes a named tab stop there so keyboard users can scroll it
-- With `stickyHeader`, on screens wider than 768px the header row stays at the top of the window while the page scrolls, and a control tabbed to inside a cell scrolls clear of it
+- With `stickyHeader`, on screens wider than 768px the header row stays in view while the page scrolls, unless a wrapper around the table clips or scrolls on its own. A link or form control tabbed to inside a cell scrolls clear of a header up to two lines tall
 - The theme control is three native radios, so the arrow keys move between them and the whole group is a single tab stop
 - Every foreground and background pair is checked against the WCAG contrast ratio in both themes, computed from the shipped stylesheet rather than from a copy of it
 
