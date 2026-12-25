@@ -6,7 +6,11 @@ import {
   type ReactNode,
 } from "react";
 import type { Column } from "./column.js";
-import type { TableState, SortDirection } from "./tableState.js";
+import {
+  effectiveHiddenIds,
+  type TableState,
+  type SortDirection,
+} from "./tableState.js";
 import { TableHead } from "./TableHead.js";
 import { TableBody } from "./TableBody.js";
 import { Pagination, type PaginationLabels } from "./Pagination.js";
@@ -214,6 +218,13 @@ export function DataTable<T, Id extends string>({
   const activeLabel =
     columns.find((column) => column.id === state.sortColumnId)?.label ?? "";
 
+  // Passed beside the full column array, never as a filtered copy: a new array
+  // identity would drop the sort cache and lose a sort on a hidden column.
+  const hiddenIds = effectiveHiddenIds(
+    columns.map((column) => column.id),
+    state.hiddenColumnIds ?? [],
+  );
+
   const captionId = useId();
   const [scrollerRef, scrollsInline] = useInlineOverflow();
   // a11y: a named tab stop only while the table scrolls sideways. The sort
@@ -249,6 +260,8 @@ export function DataTable<T, Id extends string>({
           <table
             className={styles.table}
             aria-rowcount={sortedRows.length + HEADER_ROW_COUNT}
+            // a11y: with columns hidden, the table states its full width.
+            aria-colcount={hiddenIds.length > 0 ? columns.length : undefined}
           >
             <caption id={captionId} className={styles.srOnly}>
               {labels.caption(
@@ -258,6 +271,7 @@ export function DataTable<T, Id extends string>({
             </caption>
             <TableHead
               columns={columns}
+              hiddenIds={hiddenIds}
               sortColumnId={state.sortColumnId}
               sortDirection={state.sortDirection}
               onSortChange={onSortChange}
@@ -265,6 +279,7 @@ export function DataTable<T, Id extends string>({
             <TableBody
               rows={paginatedData}
               columns={columns}
+              hiddenIds={hiddenIds}
               getRowId={getRowId}
               firstRowIndex={
                 (effectivePage - 1) * state.pageSize + 1 + HEADER_ROW_COUNT

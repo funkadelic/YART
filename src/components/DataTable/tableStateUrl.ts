@@ -1,6 +1,7 @@
 import {
   DEFAULT_TABLE_STATE,
   PAGE_SIZE_OPTIONS,
+  effectiveHiddenIds,
   type TableState,
 } from "./tableState.js";
 
@@ -15,6 +16,7 @@ const URL_KEYS = {
   sort: "sort",
   page: "page",
   size: "size",
+  hidden: "hide",
 } as const;
 
 const OWNED_KEYS: readonly string[] = Object.values(URL_KEYS);
@@ -73,6 +75,20 @@ function parsePageSize<Id extends string>(
   return PAGE_SIZE_OPTIONS.includes(pageSize) ? { pageSize } : {};
 }
 
+/** One key per hidden column, so no separator can collide with an id. */
+function parseHidden<Id extends string>(
+  raw: readonly string[],
+  validColumnIds: readonly Id[],
+): Partial<TableState<Id>> {
+  const hiddenColumnIds = effectiveHiddenIds(validColumnIds, raw);
+  return hiddenColumnIds.length === 0 ? {} : { hiddenColumnIds };
+}
+
+/** Orders ids by code unit, so one hidden set has one address. */
+function byCodeUnit(a: string, b: string): number {
+  return a < b ? -1 : Number(a > b);
+}
+
 /**
  * Reads whatever of the view state a query string carries. Total by
  * construction, since a value failing validation is left out, so no parameter
@@ -82,7 +98,7 @@ export function parseTableState<Id extends string>(
   search: string,
   validColumnIds: readonly Id[],
 ): Partial<TableState<Id>> {
-  // A repeated key reads as its first occurrence.
+  // A repeated key reads as its first occurrence, except the hidden columns.
   const params = new URLSearchParams(search);
 
   return {
@@ -90,6 +106,7 @@ export function parseTableState<Id extends string>(
     ...parseSort(params.get(URL_KEYS.sort), validColumnIds),
     ...parsePage<Id>(params.get(URL_KEYS.page)),
     ...parsePageSize<Id>(params.get(URL_KEYS.size)),
+    ...parseHidden(params.getAll(URL_KEYS.hidden), validColumnIds),
   };
 }
 
@@ -119,6 +136,10 @@ export function serializeTableState<Id extends string>(
 
   if (state.pageSize !== DEFAULT_TABLE_STATE.pageSize) {
     next.set(URL_KEYS.size, String(state.pageSize));
+  }
+
+  for (const id of [...new Set(state.hiddenColumnIds)].sort(byCodeUnit)) {
+    next.append(URL_KEYS.hidden, id);
   }
 
   for (const [key, value] of new URLSearchParams(search)) {

@@ -428,3 +428,56 @@ describe("the round trip for a column id that begins with the prefix", () => {
     });
   });
 });
+
+describe("parseTableState: hidden columns", () => {
+  it("reads a hidden column", () => {
+    expect(parseTableState("?hide=size", WIDGET_COLUMN_IDS)).toEqual({
+      hiddenColumnIds: ["size"],
+    });
+  });
+
+  it("drops unknown and repeated ids", () => {
+    expect(
+      parseTableState("?hide=nope&hide=size&hide=size", WIDGET_COLUMN_IDS),
+    ).toEqual({ hiddenColumnIds: ["size"] });
+  });
+
+  it.each([
+    ["unknown ids only", "?hide=nope&hide=other"],
+    ["an empty value", "?hide="],
+    ["every column", "?hide=size&hide=name"],
+  ])("leaves the field out for %s", (_label, search) => {
+    expect(parseTableState(search, WIDGET_COLUMN_IDS)).toEqual({});
+  });
+});
+
+describe("serializeTableState: hidden columns", () => {
+  it("writes one pair per id, after size and before unowned parameters", () => {
+    expect(
+      serializeTableState(
+        stateWith({ pageSize: 25, hiddenColumnIds: ["size", "name"] }),
+        "?utm_source=news&hide=old",
+      ),
+    ).toBe("?size=25&hide=name&hide=size&utm_source=news");
+  });
+
+  it("writes one address for either order", () => {
+    for (const hiddenColumnIds of [
+      ["name", "size", "name"],
+      ["size", "name"],
+    ] as const) {
+      expect(serializeTableState(stateWith({ hiddenColumnIds }), "")).toBe(
+        "?hide=name&hide=size",
+      );
+    }
+  });
+
+  it.each([
+    ["an absent list", undefined],
+    ["an empty list", []],
+  ])("writes nothing for %s", (_label, hiddenColumnIds) => {
+    expect(
+      serializeTableState(stateWith({ hiddenColumnIds }), "?hide=size"),
+    ).toBe("");
+  });
+});

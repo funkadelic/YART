@@ -175,3 +175,97 @@ describe("DataTable", () => {
     expect(settled).toHaveBeenLastCalledWith("qty", "asc");
   });
 });
+
+/** Three columns, so hiding the middle one leaves a gap in the positions. */
+const WIDE_COLUMNS = [
+  ...PART_COLUMNS,
+  builder.accessor("total", (part) => part.qty * 10, {
+    label: "Total",
+    numeric: true,
+  }),
+];
+
+/** Given in an order no sort produces. */
+const PARTS: readonly Part[] = [
+  { sku: "b", qty: 2 },
+  { sku: "a", qty: 3 },
+  { sku: "c", qty: 1 },
+];
+
+describe("DataTable with hidden columns", () => {
+  const props = {
+    ...baseProps,
+    columns: WIDE_COLUMNS,
+    rows: PARTS,
+    loading: false,
+    datasetReady: true,
+    errorMessage: null,
+  };
+
+  /** The rendered header texts, in order. */
+  const headers = () =>
+    screen.getAllByRole("columnheader").map((cell) => cell.textContent);
+
+  it("drops the header and cells, and says where the rest sit", () => {
+    render(
+      <DataTable
+        {...props}
+        state={{ ...DEFAULT_TABLE_STATE, hiddenColumnIds: ["qty"] }}
+      />,
+    );
+
+    expect(headers()).toEqual(["SKU", "Total"]);
+    expect(screen.getByRole("table")).toHaveAttribute("aria-colcount", "3");
+    for (const row of screen.getAllByRole("row")) {
+      expect(
+        [...row.children].map((cell) => cell.getAttribute("aria-colindex")),
+      ).toEqual(["1", "3"]);
+    }
+  });
+
+  it("sets neither column attribute while nothing is hidden", () => {
+    const { container } = render(<DataTable {...props} />);
+
+    expect(container.querySelector("[aria-colcount]")).toBeNull();
+    expect(container.querySelector("[aria-colindex]")).toBeNull();
+  });
+
+  it("keeps a sort on a hidden column applied and named", () => {
+    render(
+      <DataTable
+        {...props}
+        state={{
+          ...DEFAULT_TABLE_STATE,
+          sortColumnId: "qty",
+          sortDirection: "asc",
+          hiddenColumnIds: ["qty"],
+        }}
+      />,
+    );
+
+    expect(headers()).toEqual(["SKU", "Total"]);
+    expect(
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => row.firstElementChild?.textContent),
+    ).toEqual(["c", "b", "a"]);
+    expect(screen.getByRole("table")).toHaveAccessibleName(
+      "Parts, 3 entries, sorted by Quantity asc",
+    );
+  });
+
+  it("shows every column for a state that names them all", () => {
+    render(
+      <DataTable
+        {...props}
+        state={{
+          ...DEFAULT_TABLE_STATE,
+          hiddenColumnIds: ["sku", "qty", "total"],
+        }}
+      />,
+    );
+
+    expect(headers()).toEqual(["SKU", "Quantity", "Total"]);
+  });
+});

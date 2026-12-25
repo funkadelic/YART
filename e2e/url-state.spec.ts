@@ -69,6 +69,26 @@ test("a reload restores the whole view from the address", async ({ page }) => {
   await expect(page).toHaveURL(RESTORED_ADDRESS);
 });
 
+test("a reload keeps a column hidden and the sort on it", async ({ page }) => {
+  const address = "/?q=san&sort=-population&hide=population";
+  const expectHidden = async () => {
+    await expect(page.getByRole("table")).toHaveAccessibleName(
+      RESTORED_CAPTION,
+      { timeout: DATASET_READY_TIMEOUT_MS },
+    );
+    await expect(
+      page.getByRole("columnheader", { name: "Population", exact: true }),
+    ).toHaveCount(0);
+    await expect(page).toHaveURL(address);
+  };
+
+  await page.goto(address);
+  await expectHidden();
+
+  await page.reload();
+  await expectHidden();
+});
+
 test("a page past the end of the results clamps the view and keeps the address", async ({
   page,
 }) => {

@@ -418,8 +418,8 @@ describe("DatasetPage and the address", () => {
 });
 
 describe("DatasetPage, the address, and the search term", () => {
-  it("paints all five values on the first render for a link that carries all four keys", async () => {
-    openAt("?q=City&sort=-population&page=2&size=25");
+  it("paints every value on the first render for a link that carries all five keys", async () => {
+    openAt("?q=City&sort=-population&page=2&size=25&hide=country");
 
     render(<DatasetPage config={pageOf()} />);
     await screen.findByRole("table");
@@ -430,9 +430,12 @@ describe("DatasetPage, the address, and the search term", () => {
     ).toHaveAttribute("aria-sort", "descending");
     expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
     expect(screen.getByLabelText("Per page:")).toHaveValue("25");
+    expect(
+      screen.queryByRole("columnheader", { name: "Country" }),
+    ).not.toBeInTheDocument();
     // Already canonical, so the arriving link is left exactly as it was.
     expect(window.location.search).toBe(
-      "?q=City&sort=-population&page=2&size=25",
+      "?q=City&sort=-population&page=2&size=25&hide=country",
     );
   });
 
@@ -498,17 +501,39 @@ describe("DatasetPage, the address, and the search term", () => {
     expect(config.search).toHaveBeenCalledWith({ searchTerm: "City" });
   });
 
-  // A link stating the defaults out loud is the same view as a link stating
-  // nothing, so the write that follows removes all four keys and leaves the
-  // address a bare path.
+  // A link stating the defaults is the same view as one stating nothing, so the
+  // write removes all five keys.
   it("leaves no query at all for a link whose every value is the default", async () => {
-    openAt("?q=&sort=&page=1&size=10");
+    openAt("?q=&sort=&page=1&size=10&hide=");
 
     render(<DatasetPage config={pageOf()} />);
     await screen.findByRole("table");
 
     expect(screen.getByRole("textbox", { name: "Search" })).toHaveValue("");
     expect(screen.getByText("Page 1 of 5")).toBeInTheDocument();
+    expect(window.location.search).toBe("");
+  });
+});
+
+describe("DatasetPage, the address, and hidden columns", () => {
+  const populationHeader = () =>
+    screen.queryByRole("columnheader", { name: "Population" });
+
+  it("paints without a column the link hides, until a traversal brings it back", async () => {
+    openAt("?hide=population");
+
+    render(<DatasetPage config={pageOf()} />);
+    await screen.findByRole("table");
+
+    expect(populationHeader()).not.toBeInTheDocument();
+    expect(window.location.search).toBe("?hide=population");
+
+    openAt("/");
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+
+    expect(populationHeader()).toBeInTheDocument();
     expect(window.location.search).toBe("");
   });
 });

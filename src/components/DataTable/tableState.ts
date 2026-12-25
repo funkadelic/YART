@@ -10,13 +10,19 @@ export interface TableState<Id extends string> {
   readonly query: string;
   /** A cleared sort and a sort never applied otherwise look the same. */
   readonly hasSorted: boolean;
+  /** Columns the reader has hidden; absent means none. */
+  readonly hiddenColumnIds?: readonly Id[] | undefined;
 }
 
 export type TableAction<Id extends string> =
   | { readonly type: "sort"; readonly columnId: Id }
   | { readonly type: "page"; readonly page: number }
   | { readonly type: "pageSize"; readonly pageSize: number }
-  | { readonly type: "query"; readonly query: string };
+  | { readonly type: "query"; readonly query: string }
+  | {
+      readonly type: "hiddenColumns";
+      readonly hiddenColumnIds: readonly Id[];
+    };
 
 /** Where a table starts. Typed over no id, so it fits any id union. */
 export const DEFAULT_TABLE_STATE: TableState<never> = {
@@ -31,10 +37,22 @@ export const DEFAULT_TABLE_STATE: TableState<never> = {
 /** The page sizes offered, and the rule validating a size from outside. */
 export const PAGE_SIZE_OPTIONS: readonly number[] = [10, 25, 50, 100];
 
+/**
+ * The ids actually hidden: known ones, once each, in column order, and none
+ * when the request would leave no column on screen.
+ */
+export function effectiveHiddenIds<Id extends string>(
+  columnIds: readonly Id[],
+  requested: readonly string[],
+): readonly Id[] {
+  const hidden = columnIds.filter((id) => requested.includes(id));
+  return hidden.length < columnIds.length ? hidden : [];
+}
+
 /** The fields an action changes, before the shared page reset lands on top. */
 function changedBy<Id extends string>(
   state: TableState<Id>,
-  action: Exclude<TableAction<Id>, { type: "page" }>,
+  action: Exclude<TableAction<Id>, { type: "page" | "hiddenColumns" }>,
 ): Partial<TableState<Id>> {
   switch (action.type) {
     case "pageSize":
@@ -75,6 +93,11 @@ export function applyTableAction<Id extends string>(
     return { ...state, page: action.page };
   }
 
+  // Hiding a column changes no rows, so the page is kept.
+  if (action.type === "hiddenColumns") {
+    return { ...state, hiddenColumnIds: action.hiddenColumnIds };
+  }
+
   // The one action a control can emit at its current value, because the
   // debounce commits any pause, including a sequence that undoes itself. The
   // identical object comes back, so there is no render and no address write.
@@ -82,8 +105,7 @@ export function applyTableAction<Id extends string>(
     return state;
   }
 
-  // Sorting, resizing and searching each replace the rows the position was
-  // chosen against, so all three return to the first page. One site, so whoever
-  // adds a fifth action has to decide about the reset.
+  // Sort, size and search replace rows, so those three return to page 1. Hidden
+  // columns already returned above; a sixth action has to decide.
   return { ...state, ...changedBy(state, action), page: 1 };
 }
