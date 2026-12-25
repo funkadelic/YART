@@ -225,8 +225,8 @@ export function DataTable<T, Id extends string>({
   const activeLabel =
     columns.find((column) => column.id === state.sortColumnId)?.label ?? "";
 
-  // Passed beside the full column array, never as a filtered copy: a new array
-  // identity would drop the sort cache and lose a sort on a hidden column.
+  // Passed beside the full column array, never as a filtered copy, which would
+  // lose a sort on a hidden column.
   const hiddenIds = effectiveHiddenIds(
     columns.map((column) => column.id),
     state.hiddenColumnIds ?? [],
@@ -258,15 +258,6 @@ export function DataTable<T, Id extends string>({
   } else {
     body = (
       <>
-        {onHiddenColumnsChange && labels.columnVisibility !== undefined ? (
-          <ColumnVisibility
-            columns={columns}
-            hiddenIds={hiddenIds}
-            onHiddenColumnsChange={onHiddenColumnsChange}
-            label={labels.columnVisibility}
-          />
-        ) : null}
-
         <div
           className={`${styles.tableContainer} ${busy ? styles.refreshing : ""}`}
           aria-busy={busy}
@@ -345,6 +336,19 @@ export function DataTable<T, Id extends string>({
           sortedRows.length,
         )}
       </div>
+
+      {/* a11y: outside the view below, so an empty result neither closes the
+          control nor drops focus from it. */}
+      {datasetReady &&
+      onHiddenColumnsChange &&
+      labels.columnVisibility !== undefined ? (
+        <ColumnVisibility
+          columns={columns}
+          hiddenIds={hiddenIds}
+          onHiddenColumnsChange={onHiddenColumnsChange}
+          label={labels.columnVisibility}
+        />
+      ) : null}
 
       {body}
     </>

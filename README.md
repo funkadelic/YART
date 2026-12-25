@@ -88,7 +88,7 @@ A React and TypeScript single-page app for browsing large datasets in the browse
 ### Column visibility
 
 - A Columns control above the table shows and hides each column
-- At least one column always stays: the box of the last visible one is disabled
+- At least one column always stays, because the box of the last visible one is disabled
 - Hiding a column changes no rows, so the page and the sort stay as they were, even a sort on the hidden column
 
 ### Shareable links
@@ -380,6 +380,8 @@ export function SearchablePartsTable({ parts }: { parts: readonly Part[] }) {
 
 Pass `onHiddenColumnsChange`, turn it into a `hiddenColumns` action, and give `labels` a `columnVisibility` entry, which `englishTableLabels` already has. Without both the handler and the label, no control renders.
 
+The table applies `state.hiddenColumnIds` with or without the control. `parseTableState` reads `hide` from the address, so if your page has no way to show a column again, leave `hiddenColumnIds` out of the parsed state.
+
 ```tsx
 const onHiddenColumnsChange = useCallback(
   (hiddenColumnIds: readonly PartColumnId[]) => {
@@ -398,7 +400,7 @@ const onHiddenColumnsChange = useCallback(
 />;
 ```
 
-Keep passing the full `columns` array, not a filtered one. `state.hiddenColumnIds` says what to leave out, and filtering out the sorted column yourself drops the sort.
+Keep passing the full `columns` array. The table leaves out the columns listed in `state.hiddenColumnIds`, and filtering out the sorted column yourself drops the sort.
 
 ### Labels
 

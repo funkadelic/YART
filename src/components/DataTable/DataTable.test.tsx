@@ -302,6 +302,43 @@ describe("DataTable column control", () => {
     expect(container.querySelector("details")).toBeNull();
   });
 
+  it("stays open through a search that matches nothing, a refetch and a failure", async () => {
+    const user = userEvent.setup();
+    const control = {
+      ...props,
+      labels: withLabel,
+      onHiddenColumnsChange: vi.fn(),
+    };
+    const { rerender } = render(<DataTable {...control} />);
+    await user.click(screen.getByText("Columns"));
+    const [first] = boxes();
+    first!.focus();
+
+    for (const view of [
+      { rows: [] },
+      { rows: [], loading: true },
+      { errorMessage: "The part data could not be downloaded." },
+      {},
+    ]) {
+      rerender(<DataTable {...control} {...view} />);
+      expect(first).toBeVisible();
+      expect(first).toHaveFocus();
+    }
+  });
+
+  it("renders no control until the rows have arrived once", () => {
+    const { container } = render(
+      <DataTable
+        {...props}
+        datasetReady={false}
+        labels={withLabel}
+        onHiddenColumnsChange={vi.fn()}
+      />,
+    );
+
+    expect(container.querySelector("details")).toBeNull();
+  });
+
   it("opens onto one checked box per column, in column order", async () => {
     const user = userEvent.setup();
     render(

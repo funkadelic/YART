@@ -594,6 +594,9 @@ describe("DatasetPage, the address, and hidden columns", () => {
     const built = config.buildColumns.mock.calls.length;
 
     await toggle(user, "Country");
+    expect(
+      screen.queryByRole("columnheader", { name: "Country" }),
+    ).not.toBeInTheDocument();
     await toggle(user, "Country");
 
     expect(config.buildColumns).toHaveBeenCalledTimes(built);

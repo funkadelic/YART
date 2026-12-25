@@ -17,7 +17,7 @@ At least one column stays visible. `effectiveHiddenIds` keeps known ids only and
 
 Hiding a column changes no rows, so the page is kept.
 
-The control is an in-flow `details` element holding one native checkbox per column. A package consumer opts in by passing `onHiddenColumnsChange` and a `columnVisibility` label.
+The control is an in-flow `details` element holding one native checkbox per column. A package consumer opts in by passing `onHiddenColumnsChange` and a `columnVisibility` label. Once the rows have arrived it stays in place above an empty result or a failure, so neither closes it.
 
 While columns are hidden, the table carries `aria-colcount` and each header and cell carries `aria-colindex`.
 
