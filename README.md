@@ -451,9 +451,9 @@ parseTableState(window.location.search, COLUMN_IDS, PART_COLUMNS);
 serializeTableState(state, window.location.search, PART_COLUMNS);
 ```
 
-The table applies `state.filters` with or without the controls, before it sorts. The lists are built from `rows`, so they follow your search, and they show the accessor's value, not what `renderCell` draws. Bounds are inclusive, and a row with a blank value is in no range. Keep `state.filters` one identity between changes, as `applyTableAction` does, because a new array filters and sorts again. `englishTableLabels.emptyAnnouncement` mentions only the search, so override it if a filter can empty your table.
+The table applies `state.filters` with or without the controls, before it sorts. The lists are built from `rows`, so they follow your search, and they show the accessor's value, not what `renderCell` draws. Bounds are inclusive, and a row with a blank value is in no range. Keep the same `state.filters` array between changes, as `applyTableAction` does, because a new one filters and sorts again. `englishTableLabels.emptyAnnouncement` mentions only the search, so override it if a filter can empty your table.
 
-Without the last argument, filters are neither read from the address nor written to it, and a `filter.` parameter of your own is carried through. With it, every key opening with `filter.` belongs to the table. Pass it to both functions or neither: with it on the parse alone, a filter the reader has cleared stays in the address, and with it on the write alone, a link's filters are removed unread. If your page shows no filter controls, leave it out, so a link cannot narrow a table the reader has no way to widen.
+Without the last argument, filters are neither read from the address nor written to it, and a `filter.` parameter of your own is carried through. With it, every key opening with `filter.` belongs to the table. Pass it to both functions or neither: with it on the parse alone, a filter the reader has cleared stays in the address, and with it on the write alone, a link's filters are removed unread. If your page shows no filter controls, leave it out. Otherwise a link could filter the table with no way for the reader to undo it.
 
 ### Labels
 

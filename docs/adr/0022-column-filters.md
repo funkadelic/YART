@@ -17,7 +17,7 @@ One rule, `activeFilters`, keeps at most one filter per column, in column order,
 
 The address key is `filter.` followed by the column id, repeated once per value, or once per bound as `min.` or `max.` and the number: `/?filter.country=Japan&filter.population=min.1000000`. A blank value is an empty value. Values are written once each in code-unit order, so one view has one address.
 
-`parseTableState` and `serializeTableState` take the columns as an optional last argument. Only a caller that passes them has filters read and written, and only for that caller is every key opening with `filter.` owned. `OWNED_KEYS` could not simply grow: a host that changes nothing would lose its own `filter.` parameters, and a link could narrow a table that offers no way to clear it.
+`parseTableState` and `serializeTableState` take the columns as an optional last argument. Only a caller that passes them has filters read and written, and only for that caller is every key opening with `filter.` owned. `OWNED_KEYS` could not grow instead, because a host that changes nothing would lose its own `filter.` parameters, and a link could narrow a table that offers no way to clear it.
 
 The lists are built from `rows`, the rows the caller passed, and only when a list is opened.
 
@@ -29,7 +29,7 @@ A host that opts in gives up address keys opening with `filter.`.
 
 The value lists follow the search, so a search that matches nothing leaves only the chosen values to uncheck.
 
-A reversed range is applied as typed and matches nothing. The button beside it shows why.
+A reversed range is applied as typed and matches nothing. The button beside it names both bounds.
 
 Clearing a filter under a sort can start a cold sort, which runs across frames as record 9 describes.
 

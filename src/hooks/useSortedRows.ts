@@ -69,7 +69,7 @@ export function useSortedRows<T, Id extends string>(
   const current = ready ?? (matches ? settled.sorted : null);
 
   // Adjusted during render, so the next pending sort shows this order. An empty
-  // one is passed over: held up during that sort, it reads as still loading.
+  // one is skipped, because showing it during that sort would read as loading.
   if (
     ready !== null &&
     ready.length > 0 &&

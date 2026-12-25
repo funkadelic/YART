@@ -200,7 +200,7 @@ interface Bounds {
   readonly max: number | undefined;
 }
 
-/** A box's number; a partial entry reads as empty, so as no bound. */
+/** A box's number. A partial entry reads as empty, which means no bound. */
 function readBound(box: HTMLInputElement): number | undefined {
   return box.value === "" ? undefined : Number(box.value);
 }
@@ -318,7 +318,7 @@ function RangeFields({
   );
 }
 
-/** What the button that clears one column's filter says. */
+/** The clear button's text for one column's filter. */
 function clearLabel<Id extends string>(
   labels: FilterLabels,
   columnLabel: string,
