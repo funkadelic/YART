@@ -5,7 +5,7 @@
 
 A React and TypeScript single-page app for browsing large datasets in the browser: search, sort, and paginate world cities or films without a table library. The table is also published to npm as `yet-another-react-table`, and this demo consumes it through the same entry.
 
-**[Live demo](https://funkadelic.github.io/YART/)**, published from `main` by the pipeline once every gate passes. A second table over a films dataset is served beside it at **[`movies.html`](https://funkadelic.github.io/YART/movies.html)**, and everything described below holds for both pages. The header links each page to the other.
+**[Live demo](https://funkadelic.github.io/YART/)**, published from `main` by the pipeline once every gate passes. A second table over a films dataset is served beside it at **[`movies.html`](https://funkadelic.github.io/YART/movies.html)**, and everything described below holds for both pages except column filters, which only the cities page has. The header links each page to the other.
 
 ## Contents
 
@@ -14,6 +14,7 @@ A React and TypeScript single-page app for browsing large datasets in the browse
   - [Sorting](#sorting)
   - [Pagination](#pagination)
   - [Column visibility](#column-visibility)
+  - [Column filters](#column-filters)
   - [Shareable links](#shareable-links)
   - [Theming](#theming)
   - [Accessibility](#accessibility)
@@ -29,6 +30,7 @@ A React and TypeScript single-page app for browsing large datasets in the browse
   - [A minimal table](#a-minimal-table)
   - [Adding search](#adding-search)
   - [Hiding columns](#hiding-columns)
+  - [Filtering columns](#filtering-columns)
   - [Labels](#labels)
   - [Props](#props)
   - [Table state](#table-state)
@@ -66,7 +68,7 @@ A React and TypeScript single-page app for browsing large datasets in the browse
 ### Search
 
 - Search cities by city name, ascii name, country name, or country code
-- The Capital column is rendered but not searched, because its only values are the upstream classification codes `primary`, `admin`, and `minor`
+- The Capital column is rendered but not searched, because its only values are the upstream classification codes `primary`, `admin`, and `minor`. Its column filter picks among them
 - Search films by title only, so a director or genre a reader types matches nothing
 - Empty state when a search matches nothing
 - A failed dataset load replaces the table with the message and a retry control
@@ -91,12 +93,21 @@ A React and TypeScript single-page app for browsing large datasets in the browse
 - At least one column always stays, because the box of the last visible one is disabled
 - Hiding a column changes no rows, so the page and the sort stay as they were, even a sort on the hidden column
 
+### Column filters
+
+- On the cities page, Country and Capital filter by a list of their values, and Population by a minimum and a maximum, each behind its own "Filter by" control above the table
+- Each filter that is on has a button beside the controls that names its values and clears it, whether its list is closed or its column hidden. "Clear all filters" appears once two are on
+- Values within one list are alternatives, filters on different columns all have to match, and both combine with the search
+- The lists hold the values in the rows the search matched. A chosen value the search left out stays listed, so it can be unchecked
+- The films page has no column filters
+
 ### Shareable links
 
-- The search term, the sort, the page, the page size, and the hidden columns all live in the query string, so a view can be copied out of the address bar and reopened as itself
-- Five keys: `q`, `sort`, `page`, `size`, and `hide`. A descending sort is the column id behind a hyphen, so `?sort=-population` is population, largest first. `hide` repeats once per hidden column, as in `?hide=capital&hide=countryIso3`
+- The search term, the sort, the page, the page size, the hidden columns and the column filters all live in the query string, so a view can be copied out of the address bar and reopened as itself
+- Five fixed keys: `q`, `sort`, `page`, `size`, and `hide`. A descending sort is the column id behind a hyphen, so `?sort=-population` is population, largest first. `hide` repeats once per hidden column, as in `?hide=capital&hide=countryIso3`
+- A filter's key is `filter.` and the column id, once per chosen value or bound, as in `/?filter.country=Japan&filter.population=min.1000000`. A range takes `min.` and `max.` values under one key, and the blank capital is an empty value, `?filter.capital=`
 - A value equal to its default is left out, so the plain view is a bare path
-- One address is one view, per resolved locale: the query string carries the search term, the sort column and direction, the page, the page size and the hidden columns, and the resolved locale is deliberately not among them, so two readers opening the same link see the same rows in the order and the number format their own locale produces. Putting the locale in the address would force the sender's language on the recipient and would make the locale part of the table's view state
+- One address is one view, per resolved locale: the query string carries the search term, the sort column and direction, the page, the page size, the hidden columns and the column filters, and the resolved locale is deliberately not among them, so two readers opening the same link see the same rows in the order and the number format their own locale produces. Putting the locale in the address would force the sender's language on the recipient and would make the locale part of the table's view state
 - Every parameter is validated on its own and falls back on its own, so `?page=0&size=25` still opens at 25 rows a page
 - Written with `replaceState` rather than `pushState`, so one Back press leaves the site instead of walking back through positions nobody asked to record
 - Parameters the app does not own, a tracking tag for instance, survive the write untouched
@@ -123,7 +134,7 @@ A React and TypeScript single-page app for browsing large datasets in the browse
 - The theme control is three native radios, so the arrow keys move between them and the whole group is a single tab stop
 - Every foreground and background pair is checked against the WCAG contrast ratio in both themes, computed from the shipped stylesheet rather than from a copy of it
 
-CI sweeps the running app in a real browser on code changes, failing on any violation of a set of automated rules in the loading, failed, empty, sorted and paged views, with the column control open, both themes, a right-to-left reading direction, and a narrow screen. It runs in a real browser because measuring contrast needs a layout engine. Automated rules cannot establish conformance, so the sweep catches regressions rather than proving the list above.
+CI sweeps the running app in a real browser on code changes, failing on any violation of a set of automated rules in the loading, failed, empty, sorted and paged views, with the column control open, with a filter on and its controls open, both themes, a right-to-left reading direction, and a narrow screen. It runs in a real browser because measuring contrast needs a layout engine. Automated rules cannot establish conformance, so the sweep catches regressions rather than proving the list above.
 
 ### Internationalization
 
@@ -307,7 +318,7 @@ Hold the state with `useState` and turn each callback into the next state with `
 
 ### Adding search
 
-`DataTable` does not filter. Keep the committed term in `state.query`, filter the rows yourself, and pass the result as `rows`. A `query` action also returns the table to page 1.
+`DataTable` does not search. Keep the committed term in `state.query`, filter the rows yourself, and pass the result as `rows`. A `query` action also returns the table to page 1.
 
 ```tsx
 import { useCallback, useMemo, useState } from "react";
@@ -406,6 +417,41 @@ const onHiddenColumnsChange = useCallback(
 
 Keep passing the full `columns` array. The table leaves out the columns listed in `state.hiddenColumnIds`, and filtering out the sorted column yourself drops the sort.
 
+### Filtering columns
+
+Declare `filter` on a column: `"values"` lists its values as checkboxes, and `"range"` takes a minimum and a maximum over its numbers. Then pass `onFiltersChange`, turn it into a `filters` action, and give `labels` a `filters` group, which `englishTableLabels` already has. A control renders only when all three are there.
+
+```tsx
+const PART_COLUMNS = [
+  col.key("name", { label: "Part" }),
+  col.key("bin", { label: "Bin", filter: "values" }),
+  col.key("qty", { label: "Quantity", numeric: true, filter: "range" }),
+];
+
+const onFiltersChange = useCallback(
+  (filters: readonly ColumnFilter<PartColumnId>[]) => {
+    setState((s) => applyTableAction(s, { type: "filters", filters }));
+  },
+  [],
+);
+
+<DataTable
+  {...tableProps}
+  columns={PART_COLUMNS}
+  state={state}
+  onFiltersChange={onFiltersChange}
+  labels={englishTableLabels}
+/>;
+
+// To carry filters in the address, pass the columns last to both functions.
+parseTableState(window.location.search, COLUMN_IDS, PART_COLUMNS);
+serializeTableState(state, window.location.search, PART_COLUMNS);
+```
+
+The table applies `state.filters` with or without the controls, before it sorts. The lists are built from `rows`, so they follow your search, and they show the accessor's value, not what `renderCell` draws. Bounds are inclusive, and a row whose value is not a number is in no range. Keep `state.filters` one identity between changes, as `applyTableAction` does, because a new array filters and sorts again. `englishTableLabels.emptyAnnouncement` mentions only the search, so override it if a filter can empty your table.
+
+Without the last argument, filters are neither read from the address nor written to it, and a `filter.` parameter of your own is carried through. With it, every key opening with `filter.` belongs to the table. Pass it to both functions or neither: with it on the parse alone, a filter the reader has cleared stays in the address, and with it on the write alone, a link's filters are removed unread. If your page shows no filter controls, leave it out, so a link cannot narrow a table the reader has no way to widen.
+
 ### Labels
 
 The package exports English copy for both components, `englishTableLabels` and `englishSearchLabels`. It names no dataset, so spread it and override the entries that need your wording:
@@ -425,21 +471,34 @@ const PART_LABELS: DataTableLabels = {
 
 `DataTable` renders no text of its own. Every string comes from the `labels` prop. An entry that includes a number or a column name is a function, so each language can build the sentence its own way.
 
-| Entry                     | Type                                 | Where it appears                                                                       |
-| ------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------- |
-| `loading`                 | `string`                             | In place of the table until the rows have arrived once                                 |
-| `empty`                   | `string`                             | In place of the table when the search matches nothing                                  |
-| `emptyAnnouncement`       | `string`                             | Announced by the results live region for that same empty result                        |
-| `results`                 | `(shown, total) => string`           | The results region: rows on this page out of rows matched                              |
-| `caption`                 | `(total, sortSummary) => string`     | The table caption; `sortSummary` is the output of the next two entries                 |
-| `unsorted`                | `string`                             | Passed to `caption` while no column is sorted                                          |
-| `sortSummary`             | `(columnLabel, direction) => string` | Passed to `caption` while a column is sorted                                           |
-| `sortedAnnouncement`      | `(columnLabel, direction) => string` | Announced after a column is sorted                                                     |
-| `sortClearedAnnouncement` | `string`                             | Announced after a sort is removed                                                      |
-| `error`                   | `(message) => string`                | The error alert, wrapping the `errorMessage` prop                                      |
-| `retry`                   | `string`                             | The retry button, shown when `onRetry` is passed                                       |
-| `columnVisibility`        | `string`                             | Optional. The name of the column control, shown when `onHiddenColumnsChange` is passed |
-| `pagination`              | `PaginationLabels`                   | The page controls, below                                                               |
+| Entry                     | Type                                 | Where it appears                                                                                   |
+| ------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `loading`                 | `string`                             | In place of the table until the rows have arrived once                                             |
+| `empty`                   | `string`                             | In place of the table when the search or a filter matches nothing                                  |
+| `emptyAnnouncement`       | `string`                             | Announced by the results live region for that same empty result                                    |
+| `results`                 | `(shown, total) => string`           | The results region: rows on this page out of rows matched                                          |
+| `caption`                 | `(total, sortSummary) => string`     | The table caption; `sortSummary` is the output of the next two entries                             |
+| `unsorted`                | `string`                             | Passed to `caption` while no column is sorted                                                      |
+| `sortSummary`             | `(columnLabel, direction) => string` | Passed to `caption` while a column is sorted                                                       |
+| `sortedAnnouncement`      | `(columnLabel, direction) => string` | Announced after a column is sorted                                                                 |
+| `sortClearedAnnouncement` | `string`                             | Announced after a sort is removed                                                                  |
+| `error`                   | `(message) => string`                | The error alert, wrapping the `errorMessage` prop                                                  |
+| `retry`                   | `string`                             | The retry button, shown when `onRetry` is passed                                                   |
+| `columnVisibility`        | `string`                             | Optional. The name of the column control, shown when `onHiddenColumnsChange` is passed             |
+| `filters`                 | `FilterLabels`                       | Optional. The filter controls' strings, below; the controls render only with `onFiltersChange` too |
+| `pagination`              | `PaginationLabels`                   | The page controls, below                                                                           |
+
+`FilterLabels`:
+
+| Entry                | Type                                | Where it appears                                             |
+| -------------------- | ----------------------------------- | ------------------------------------------------------------ |
+| `control`            | `(columnLabel) => string`           | The name of each column's filter control                     |
+| `find`               | `string`                            | The box that narrows a list of more than ten values          |
+| `blank`              | `string`                            | Stands for the empty value in a list and on its clear button |
+| `minimum`, `maximum` | `string`                            | The names of a range's two number boxes                      |
+| `clearValues`        | `(columnLabel, values) => string`   | The button that names the chosen values and clears them      |
+| `clearRange`         | `(columnLabel, min, max) => string` | The same for a range; a bound that is not set is `undefined` |
+| `clearAll`           | `string`                            | The button shown once two filters are on                     |
 
 `PaginationLabels`:
 
@@ -456,16 +515,17 @@ const PART_LABELS: DataTableLabels = {
 
 | Prop                    | Type                                                                         | Description                                                                                                                                                                                                                    |
 | ----------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `rows`                  | `readonly T[]`                                                               | Rows to display, already filtered by the caller.                                                                                                                                                                               |
+| `rows`                  | `readonly T[]`                                                               | Rows to display, already searched by the caller. The table applies column filters itself.                                                                                                                                      |
 | `columns`               | `readonly Column<T, Id>[]`                                                   | Built with `columns<T>()`. The id union is inferred from this array alone.                                                                                                                                                     |
 | `getRowId`              | `(row: T) => string`                                                         | Must be unique per row and keep one identity across renders. See below.                                                                                                                                                        |
-| `state`                 | `TableState<Id>`                                                             | The sort, page, page size, search term and hidden columns. See Table state.                                                                                                                                                    |
+| `state`                 | `TableState<Id>`                                                             | The sort, page, page size, search term, hidden columns and filters. See Table state.                                                                                                                                           |
 | `onSortChange`          | `(columnId: Id) => void`                                                     | A header was activated. Feed it to `applyTableAction` to get the next state.                                                                                                                                                   |
 | `onPageChange`          | `(page: number) => void`                                                     | A pagination control was activated.                                                                                                                                                                                            |
 | `onPageSizeChange`      | `(pageSize: number) => void`                                                 | The page size select changed.                                                                                                                                                                                                  |
 | `onHiddenColumnsChange` | `(hiddenColumnIds: readonly Id[]) => void`                                   | Optional. A column was shown or hidden; receives the whole next list. The control renders only with a `columnVisibility` label too.                                                                                            |
 | `stickyHeader`          | `boolean`                                                                    | Optional. Keeps the header row in view as the page scrolls, above 768px. A control pushed past the table's edge is then no longer scrolled into view when it takes focus.                                                      |
 | `pinFirstColumn`        | `boolean`                                                                    | Optional. Keeps the first visible column in view in a sideways scroll at 768px and below. Match `--yart-color-surface` to what is behind the table. At that width, `@container` and `cqi` in cells measure the table.          |
+| `onFiltersChange`       | `(filters: readonly ColumnFilter<Id>[]) => void`                             | Optional. A filter was set or cleared; receives the whole next list. The controls render only with a `filters` label group and a column that declares `filter`.                                                                |
 | `loading`               | `boolean`                                                                    | True while a request is in flight. A refetch leaves the table mounted and marks it busy.                                                                                                                                       |
 | `datasetReady`          | `boolean`                                                                    | False until the collection has arrived at least once. The `loading` label renders only while `loading` is true and this is false, so a refetch that returns no rows does not claim a download.                                 |
 | `errorMessage`          | `string \| null`                                                             | Renders in place of the table, in a live region so it is announced. Text, not an error object, so no component tier sees a cause. Pass `onRetry` alongside it when the failure is not something editing the query can correct. |
@@ -477,17 +537,18 @@ If both `loading` and `errorMessage` are set, `errorMessage` wins. Every column 
 
 ### Table state
 
-| Field             | Type                         | Default     | Meaning                                                                                      |
-| ----------------- | ---------------------------- | ----------- | -------------------------------------------------------------------------------------------- |
-| `sortColumnId`    | `Id \| null`                 | `null`      | The sorted column                                                                            |
-| `sortDirection`   | `"asc" \| "desc" \| null`    | `null`      | Its direction                                                                                |
-| `page`            | `number`                     | `1`         | The page, counted from 1                                                                     |
-| `pageSize`        | `number`                     | `10`        | Rows per page, one of `PAGE_SIZE_OPTIONS`                                                    |
-| `query`           | `string`                     | `""`        | The committed search term                                                                    |
-| `hasSorted`       | `boolean`                    | `false`     | True once a sort has been applied, even if it was removed again, so the removal is announced |
-| `hiddenColumnIds` | `readonly Id[] \| undefined` | `undefined` | Optional. The hidden columns; absent means none. A list naming every column hides none       |
+| Field             | Type                                       | Default     | Meaning                                                                                                                    |
+| ----------------- | ------------------------------------------ | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `sortColumnId`    | `Id \| null`                               | `null`      | The sorted column                                                                                                          |
+| `sortDirection`   | `"asc" \| "desc" \| null`                  | `null`      | Its direction                                                                                                              |
+| `page`            | `number`                                   | `1`         | The page, counted from 1                                                                                                   |
+| `pageSize`        | `number`                                   | `10`        | Rows per page, one of `PAGE_SIZE_OPTIONS`                                                                                  |
+| `query`           | `string`                                   | `""`        | The committed search term                                                                                                  |
+| `hasSorted`       | `boolean`                                  | `false`     | True once a sort has been applied, even if it was removed again, so the removal is announced                               |
+| `hiddenColumnIds` | `readonly Id[] \| undefined`               | `undefined` | Optional. The hidden columns; absent means none. A list naming every column hides none                                     |
+| `filters`         | `readonly ColumnFilter<Id>[] \| undefined` | `undefined` | Optional. One entry per filtered column: `{ columnId, type: "values", values }` or `{ columnId, type: "range", min, max }` |
 
-Start from `DEFAULT_TABLE_STATE` and move it only through `applyTableAction`, which takes five actions: `sort`, `page`, `pageSize`, `query` and `hiddenColumns`. Sorting the same column cycles ascending, descending, unsorted; a different column starts ascending. A `sort`, `pageSize` or `query` action returns the table to page 1; `page` and `hiddenColumns` do not. `parseTableState` and `serializeTableState` own the five keys `q`, `sort`, `page`, `size` and `hide`, so a host page that already uses one of them for something else has to rename its own.
+Start from `DEFAULT_TABLE_STATE` and move it only through `applyTableAction`, which takes six actions: `sort`, `page`, `pageSize`, `query`, `hiddenColumns` and `filters`. Sorting the same column cycles ascending, descending, unsorted; a different column starts ascending. A `sort`, `pageSize`, `query` or `filters` action returns the table to page 1; `page` and `hiddenColumns` do not. `parseTableState` and `serializeTableState` own the five keys `q`, `sort`, `page`, `size` and `hide`, so a host page that already uses one of them for something else has to rename its own. A caller that passes them its columns also gives them every key opening with `filter.`.
 
 ### What `getRowId` has to guarantee
 
@@ -545,13 +606,14 @@ col.accessor("total", (row) => row.qty * row.unitPrice, { label: "Total" });
 
 Ids have to be unique. A builder throws on an id it has already issued, so use one builder per column array.
 
-| Option       | Type                          | Default                                                                  |
-| ------------ | ----------------------------- | ------------------------------------------------------------------------ |
-| `label`      | `string`                      | Required. The header text and the column's name in sort announcements    |
-| `numeric`    | `boolean`                     | `false`. When true, cells align to the end and use tabular figures       |
-| `renderCell` | `(value, row) => ReactNode`   | The value as a string, or an empty cell when it is `null` or `undefined` |
-| `compare`    | `(a, b, direction) => number` | The shared comparator, below                                             |
-| `width`      | `string`                      | Unused. Declared for a future row virtualizer                            |
+| Option       | Type                          | Default                                                                                                 |
+| ------------ | ----------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `label`      | `string`                      | Required. The header text and the column's name in sort announcements                                   |
+| `numeric`    | `boolean`                     | `false`. When true, cells align to the end and use tabular figures                                      |
+| `renderCell` | `(value, row) => ReactNode`   | The value as a string, or an empty cell when it is `null` or `undefined`                                |
+| `filter`     | `"values" \| "range"`         | None. Lists the column's values, or takes a minimum and maximum over its numbers. See Filtering columns |
+| `compare`    | `(a, b, direction) => number` | The shared comparator, below                                                                            |
+| `width`      | `string`                      | Unused. Declared for a future row virtualizer                                                           |
 
 `renderCell` and `compare` receive the column's value already read, so neither has to know where it came from:
 
@@ -690,7 +752,7 @@ The assertions read `aria-sort`, the same attribute a screen reader announces, s
 
 ### Integration tests
 
-A second suite under `e2e/` runs in a real browser against a production build, covering what a simulated DOM cannot show: that reopening a link restores the search, sort, page and hidden columns it carries; that Back and Forward move through history the way the shareable-link design intends; that the theme and the language are stamped before the first paint rather than after the page loads; that the dataset arrives over the network as a separate content-hashed asset; that sorting, paging, changing the page size and searching stay responsive with the processor slowed fourfold; that the films page keeps an address of its own, independent of the cities page; that the page stays legible when the operating system forces its own color palette; and that neither page scrolls sideways on a phone-width screen, in any language.
+A second suite under `e2e/` runs in a real browser against a production build, covering what a simulated DOM cannot show: that reopening a link restores the search, sort, page, hidden columns and filters it carries; that Back and Forward move through history the way the shareable-link design intends; that the theme and the language are stamped before the first paint rather than after the page loads; that the dataset arrives over the network as a separate content-hashed asset; that sorting, filtering, paging, changing the page size and searching stay responsive with the processor slowed fourfold; that the films page keeps an address of its own, independent of the cities page; that the page stays legible when the operating system forces its own color palette; and that neither page scrolls sideways on a phone-width screen, in any language.
 
 After the end-to-end suite, CI runs Lighthouse three times on each page in mobile mode against the same build, writes the median of each metric to the job summary and to a comment on the pull request, and attaches the reports. It is advisory, so a slow score or a failed audit never fails the build; `npm run lighthouse` runs it locally after `npm run build`, on the same headless Chromium the browser suites use.
 
