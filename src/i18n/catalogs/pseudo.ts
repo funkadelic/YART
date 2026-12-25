@@ -82,6 +82,8 @@ export const pseudo = {
       min: number | undefined,
       max: number | undefined,
     ) => pseudoize(en.common.clearRange(tag, columnLabel, min, max)),
+    filterMinimum: pseudoize(en.common.filterMinimum),
+    filterMaximum: pseudoize(en.common.filterMaximum),
     clearAll: pseudoize(en.common.clearAll),
     pageStatus: (tag: string, page: number, totalPages: number) =>
       pseudoize(en.common.pageStatus(tag, page, totalPages)),

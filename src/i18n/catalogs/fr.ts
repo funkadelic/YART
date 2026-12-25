@@ -98,6 +98,8 @@ export const fr = {
           between: (low, high) => `de ${low} à ${high}`,
         },
       )}`,
+    filterMinimum: "Minimum",
+    filterMaximum: "Maximum",
     clearAll: "Effacer tous les filtres",
     pageStatus: (tag: string, page: number, totalPages: number) => {
       const number = numberFormatFor(tag);

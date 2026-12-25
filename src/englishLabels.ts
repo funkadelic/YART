@@ -52,6 +52,8 @@ export const englishTableLabels: DataTableLabels = {
         atMost: (high) => `${high} or less`,
         between: (low, high) => `${low} to ${high}`,
       })}`,
+    minimum: "Minimum",
+    maximum: "Maximum",
     clearAll: "Clear all filters",
   },
   sortSummary: (columnLabel, direction) =>

@@ -35,6 +35,10 @@ const FULL_CAPTION = `City data with ${GROUPED_TOTAL} entries, currently not sor
 /** The caption once City is sorted ascending. */
 const SORTED_CAPTION = `City data with ${GROUPED_TOTAL} entries, currently sorted by City ascending`;
 
+/** The rows of the value the filter metric checks, and the caption they give. */
+const FILTERED_ROWS = 1374;
+const FILTERED_CAPTION = `City data with ${new Intl.NumberFormat(RESOLVED_TAG).format(FILTERED_ROWS)} entries, currently sorted by City ascending`;
+
 /** A term matching enough rows to filter and page, as the url-state spec uses. */
 const SEARCH_TERM = "san";
 const MATCHING_ROWS = 1701;
@@ -76,6 +80,8 @@ const BUDGET_MS = {
   typingFastBlocking: 50,
   // Debounce plus 3x the 33 ms of work in a 183 ms baseline.
   typingFastSettled: 250,
+  // Baseline 48 ms (40 to 72); 3x is under the 200 ms floor.
+  filter: 200,
 };
 
 interface EventSample {
@@ -427,6 +433,40 @@ test("a cold sort of the whole dataset by City", async ({
     expect(
       ms,
       "the observer recorded nothing for a cold full-dataset sort",
+    ).toBeGreaterThan(0);
+  }
+});
+
+test("filtering the sorted dataset by a country", async ({
+  page,
+}, testInfo) => {
+  const table = page.getByRole("table");
+  // Sorted by City, so each filter also narrows the cached order.
+  await page.getByRole("button", { name: "City", exact: true }).click();
+  await expect(table).toHaveAccessibleName(SORTED_CAPTION);
+  // With the whole list of countries open.
+  await page.getByText("Filter by Country").click();
+  const japan = page.getByRole("checkbox", { name: "Japan" });
+  await expect(japan).toBeVisible();
+  const samples: Sample[] = [];
+
+  for (let run = 0; run < REPEATS; run++) {
+    samples.push(
+      await measure(page, async () => {
+        await japan.click();
+        await expect(table).toHaveAccessibleName(FILTERED_CAPTION);
+      }),
+    );
+    await japan.click();
+    await expect(table).toHaveAccessibleName(SORTED_CAPTION);
+  }
+
+  const eventMs = samples.map((sample) => sample.eventMs);
+  report(testInfo, "filter", eventMs, samples);
+  for (const ms of eventMs) {
+    expect(
+      ms,
+      "the observer recorded nothing for a filtered full-dataset click",
     ).toBeGreaterThan(0);
   }
 });

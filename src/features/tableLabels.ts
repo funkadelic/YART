@@ -39,6 +39,8 @@ export function buildTableLabels(
         common.clearValues(tag, columnLabel, values),
       clearRange: (columnLabel, min, max) =>
         common.clearRange(tag, columnLabel, min, max),
+      minimum: common.filterMinimum,
+      maximum: common.filterMaximum,
       clearAll: common.clearAll,
     },
     pagination: {

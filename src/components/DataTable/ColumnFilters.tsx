@@ -1,7 +1,16 @@
-import { useId, useMemo, useRef, useState, type MouseEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import type { Column } from "./column.js";
 import { activeFilters, distinctValues } from "./filterRows.js";
 import type { ColumnFilter } from "./tableState.js";
+import { useDebouncedCallback } from "../../hooks/useDebouncedCallback.js";
 import styles from "./ColumnFilters.module.scss";
 
 /** The strings of the filter controls. */
@@ -23,12 +32,19 @@ export interface FilterLabels {
     min: number | undefined,
     max: number | undefined,
   ) => string;
+  /** Names the box holding a range's lower bound. */
+  readonly minimum: string;
+  /** Names the box holding its upper bound. */
+  readonly maximum: string;
   /** Names the button that clears every filter. */
   readonly clearAll: string;
 }
 
 /** The longest list shown without a box to narrow it. */
 const UNNARROWED_VALUES = 10;
+
+/** How long typing a bound has to pause before it applies, as search does. */
+const BOUND_DEBOUNCE_MS = 150;
 
 /** A column that filters by a list of its values. */
 type ValuesColumn<T, Id extends string> = Column<T, Id> & {
@@ -43,10 +59,32 @@ function listsValues<T, Id extends string>(
 }
 
 /** Focuses the first disclosure inside, before a pressed control removes itself. */
-function focusSummary(scope: Element | null | undefined): boolean {
-  const summary = scope?.querySelector("summary");
-  summary?.focus();
-  return Boolean(summary);
+function focusSummary(scope: Element | null): void {
+  scope?.querySelector("summary")?.focus();
+}
+
+interface DisclosureProps {
+  readonly label: string;
+  /** The panel, given the id of the summary that names it. */
+  readonly children: (summaryId: string) => ReactNode;
+}
+
+/** A native disclosure whose panel mounts only while it is open. */
+function Disclosure({ label, children }: DisclosureProps) {
+  const summaryId = useId();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <details
+      className={styles.control}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary id={summaryId} className={styles.summary}>
+        {label}
+      </summary>
+      {open ? children(summaryId) : null}
+    </details>
+  );
 }
 
 interface ValueListProps {
@@ -122,7 +160,7 @@ interface ValuesDisclosureProps<T, Id extends string> {
   readonly labels: FilterLabels;
 }
 
-/** A disclosure over one column's values, whose list mounts only while open. */
+/** A disclosure over one column's values. */
 function ValuesDisclosure<T, Id extends string>({
   rows,
   column,
@@ -130,8 +168,6 @@ function ValuesDisclosure<T, Id extends string>({
   onChange,
   labels,
 }: ValuesDisclosureProps<T, Id>) {
-  const summaryId = useId();
-  const [open, setOpen] = useState(false);
   const { read } = column.filter;
 
   // Read on the first opening and kept for as long as these rows are.
@@ -141,14 +177,8 @@ function ValuesDisclosure<T, Id extends string>({
   }, [rows, column, read]);
 
   return (
-    <details
-      className={styles.control}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-    >
-      <summary id={summaryId} className={styles.summary}>
-        {labels.control(column.label)}
-      </summary>
-      {open ? (
+    <Disclosure label={labels.control(column.label)}>
+      {(summaryId) => (
         <ValueList
           getValues={getValues}
           chosen={chosen}
@@ -156,8 +186,89 @@ function ValuesDisclosure<T, Id extends string>({
           labelledBy={summaryId}
           labels={labels}
         />
-      ) : null}
-    </details>
+      )}
+    </Disclosure>
+  );
+}
+
+/** The two ends of a range, either of them unset. */
+interface Bounds {
+  readonly min: number | undefined;
+  readonly max: number | undefined;
+}
+
+/** A box's number; a partial entry reads as empty, so as no bound. */
+function readBound(box: HTMLInputElement): number | undefined {
+  return box.value === "" ? undefined : Number(box.value);
+}
+
+interface RangeFieldsProps extends Bounds {
+  readonly onChange: (bounds: Bounds) => void;
+  readonly labelledBy: string;
+  readonly labels: FilterLabels;
+}
+
+/** A minimum and a maximum box, applied together once typing pauses. */
+function RangeFields({
+  min,
+  max,
+  onChange,
+  labelledBy,
+  labels,
+}: RangeFieldsProps) {
+  const minRef = useRef<HTMLInputElement>(null);
+  const maxRef = useRef<HTMLInputElement>(null);
+  // Seeded once, so a render never rewrites a box the reader is typing in.
+  const [seed] = useState<Bounds>(() => ({ min, max }));
+  // The bounds last reported or received.
+  const known = useRef(seed);
+
+  const commit = () => {
+    const next = {
+      min: readBound(minRef.current!),
+      max: readBound(maxRef.current!),
+    };
+    if (next.min === known.current.min && next.max === known.current.max)
+      return;
+    known.current = next;
+    onChange(next);
+  };
+  const { schedule } = useDebouncedCallback(commit, BOUND_DEBOUNCE_MS);
+
+  // Rewrites the boxes only for bounds that came from outside. Comparing with
+  // their text would drop a key typed between a commit and its render.
+  useEffect(() => {
+    if (min === known.current.min && max === known.current.max) return;
+    known.current = { min, max };
+    minRef.current!.value = String(min ?? "");
+    maxRef.current!.value = String(max ?? "");
+  }, [min, max]);
+
+  const fields = [
+    { ref: minRef, label: labels.minimum, initial: seed.min },
+    { ref: maxRef, label: labels.maximum, initial: seed.max },
+  ];
+
+  return (
+    <fieldset className={styles.panel} aria-labelledby={labelledBy}>
+      <div className={styles.bounds}>
+        {fields.map(({ ref, label, initial }) => (
+          <label key={label} className={styles.bound}>
+            {label}
+            <input
+              ref={ref}
+              type="number"
+              step="any"
+              className={styles.field}
+              defaultValue={initial}
+              onChange={() => schedule()}
+              // A focused number box otherwise steps on a wheel turn.
+              onWheel={(event) => event.currentTarget.blur()}
+            />
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
@@ -196,7 +307,6 @@ export function ColumnFilters<T, Id extends string>({
   onFiltersChange,
   labels,
 }: ColumnFiltersProps<T, Id>) {
-  const wrapperRef = useRef<HTMLDivElement>(null);
   const filterable = columns.filter((column) => column.filter !== undefined);
   if (filterable.length === 0) return null;
 
@@ -211,14 +321,13 @@ export function ColumnFilters<T, Id extends string>({
     event: MouseEvent<HTMLButtonElement>,
     next: readonly ColumnFilter<Id>[],
   ) => {
-    if (!focusSummary(event.currentTarget.closest(`.${styles.part}`))) {
-      focusSummary(wrapperRef.current);
-    }
+    // The button's parent is its column's part, or the whole row for all.
+    focusSummary(event.currentTarget.parentElement);
     report(next);
   };
 
   return (
-    <div ref={wrapperRef} className={styles.filters}>
+    <div className={styles.filters}>
       {filterable.map((column) => {
         const filter = filters.find(({ columnId }) => columnId === column.id);
         return (
@@ -236,7 +345,24 @@ export function ColumnFilters<T, Id extends string>({
                 }
                 labels={labels}
               />
-            ) : null}
+            ) : (
+              <Disclosure label={labels.control(column.label)}>
+                {(summaryId) => (
+                  <RangeFields
+                    min={filter?.type === "range" ? filter.min : undefined}
+                    max={filter?.type === "range" ? filter.max : undefined}
+                    onChange={(bounds) =>
+                      report([
+                        ...without(column.id),
+                        { columnId: column.id, type: "range", ...bounds },
+                      ])
+                    }
+                    labelledBy={summaryId}
+                    labels={labels}
+                  />
+                )}
+              </Disclosure>
+            )}
             {filter ? (
               <button
                 type="button"

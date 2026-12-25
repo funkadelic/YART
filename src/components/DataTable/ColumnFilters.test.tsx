@@ -1,6 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { collatorFor } from "../../i18n/format";
 import { columns } from "./column";
@@ -64,6 +64,8 @@ const labels: DataTableLabels = {
     blank: "(blank)",
     clearValues: (column, values) => `Clear ${column}: ${values.join("; ")}`,
     clearRange: (column, min, max) => `Clear ${column}: ${min} to ${max}`,
+    minimum: "Minimum",
+    maximum: "Maximum",
     clearAll: "Clear all filters",
   },
   pagination: {
@@ -153,7 +155,7 @@ describe("ColumnFilters", () => {
   });
 
   it("builds no list until it is opened, then one box per value, uncounted", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<DataTable {...propsWith()} />);
 
     expect(screen.queryByRole("checkbox")).toBeNull();
@@ -165,7 +167,7 @@ describe("ColumnFilters", () => {
     [10, 0],
     [11, 1],
   ])("gives %i values %i box to narrow them", async (count, boxes) => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<DataTable {...propsWith()} rows={binned(count)} />);
 
     const group = await open(user);
@@ -176,7 +178,7 @@ describe("ColumnFilters", () => {
   });
 
   it("narrows ignoring case, and drops the term once the list is short", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const props = propsWith();
     const long = [...binned(10), ...PARTS];
     const { rerender } = render(<DataTable {...props} rows={long} />);
@@ -193,7 +195,7 @@ describe("ColumnFilters", () => {
   });
 
   it("narrows by the blank label", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<DataTable {...propsWith()} rows={[...binned(10), ...PARTS]} />);
     const group = await open(user);
 
@@ -203,7 +205,7 @@ describe("ColumnFilters", () => {
   });
 
   it("adds a checked value and keeps the other columns' filters", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const props = propsWith([QTY]);
     render(<DataTable {...props} />);
     await open(user);
@@ -215,7 +217,7 @@ describe("ColumnFilters", () => {
   });
 
   it("reports no filter for the column once the last value is unchecked", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const props = propsWith([bins("south"), QTY]);
     render(<DataTable {...props} />);
     await open(user);
@@ -227,7 +229,7 @@ describe("ColumnFilters", () => {
   });
 
   it("lists a chosen value the rows no longer hold first, and hands focus on", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const props = propsWith([bins("east")]);
     render(<DataTable {...props} />);
     const group = await open(user);
@@ -242,7 +244,7 @@ describe("ColumnFilters", () => {
   });
 
   it("names a filter beside a closed, hidden column and clears that one only", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const props = propsWith([bins("south", ""), QTY]);
     render(
       <DataTable
@@ -260,7 +262,7 @@ describe("ColumnFilters", () => {
   });
 
   it("names a range and clears it", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const props = propsWith([bins("south"), QTY]);
     render(<DataTable {...props} />);
 
@@ -269,13 +271,11 @@ describe("ColumnFilters", () => {
     );
 
     expect(props.onFiltersChange).toHaveBeenLastCalledWith([bins("south")]);
-    // The range has its own disclosure once it can be edited; until then the
-    // first one takes focus.
-    expect(document.activeElement?.tagName).toBe("SUMMARY");
+    expect(summary("Filter by Quantity")).toHaveFocus();
   });
 
   it("offers to clear all only once two filters are on", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const one = propsWith([bins("south")]);
     const { rerender } = render(<DataTable {...one} />);
 
@@ -292,7 +292,7 @@ describe("ColumnFilters", () => {
   });
 
   it("stays open and keeps focus through an empty result, a refetch and a failure", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const props = propsWith([bins("south")]);
     const { rerender } = render(<DataTable {...props} />);
     await open(user);
@@ -312,7 +312,7 @@ describe("ColumnFilters", () => {
   });
 
   it("reads the values once for each rows array", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const props = propsWith();
     const { rerender } = render(<DataTable {...props} />);
     readBin.mockClear();
@@ -338,5 +338,134 @@ describe("ColumnFilters", () => {
     );
 
     expect(readBin).toHaveBeenCalledTimes(PARTS.length);
+  });
+});
+
+describe("ColumnFilters ranges", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Opens the quantity disclosure without waiting on the toggle task. */
+  const openRange = () => {
+    const details = required(summary("Filter by Quantity").closest("details"));
+    act(() => {
+      details.open = true;
+      details.dispatchEvent(new Event("toggle"));
+    });
+  };
+
+  /** One of the two number boxes. */
+  const box = (name: "Minimum" | "Maximum") =>
+    screen.getByRole<HTMLInputElement>("spinbutton", { name });
+
+  /** Types a whole value into a box. */
+  const enter = (name: "Minimum" | "Maximum", value: string) =>
+    fireEvent.change(box(name), { target: { value } });
+
+  /** Moves the clock, rendering whatever the pause commits. */
+  const pause = (ms: number) => {
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+  };
+
+  it("gives a range column two number boxes holding the bounds", () => {
+    render(<DataTable {...propsWith([QTY])} />);
+    expect(screen.queryByRole("spinbutton")).toBeNull();
+
+    openRange();
+
+    expect(
+      screen.getByRole("group", { name: "Filter by Quantity" }),
+    ).toContainElement(box("Minimum"));
+    expect(box("Minimum")).toHaveValue(1);
+    expect(box("Maximum")).toHaveValue(5);
+    expect(box("Minimum")).toHaveAttribute("step", "any");
+  });
+
+  it("reports both bounds once, after the pause", () => {
+    vi.useFakeTimers();
+    const props = propsWith([bins("south")]);
+    render(<DataTable {...props} />);
+    openRange();
+
+    enter("Minimum", "2");
+    pause(149);
+    expect(props.onFiltersChange).not.toHaveBeenCalled();
+    pause(1);
+
+    expect(props.onFiltersChange).toHaveBeenCalledExactlyOnceWith([
+      bins("south"),
+      { columnId: "qty", type: "range", min: 2, max: undefined },
+    ]);
+  });
+
+  it("reports nothing for a box changed and changed back inside the pause", () => {
+    vi.useFakeTimers();
+    const props = propsWith([QTY]);
+    render(<DataTable {...props} />);
+    openRange();
+
+    enter("Minimum", "12");
+    pause(100);
+    enter("Minimum", "1");
+    pause(150);
+
+    expect(props.onFiltersChange).not.toHaveBeenCalled();
+  });
+
+  it("reports a reversed range as typed, which keeps no row", () => {
+    vi.useFakeTimers();
+    const props = propsWith();
+    const { rerender } = render(<DataTable {...props} />);
+    openRange();
+
+    enter("Minimum", "9");
+    enter("Maximum", "-1");
+    pause(150);
+
+    const reversed = {
+      columnId: "qty",
+      type: "range",
+      min: 9,
+      max: -1,
+    } as const;
+    expect(props.onFiltersChange).toHaveBeenLastCalledWith([reversed]);
+    rerender(
+      <DataTable {...props} state={{ ...props.state, filters: [reversed] }} />,
+    );
+    expect(screen.getByText("No parts found")).toBeInTheDocument();
+  });
+
+  it("follows bounds changed from outside, both boxes at once", () => {
+    const props = propsWith([QTY]);
+    const { rerender } = render(<DataTable {...props} />);
+    openRange();
+    const withFilters = (filters: readonly ColumnFilter<"qty">[]) => (
+      <DataTable {...props} state={{ ...props.state, filters }} />
+    );
+
+    rerender(withFilters([{ columnId: "qty", type: "range", max: 7 }]));
+    expect(box("Minimum")).toHaveValue(null);
+    expect(box("Maximum")).toHaveValue(7);
+
+    rerender(withFilters([{ columnId: "qty", type: "range", min: 3 }]));
+    expect(box("Minimum")).toHaveValue(3);
+    expect(box("Maximum")).toHaveValue(null);
+
+    rerender(withFilters([]));
+    expect(box("Minimum")).toHaveValue(null);
+    expect(box("Maximum")).toHaveValue(null);
+  });
+
+  it("gives up focus on a wheel turn, so the box does not step", () => {
+    render(<DataTable {...propsWith([QTY])} />);
+    openRange();
+    box("Minimum").focus();
+
+    fireEvent.wheel(box("Minimum"));
+
+    expect(box("Minimum")).not.toHaveFocus();
   });
 });

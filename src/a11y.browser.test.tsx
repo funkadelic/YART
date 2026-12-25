@@ -213,12 +213,15 @@ describe("accessibility in a real engine", () => {
         "jap",
       );
       await user.click(screen.getByRole("checkbox", { name: "Japan" }));
+      await user.click(screen.getByText("Filter by Population"));
+      await screen.findByRole("spinbutton", { name: "Minimum" });
       await settled();
       await sweep("filters");
       await user.click(
         screen.getByRole("button", { name: "Clear Country: Japan" }),
       );
       await user.click(screen.getByText("Filter by Country"));
+      await user.click(screen.getByText("Filter by Population"));
 
       // The cold sort of the whole dataset runs across frames behind aria-busy,
       // so the sweep waits for the settled order and not the one being replaced.

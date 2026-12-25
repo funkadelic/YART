@@ -143,6 +143,10 @@ describe("buildTableLabels filters", () => {
     expect(filters.control).toBe(fr.common.filterControl);
     expect(filters.find).toBe("Rechercher une valeur");
     expect(filters.blank).toBe("(vide)");
+    expect(filters.minimum).toBe(fr.common.filterMinimum);
+    expect(filters.maximum).toBe(fr.common.filterMaximum);
+    expect(filtersOf(es, "es-ES").minimum).toBe("Mínimo");
+    expect(filtersOf(es, "es-ES").maximum).toBe("Máximo");
     expect(filters.clearAll).toBe("Effacer tous les filtres");
     expect(filters.clearValues("Pays", ["Japon"])).toBe(
       "Effacer Pays\u202F: Japon",

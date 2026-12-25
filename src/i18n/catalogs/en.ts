@@ -123,6 +123,8 @@ export const en = {
         atMost: (high) => `${high} or less`,
         between: (low, high) => `${low} to ${high}`,
       })}`,
+    filterMinimum: "Minimum",
+    filterMaximum: "Maximum",
     clearAll: "Clear all filters",
     pageStatus: (tag: string, page: number, totalPages: number) => {
       const number = numberFormatFor(tag);

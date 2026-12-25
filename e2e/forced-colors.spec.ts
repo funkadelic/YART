@@ -60,6 +60,12 @@ test("borders, the accent and the chosen theme segment survive forced colors", a
     .evaluate((control) => getComputedStyle(control).borderTopColor);
   expect(clear).toBe(rule);
 
+  await page.getByText("Filter by Population").click();
+  const numberBox = await page
+    .getByRole("spinbutton", { name: "Minimum" })
+    .evaluate((control) => getComputedStyle(control).borderTopColor);
+  expect(numberBox).toBe(rule);
+
   const search = page.getByRole("textbox", { name: "Search" });
   await search.focus();
 

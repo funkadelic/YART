@@ -50,6 +50,8 @@ describe("englishTableLabels", () => {
     expect(filters).toMatchObject({
       find: "Find a value",
       blank: "(blank)",
+      minimum: "Minimum",
+      maximum: "Maximum",
       clearAll: "Clear all filters",
     });
   });

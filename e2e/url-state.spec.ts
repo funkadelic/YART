@@ -167,6 +167,52 @@ test("a filter on a hidden column is cleared from its button", async ({
   ).toBeFocused();
 });
 
+test("a typed minimum filters, keeps a partial number and ignores the wheel", async ({
+  page,
+}) => {
+  const address = "/?filter.country=Japan&filter.population=min.1000000";
+  await page.goto("/?filter.country=Japan");
+  await expect(page.getByRole("table")).toBeVisible({
+    timeout: DATASET_READY_TIMEOUT_MS,
+  });
+  await page.getByText("Filter by Population").click();
+  const minimum = page.getByRole("spinbutton", { name: "Minimum" });
+
+  await minimum.pressSequentially("1000000");
+
+  await expect(page).toHaveURL(address);
+  await expect(page.getByRole("table")).toHaveAccessibleName(
+    "City data with 14 entries, currently not sorted",
+  );
+
+  // A pause past the commit at "1." must not lose the dot.
+  await minimum.fill("");
+  await minimum.pressSequentially("1.");
+  await page.waitForTimeout(400);
+  await minimum.pressSequentially("5");
+  await expect(page).toHaveURL(
+    "/?filter.country=Japan&filter.population=min.1.5",
+  );
+
+  // A wheel turn over the focused box scrolls the page and leaves the value.
+  await minimum.fill("1000000");
+  await expect(page).toHaveURL(address);
+  await minimum.hover();
+  await page.mouse.wheel(0, 200);
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(0);
+  await expect(minimum).not.toBeFocused();
+  await expect(minimum).toHaveValue("1000000");
+
+  // A traversal puts its own minimum into the open panel.
+  await page.evaluate(() => {
+    window.history.replaceState(null, "", "/?filter.population=min.5000000");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await expect(minimum).toHaveValue("5000000");
+});
+
 test("a page past the end of the results clamps the view and keeps the address", async ({
   page,
 }) => {

@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 
@@ -862,5 +862,25 @@ describe("DatasetPage and the filter controls", () => {
     expect(
       screen.getByRole("button", { name: "Clear Country: Country 2" }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("DatasetPage and the number range", () => {
+  it("filters by a typed minimum and writes it to the address", async () => {
+    const user = userEvent.setup({ delay: null });
+
+    render(<DatasetPage config={pageOf()} />);
+    await screen.findByRole("table");
+    await user.click(screen.getByText("Filter by Population"));
+
+    await user.type(
+      await screen.findByRole("spinbutton", { name: "Minimum" }),
+      "5800000",
+    );
+
+    await waitFor(() => {
+      expect(window.location.search).toBe("?filter.population=min.5800000");
+    });
+    expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "3");
   });
 });

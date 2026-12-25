@@ -71,6 +71,16 @@
   }
 }
 
+.bounds {
+  display: flex;
+  gap: var(--yart-space-2);
+}
+
+.bound {
+  flex: 1;
+  min-inline-size: 0;
+}
+
 // The padding keeps a focus ring clear of the scroll edge.
 .list {
   max-block-size: 15rem;
