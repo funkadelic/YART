@@ -32,8 +32,8 @@ export function ColumnVisibility<T, Id extends string>({
               <input
                 type="checkbox"
                 checked={!hidden}
-                // a11y: native disabled is safe, since a box never holds focus
-                // when hiding another column disables it.
+                // a11y: native disabled, since the press that disables this box
+                // lands on another one, which keeps the focus.
                 disabled={!hidden && oneLeft}
                 onChange={() =>
                   // This column's membership flips; filtering keeps column order.
