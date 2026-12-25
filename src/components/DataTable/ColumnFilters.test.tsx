@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { collatorFor } from "../../i18n/format";
@@ -85,7 +86,9 @@ const bins = (...values: string[]) =>
 const QTY = { columnId: "qty", type: "range", min: 1, max: 5 } as const;
 
 /** The props every case shares, over a spied filter handler. */
-const propsWith = (filters?: readonly ColumnFilter<"bin" | "qty">[]) => ({
+const propsWith = (
+  filters?: readonly ColumnFilter<"sku" | "bin" | "qty">[],
+) => ({
   rows: PARTS,
   columns: COLUMNS,
   getRowId: (part: Part) => part.sku,
@@ -455,6 +458,170 @@ describe("ColumnFilters ranges", () => {
     expect(box("Maximum")).toHaveValue(null);
 
     rerender(withFilters([]));
+    expect(box("Minimum")).toHaveValue(null);
+    expect(box("Maximum")).toHaveValue(null);
+  });
+
+  /** Closes the quantity disclosure without waiting on the toggle task. */
+  const closeRange = () => {
+    const details = required(summary("Filter by Quantity").closest("details"));
+    act(() => {
+      details.open = false;
+      details.dispatchEvent(new Event("toggle"));
+    });
+  };
+
+  /** A table that keeps its own filters, as a caller does. */
+  function Controlled({
+    initial,
+    report,
+  }: {
+    readonly initial: readonly ColumnFilter<"sku" | "bin" | "qty">[];
+    readonly report: (filters: readonly ColumnFilter<string>[]) => void;
+  }) {
+    const [filters, setFilters] = useState(initial);
+    const props = propsWith(filters);
+    return (
+      <DataTable
+        {...props}
+        onFiltersChange={(next) => {
+          report(next);
+          setFilters(next);
+        }}
+      />
+    );
+  }
+
+  it("keeps what the boxes show when their names change language", () => {
+    vi.useFakeTimers();
+    const report = vi.fn();
+    const props = propsWith();
+    const spanish: DataTableLabels = {
+      ...labels,
+      filters: {
+        ...required(labels.filters ?? null),
+        minimum: "Mínimo",
+        maximum: "Máximo",
+      },
+    };
+    let filters: readonly ColumnFilter<"sku" | "bin" | "qty">[] = [];
+    const view = (shown: DataTableLabels) => (
+      <DataTable
+        {...props}
+        labels={shown}
+        state={{ ...props.state, filters }}
+        onFiltersChange={(next) => {
+          filters = next;
+          report(next);
+        }}
+      />
+    );
+    const { rerender } = render(view(labels));
+    openRange();
+    enter("Minimum", "2");
+    pause(150);
+    rerender(view(labels));
+
+    rerender(view(spanish));
+
+    const named = (name: string) =>
+      screen.getByRole<HTMLInputElement>("spinbutton", { name });
+    expect(named("Mínimo")).toHaveValue(2);
+    fireEvent.change(named("Máximo"), { target: { value: "7" } });
+    pause(150);
+    expect(report).toHaveBeenLastCalledWith([
+      { columnId: "qty", type: "range", min: 2, max: 7 },
+    ]);
+  });
+
+  it("applies a bound still pending when the panel closes, once", () => {
+    vi.useFakeTimers();
+    const report = vi.fn();
+    render(<Controlled initial={[]} report={report} />);
+    openRange();
+    enter("Minimum", "2");
+
+    closeRange();
+
+    expect(report).toHaveBeenCalledExactlyOnceWith([
+      { columnId: "qty", type: "range", min: 2, max: undefined },
+    ]);
+    pause(150);
+    expect(report).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports nothing for a panel closed with nothing pending", () => {
+    const report = vi.fn();
+    render(<Controlled initial={[QTY]} report={report} />);
+    openRange();
+
+    closeRange();
+
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it("drops a pending bound on a traversal that leaves the filters alone", () => {
+    vi.useFakeTimers();
+    const report = vi.fn();
+    render(<Controlled initial={[QTY]} report={report} />);
+    openRange();
+    enter("Minimum", "4");
+
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    pause(150);
+
+    expect(report).not.toHaveBeenCalled();
+    expect(box("Minimum")).toHaveValue(1);
+    expect(box("Maximum")).toHaveValue(5);
+    closeRange();
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["Clear all filters"],
+    ["Clear Bin: south"],
+    ["Clear Quantity: 1 to 5"],
+  ])("never applies a pending bound after %s", (name) => {
+    vi.useFakeTimers();
+    const report = vi.fn();
+    render(<Controlled initial={[bins("south"), QTY]} report={report} />);
+    openRange();
+    box("Minimum").focus();
+    enter("Minimum", "4");
+    const button = screen.getByRole("button", { name });
+
+    // The press takes focus, then is held past the pause before it lands.
+    act(() => {
+      button.focus();
+    });
+    fireEvent.pointerDown(button);
+    pause(150);
+    expect(report).not.toHaveBeenCalled();
+    fireEvent.click(button);
+    pause(150);
+    closeRange();
+
+    // One report, the clear itself, built from the filters as they were.
+    expect(report).toHaveBeenCalledTimes(1);
+    expect(report.mock.lastCall?.[0]).not.toContainEqual(
+      expect.objectContaining({ min: 4 }),
+    );
+  });
+
+  it("drops a pending bound when a clear button is pressed by keyboard", () => {
+    vi.useFakeTimers();
+    const report = vi.fn();
+    render(<Controlled initial={[bins("south")]} report={report} />);
+    openRange();
+    enter("Minimum", "4");
+
+    // A keyboard press is a click with no pointer before it.
+    fireEvent.click(screen.getByRole("button", { name: "Clear Bin: south" }));
+    pause(150);
+
+    expect(report).toHaveBeenCalledExactlyOnceWith([]);
     expect(box("Minimum")).toHaveValue(null);
     expect(box("Maximum")).toHaveValue(null);
   });

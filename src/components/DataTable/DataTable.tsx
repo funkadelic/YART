@@ -439,15 +439,14 @@ export function DataTable<T, Id extends string>({
           label={labels.columnVisibility}
         />
       ) : null}
-      {datasetReady && onFiltersChange && labels.filters !== undefined ? (
-        <ColumnFilters
-          rows={rows}
-          columns={columns}
-          filters={filters}
-          onFiltersChange={onFiltersChange}
-          labels={labels.filters}
-        />
-      ) : null}
+      <ColumnFilters
+        rows={rows}
+        columns={columns}
+        filters={filters}
+        onFiltersChange={onFiltersChange}
+        datasetReady={datasetReady}
+        labels={labels.filters}
+      />
 
       {body}
     </>

@@ -169,4 +169,12 @@ describe("selectRange", () => {
   ])("words bounds %s and %s", (min, max, sentence) => {
     expect(selectRange("en-US", min, max, forms)).toBe(sentence);
   });
+
+  it.each([
+    [0.0004, "0.0004"],
+    [1.23456789, "1.23456789"],
+    [1e-7, "0.0000001"],
+  ])("names the bound %s as it is applied", (bound, text) => {
+    expect(selectRange("en-US", bound, undefined, forms)).toBe(`${text}+`);
+  });
 });

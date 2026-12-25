@@ -213,6 +213,58 @@ test("a typed minimum filters, keeps a partial number and ignores the wheel", as
   await expect(minimum).toHaveValue("5000000");
 });
 
+test("a bound typed just before its panel closes still applies", async ({
+  page,
+}) => {
+  await page.goto("/?filter.country=Japan");
+  await expect(page.getByRole("table")).toBeVisible({
+    timeout: DATASET_READY_TIMEOUT_MS,
+  });
+  const summary = page.locator("summary", { hasText: "Filter by Population" });
+  const minimum = page.getByRole("spinbutton", { name: "Minimum" });
+
+  // By mouse, inside the debounce.
+  await summary.click();
+  await minimum.pressSequentially("1000000");
+  await summary.click();
+  await expect(page).toHaveURL(
+    "/?filter.country=Japan&filter.population=min.1000000",
+  );
+
+  // By keyboard.
+  await summary.click();
+  await minimum.fill("5000000");
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(
+    "/?filter.country=Japan&filter.population=min.5000000",
+  );
+});
+
+test("a press on Clear all wins over a bound typed just before it", async ({
+  page,
+}) => {
+  await page.goto("/?filter.country=Japan&filter.capital=admin");
+  await expect(page.getByRole("table")).toBeVisible({
+    timeout: DATASET_READY_TIMEOUT_MS,
+  });
+  await page.locator("summary", { hasText: "Filter by Population" }).click();
+  const minimum = page.getByRole("spinbutton", { name: "Minimum" });
+  const clearAll = page.getByRole("button", { name: "Clear all filters" });
+
+  await minimum.pressSequentially("5000000");
+  // Held past the debounce, as a slow press is.
+  await clearAll.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(400);
+  await page.mouse.up();
+
+  await expect(page).toHaveURL("/");
+  await page.waitForTimeout(400);
+  await expect(page).toHaveURL("/");
+  await expect(minimum).toHaveValue("");
+});
+
 test("a page past the end of the results clamps the view and keeps the address", async ({
   page,
 }) => {

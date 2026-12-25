@@ -11,6 +11,7 @@ const numberFormats = new Map<string, Intl.NumberFormat>();
 const pluralRules = new Map<string, Intl.PluralRules>();
 const listFormats = new Map<string, Intl.ListFormat>();
 const durationFormats = new Map<string, Intl.NumberFormat>();
+const boundFormats = new Map<string, Intl.NumberFormat>();
 
 /** The one lookup every builder below shares. Absence, not truthiness. */
 function cached<T>(
@@ -88,6 +89,15 @@ export function selectPlural<Category extends Intl.LDMLPluralRule>(
   return forms[pluralRulesFor(tag).select(count) as Category];
 }
 
+/** Groups a number without rounding it: 17 digits hold any double. */
+function boundFormatFor(tag: string): Intl.NumberFormat {
+  return cached(
+    boundFormats,
+    tag,
+    (forTag) => new Intl.NumberFormat(forTag, { maximumSignificantDigits: 17 }),
+  );
+}
+
 /** Picks the sentence for a range by which bounds are set, at least one. */
 export function selectRange(
   tag: string,
@@ -99,7 +109,7 @@ export function selectRange(
     readonly between: (low: string, high: string) => string;
   },
 ): string {
-  const number = numberFormatFor(tag);
+  const number = boundFormatFor(tag);
   if (min === undefined) return forms.atMost(number.format(Number(max)));
   if (max === undefined) return forms.atLeast(number.format(min));
   return forms.between(number.format(min), number.format(max));

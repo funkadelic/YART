@@ -1,11 +1,14 @@
 import {
   useEffect,
+  useEffectEvent,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type MouseEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import type { Column } from "./column.js";
 import { activeFilters, distinctValues } from "./filterRows.js";
@@ -202,19 +205,42 @@ function readBound(box: HTMLInputElement): number | undefined {
   return box.value === "" ? undefined : Number(box.value);
 }
 
+/** Writes bounds into the two boxes. */
+function writeBounds(
+  minBox: HTMLInputElement,
+  maxBox: HTMLInputElement,
+  { min, max }: Bounds,
+): void {
+  minBox.value = String(min ?? "");
+  maxBox.value = String(max ?? "");
+}
+
+/** Every open range panel's way to drop a bound that has not applied yet. */
+type Drops = RefObject<Set<() => void>>;
+
+/** Drops whatever is pending in any open range panel. */
+function dropPending(drops: Drops): void {
+  drops.current.forEach((drop) => drop());
+}
+
 interface RangeFieldsProps extends Bounds {
   readonly onChange: (bounds: Bounds) => void;
   readonly labelledBy: string;
   readonly labels: FilterLabels;
+  readonly drops: Drops;
 }
 
-/** A minimum and a maximum box, applied together once typing pauses. */
+/**
+ * A minimum and a maximum box, applied together once typing pauses, or as the
+ * panel closes.
+ */
 function RangeFields({
   min,
   max,
   onChange,
   labelledBy,
   labels,
+  drops,
 }: RangeFieldsProps) {
   const minRef = useRef<HTMLInputElement>(null);
   const maxRef = useRef<HTMLInputElement>(null);
@@ -233,27 +259,47 @@ function RangeFields({
     known.current = next;
     onChange(next);
   };
-  const { schedule } = useDebouncedCallback(commit, BOUND_DEBOUNCE_MS);
+  const { schedule, cancel } = useDebouncedCallback(commit, BOUND_DEBOUNCE_MS);
+
+  // A layout cleanup, because the boxes are still attached when it runs. Not on
+  // blur: a render between mousedown and mouseup can move the pressed button.
+  const commitOnClose = useEffectEvent(commit);
+  useLayoutEffect(() => () => commitOnClose(), []);
+
+  // A traversal or a clear leaves the view a pending bound was typed for.
+  useEffect(() => {
+    const drop = () => {
+      cancel();
+      writeBounds(minRef.current!, maxRef.current!, known.current);
+    };
+    const open = drops.current;
+    open.add(drop);
+    window.addEventListener("popstate", drop);
+    return () => {
+      open.delete(drop);
+      window.removeEventListener("popstate", drop);
+    };
+  }, [cancel, drops]);
 
   // Rewrites the boxes only for bounds that came from outside. Comparing with
   // their text would drop a key typed between a commit and its render.
   useEffect(() => {
     if (min === known.current.min && max === known.current.max) return;
     known.current = { min, max };
-    minRef.current!.value = String(min ?? "");
-    maxRef.current!.value = String(max ?? "");
+    writeBounds(minRef.current!, maxRef.current!, known.current);
   }, [min, max]);
 
+  // Keyed by end and not by label, so a language switch keeps the boxes.
   const fields = [
-    { ref: minRef, label: labels.minimum, initial: seed.min },
-    { ref: maxRef, label: labels.maximum, initial: seed.max },
+    { end: "min", ref: minRef, label: labels.minimum, initial: seed.min },
+    { end: "max", ref: maxRef, label: labels.maximum, initial: seed.max },
   ];
 
   return (
     <fieldset className={styles.panel} aria-labelledby={labelledBy}>
       <div className={styles.bounds}>
-        {fields.map(({ ref, label, initial }) => (
-          <label key={label} className={styles.bound}>
+        {fields.map(({ end, ref, label, initial }) => (
+          <label key={end} className={styles.bound}>
             {label}
             <input
               ref={ref}
@@ -287,28 +333,101 @@ function clearLabel<Id extends string>(
   return labels.clearValues(columnLabel, values);
 }
 
+interface FilterPartProps<T, Id extends string> {
+  readonly rows: readonly T[];
+  readonly column: Column<T, Id>;
+  readonly filter: ColumnFilter<Id> | undefined;
+  /** Replaces this column's filter with one that may be empty. */
+  readonly onChange: (filter: ColumnFilter<Id>) => void;
+  readonly onClear: (event: MouseEvent<HTMLButtonElement>) => void;
+  readonly drops: Drops;
+  readonly labels: FilterLabels;
+}
+
+/** One column's disclosure, and its clear button while the filter is on. */
+function FilterPart<T, Id extends string>({
+  rows,
+  column,
+  filter,
+  onChange,
+  onClear,
+  drops,
+  labels,
+}: FilterPartProps<T, Id>) {
+  const bounds = filter?.type === "range" ? filter : undefined;
+
+  return (
+    <div className={styles.part}>
+      {listsValues(column) ? (
+        <ValuesDisclosure
+          rows={rows}
+          column={column}
+          chosen={filter?.type === "values" ? filter.values : []}
+          onChange={(values) =>
+            onChange({ columnId: column.id, type: "values", values })
+          }
+          labels={labels}
+        />
+      ) : (
+        <Disclosure label={labels.control(column.label)}>
+          {(summaryId) => (
+            <RangeFields
+              min={bounds?.min}
+              max={bounds?.max}
+              onChange={(next) =>
+                onChange({ columnId: column.id, type: "range", ...next })
+              }
+              labelledBy={summaryId}
+              labels={labels}
+              drops={drops}
+            />
+          )}
+        </Disclosure>
+      )}
+      {filter ? (
+        <button
+          type="button"
+          className={styles.clear}
+          // On the press too, so no pending bound moves the button under it.
+          onPointerDown={() => dropPending(drops)}
+          onClick={onClear}
+        >
+          {clearLabel(labels, column.label, filter)}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 interface ColumnFiltersProps<T, Id extends string> {
   readonly rows: readonly T[];
   readonly columns: readonly Column<T, Id>[];
   /** The filters that apply, as activeFilters gives them. */
   readonly filters: readonly ColumnFilter<Id>[];
-  readonly onFiltersChange: (filters: readonly ColumnFilter<Id>[]) => void;
-  readonly labels: FilterLabels;
+  readonly onFiltersChange:
+    ((filters: readonly ColumnFilter<Id>[]) => void) | undefined;
+  readonly datasetReady: boolean;
+  readonly labels: FilterLabels | undefined;
 }
 
 /**
  * One disclosure per column that declares a filter, hidden columns included,
- * each followed by a button that says what is on and clears it.
+ * each followed by a button that says what is on and clears it. Nothing until
+ * the rows have arrived and both the handler and the labels are there.
  */
 export function ColumnFilters<T, Id extends string>({
   rows,
   columns,
   filters,
   onFiltersChange,
+  datasetReady,
   labels,
 }: ColumnFiltersProps<T, Id>) {
+  const drops = useRef(new Set<() => void>());
   const filterable = columns.filter((column) => column.filter !== undefined);
-  if (filterable.length === 0) return null;
+  if (!datasetReady || !onFiltersChange || !labels || filterable.length === 0) {
+    return null;
+  }
 
   /** Reports the whole next list, never with an empty filter in it. */
   const report = (next: readonly ColumnFilter<Id>[]) =>
@@ -321,6 +440,8 @@ export function ColumnFilters<T, Id extends string>({
     event: MouseEvent<HTMLButtonElement>,
     next: readonly ColumnFilter<Id>[],
   ) => {
+    // A press by keyboard has no pointerdown to drop them.
+    dropPending(drops);
     // The button's parent is its column's part, or the whole row for all.
     focusSummary(event.currentTarget.parentElement);
     report(next);
@@ -328,57 +449,23 @@ export function ColumnFilters<T, Id extends string>({
 
   return (
     <div className={styles.filters}>
-      {filterable.map((column) => {
-        const filter = filters.find(({ columnId }) => columnId === column.id);
-        return (
-          <div key={column.id} className={styles.part}>
-            {listsValues(column) ? (
-              <ValuesDisclosure
-                rows={rows}
-                column={column}
-                chosen={filter?.type === "values" ? filter.values : []}
-                onChange={(values) =>
-                  report([
-                    ...without(column.id),
-                    { columnId: column.id, type: "values", values },
-                  ])
-                }
-                labels={labels}
-              />
-            ) : (
-              <Disclosure label={labels.control(column.label)}>
-                {(summaryId) => (
-                  <RangeFields
-                    min={filter?.type === "range" ? filter.min : undefined}
-                    max={filter?.type === "range" ? filter.max : undefined}
-                    onChange={(bounds) =>
-                      report([
-                        ...without(column.id),
-                        { columnId: column.id, type: "range", ...bounds },
-                      ])
-                    }
-                    labelledBy={summaryId}
-                    labels={labels}
-                  />
-                )}
-              </Disclosure>
-            )}
-            {filter ? (
-              <button
-                type="button"
-                className={styles.clear}
-                onClick={(event) => clear(event, without(column.id))}
-              >
-                {clearLabel(labels, column.label, filter)}
-              </button>
-            ) : null}
-          </div>
-        );
-      })}
+      {filterable.map((column) => (
+        <FilterPart
+          key={column.id}
+          rows={rows}
+          column={column}
+          filter={filters.find(({ columnId }) => columnId === column.id)}
+          onChange={(filter) => report([...without(column.id), filter])}
+          onClear={(event) => clear(event, without(column.id))}
+          drops={drops}
+          labels={labels}
+        />
+      ))}
       {filters.length > 1 ? (
         <button
           type="button"
           className={styles.clear}
+          onPointerDown={() => dropPending(drops)}
           onClick={(event) => clear(event, [])}
         >
           {labels.clearAll}

@@ -158,6 +158,34 @@ export function parseTableState<Id extends string>(
   };
 }
 
+/** Appends one pair per filter value or bound, in column order. */
+function appendFilters<Id extends string>(
+  next: URLSearchParams,
+  filters: readonly ColumnFilter<Id>[],
+): void {
+  for (const filter of filters) {
+    const key = FILTER_PREFIX + filter.columnId;
+    if (filter.type === "values") {
+      for (const value of [...new Set(filter.values)].sort(byCodeUnit)) {
+        next.append(key, value);
+      }
+    } else {
+      if (filter.min !== undefined) next.append(key, `min.${filter.min}`);
+      if (filter.max !== undefined) next.append(key, `max.${filter.max}`);
+    }
+  }
+}
+
+/**
+ * Whether a write replaces this key instead of carrying it through. Decided by
+ * comparing key strings, never by looking the incoming key up in an object.
+ */
+function isOwned(key: string, ownsFilters: boolean): boolean {
+  return (
+    OWNED_KEYS.includes(key) || (ownsFilters && key.startsWith(FILTER_PREFIX))
+  );
+}
+
 /**
  * Writes the view state back out, preserving every parameter it does not own
  * and shaped like the address bar's own query, so the write guard is a bare
@@ -191,25 +219,11 @@ export function serializeTableState<Id extends string>(
     next.append(URL_KEYS.hidden, id);
   }
 
-  for (const filter of activeFilters(filterColumns ?? [], state.filters)) {
-    const key = FILTER_PREFIX + filter.columnId;
-    if (filter.type === "values") {
-      for (const value of [...new Set(filter.values)].sort(byCodeUnit)) {
-        next.append(key, value);
-      }
-    } else {
-      if (filter.min !== undefined) next.append(key, `min.${filter.min}`);
-      if (filter.max !== undefined) next.append(key, `max.${filter.max}`);
-    }
-  }
+  appendFilters(next, activeFilters(filterColumns ?? [], state.filters));
 
+  const ownsFilters = filterColumns !== undefined;
   for (const [key, value] of new URLSearchParams(search)) {
-    // Ownership is decided by comparing key strings, never by looking the
-    // incoming key up in an object.
-    const owned =
-      OWNED_KEYS.includes(key) ||
-      (filterColumns !== undefined && key.startsWith(FILTER_PREFIX));
-    if (!owned) next.append(key, value);
+    if (!isOwned(key, ownsFilters)) next.append(key, value);
   }
 
   const query = next.toString();

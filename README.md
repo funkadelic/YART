@@ -422,11 +422,14 @@ Keep passing the full `columns` array. The table leaves out the columns listed i
 Declare `filter` on a column: `"values"` lists its values as checkboxes, and `"range"` takes a minimum and a maximum over its numbers. Then pass `onFiltersChange`, turn it into a `filters` action, and give `labels` a `filters` group, which `englishTableLabels` already has. A control renders only when all three are there.
 
 ```tsx
+// A builder of its own, since one builder issues each id once.
+const col = columns<Part>(new Intl.Collator("en-US"));
 const PART_COLUMNS = [
-  col.key("name", { label: "Part" }),
-  col.key("bin", { label: "Bin", filter: "values" }),
+  col.key("name", { label: "Part", filter: "values" }),
   col.key("qty", { label: "Quantity", numeric: true, filter: "range" }),
 ];
+type PartColumnId = (typeof PART_COLUMNS)[number]["id"];
+const COLUMN_IDS = PART_COLUMNS.map((column) => column.id);
 
 const onFiltersChange = useCallback(
   (filters: readonly ColumnFilter<PartColumnId>[]) => {
