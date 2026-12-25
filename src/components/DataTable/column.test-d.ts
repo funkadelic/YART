@@ -130,6 +130,11 @@ export type AssertHiddenColumnsAreOptional = Expect<
   Not<IsRequired<TableState<WidgetColumnId>, "hiddenColumnIds">>
 >;
 
+/** The sticky header is opted into, so an existing consumer passes nothing new. */
+export type AssertStickyHeaderIsOptional = Expect<
+  Not<IsRequired<WidgetTableProps, "stickyHeader">>
+>;
+
 /** Neither half of the column control is asked of an existing consumer. */
 export type AssertColumnHandlerIsOptional = Expect<
   Not<IsRequired<WidgetTableProps, "onHiddenColumnsChange">>

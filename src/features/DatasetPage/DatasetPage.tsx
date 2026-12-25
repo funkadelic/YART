@@ -357,6 +357,7 @@ function DatasetView<T, Id extends string>({
           onPageChange={handlePageChange}
           onPageSizeChange={handlePageSizeChange}
           onHiddenColumnsChange={handleHiddenColumnsChange}
+          stickyHeader
           loading={loading}
           datasetReady={datasetReady}
           errorMessage={errorMessage}

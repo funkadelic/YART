@@ -57,6 +57,8 @@ const WALK_TIMEOUT = 60_000;
  * no determinable background and files the rule undecided instead of decided.
  */
 async function sweep(state: string): Promise<void> {
+  // A stuck header overlaps a row, which leaves the contrast rule undecided.
+  window.scrollTo(0, 0);
   const results = await axe.run(document, {
     resultTypes: ["violations", "incomplete"],
   });

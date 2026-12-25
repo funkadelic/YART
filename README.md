@@ -118,6 +118,7 @@ A React and TypeScript single-page app for browsing large datasets in the browse
 - While columns are hidden, the table reports its full column count and each cell its place in it
 - Under forced colors the borders, the focus ring and the chosen theme segment are repainted from the reader's own palette
 - The table scrolls horizontally on narrow viewports instead of overflowing, and becomes a named tab stop there so keyboard users can scroll it
+- With `stickyHeader`, on screens wider than 768px the header row stays in view while the page scrolls, unless a wrapper around the table clips or scrolls on its own. A link or form control tabbed to inside a cell scrolls clear of a header up to two lines tall
 - The theme control is three native radios, so the arrow keys move between them and the whole group is a single tab stop
 - Every foreground and background pair is checked against the WCAG contrast ratio in both themes, computed from the shipped stylesheet rather than from a copy of it
 
@@ -230,6 +231,8 @@ Light and dark follow the page's `color-scheme`, set on the root or on any ances
 The package handles forced colors mode. Its remap sits outside the layer on `:root:root:root`, so it beats a `:root` override like the one above, or a themed one such as `:root[data-theme="dark"]`, whatever order the stylesheets load in. A host rule more specific than that, or an override set on an element below the root, still wins under forced colors, so a host that writes one should remap it too.
 
 The table draws no focus ring of its own and cancels none, so the browser's or the host's focus style applies. `--yart-color-focus-ring` is there for a host that wants the ring in the table's palette.
+
+With the `stickyHeader` prop, on screens wider than 768px the header row sticks to the top of the window. A host with a fixed header or a dropdown that overlaps the table gives it a `z-index` of 1 or more. A host with a fixed header also sets `--yart-sticky-offset` to that header's height, such as `4rem`. Unset, it is zero. Inside a wrapper with `overflow: hidden`, `auto` or `scroll`, the header follows that wrapper instead of the window, so reset the offset on the wrapper with `--yart-sticky-offset: 0px`. Write zero with its unit, because a unitless `0` removes the room that keeps a focused control clear of the header. [Decision record 21](docs/adr/0021-sticky-header-on-wide-screens.md) has the reasoning.
 
 ### A minimal table
 
@@ -460,6 +463,7 @@ const PART_LABELS: DataTableLabels = {
 | `onPageChange`          | `(page: number) => void`                                                     | A pagination control was activated.                                                                                                                                                                                            |
 | `onPageSizeChange`      | `(pageSize: number) => void`                                                 | The page size select changed.                                                                                                                                                                                                  |
 | `onHiddenColumnsChange` | `(hiddenColumnIds: readonly Id[]) => void`                                   | Optional. A column was shown or hidden; receives the whole next list. The control renders only with a `columnVisibility` label too.                                                                                            |
+| `stickyHeader`          | `boolean`                                                                    | Optional. Keeps the header row in view as the page scrolls, above 768px. A control pushed past the table's edge is then no longer scrolled into view when it takes focus.                                                      |
 | `loading`               | `boolean`                                                                    | True while a request is in flight. A refetch leaves the table mounted and marks it busy.                                                                                                                                       |
 | `datasetReady`          | `boolean`                                                                    | False until the collection has arrived at least once. The `loading` label renders only while `loading` is true and this is false, so a refetch that returns no rows does not claim a download.                                 |
 | `errorMessage`          | `string \| null`                                                             | Renders in place of the table, in a live region so it is announced. Text, not an error object, so no component tier sees a cause. Pass `onRetry` alongside it when the failure is not something editing the query can correct. |
