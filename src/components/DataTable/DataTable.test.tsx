@@ -325,7 +325,7 @@ describe("DataTable pinned column", () => {
     );
   });
 
-  /** Stands a box in for an element's layout, which jsdom does not do. */
+  /** Fakes an element's box, since jsdom has no layout. */
   const place = (element: Element, left: number, right: number) => {
     vi.spyOn(element, "getBoundingClientRect").mockReturnValue({
       left,
@@ -393,8 +393,8 @@ describe("DataTable pinned column", () => {
     expect(asked).toContain(":focus-visible:not(:active)");
   });
 
-  it("leaves a control a cell portalled out of the table", () => {
-    const portalled = columns<Part>(collatorFor("en-US")).key("sku", {
+  it("leaves a control a cell portaled out of the table", () => {
+    const portaled = columns<Part>(collatorFor("en-US")).key("sku", {
       label: "SKU",
       renderCell: (value) =>
         createPortal(<button type="button">{value}</button>, document.body),
@@ -402,7 +402,7 @@ describe("DataTable pinned column", () => {
     render(
       <DataTable
         {...props}
-        columns={[WIDE_COLUMNS[1]!, portalled]}
+        columns={[WIDE_COLUMNS[1]!, portaled]}
         pinFirstColumn
       />,
     );

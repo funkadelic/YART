@@ -27,7 +27,7 @@ const PARTS: readonly Part[] = [
 /** Wide enough that three columns overflow a phone. */
 const WIDE = { display: "inline-block", width: "12rem" } as const;
 
-/** One way each to paint above a sticky cell that sets no stacking order. */
+/** Each of these paints above a sticky cell that has no z-index. */
 const RAISED: Record<string, object> = {
   Washer: { position: "relative" },
   Bracket: { opacity: 0.5 },
@@ -139,7 +139,7 @@ function buildColumns(dir: "ltr" | "rtl") {
             }}
           >
             <div style={{ height: "4rem" }} />
-            <button type="button">Portalled</button>
+            <button type="button">Portaled</button>
           </div>,
           document.body,
         );
@@ -314,14 +314,14 @@ describe.each(["ltr", "rtl"] as const)("a pinned column, %s", (dir) => {
     expect(covered(link(), rtl)).toBeLessThan(0);
   });
 
-  it("ignores a control portalled outside the table", async () => {
+  it("ignores a control portaled outside the table", async () => {
     show();
     await userEvent.setup().tab();
     scroller().scrollLeft = rtl ? -100 : 100;
     const before = scroller().scrollLeft;
 
     screen
-      .getByRole("button", { name: "Portalled" })
+      .getByRole("button", { name: "Portaled" })
       .focus({ preventScroll: true });
 
     expect(scroller().scrollLeft).toBe(before);

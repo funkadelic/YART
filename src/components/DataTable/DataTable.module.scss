@@ -187,7 +187,7 @@
     box-sizing: border-box;
     max-inline-size: 45cqi;
 
-    // Not anywhere: that shrinks the column to one letter a line.
+    // `anywhere` would shrink the column to one letter a line.
     overflow-wrap: break-word;
     white-space: normal;
   }
