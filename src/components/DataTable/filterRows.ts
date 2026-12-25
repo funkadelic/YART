@@ -69,7 +69,7 @@ export function filterRows<T, Id extends string>(
   return rows.filter((row) => tests.every((test) => test(row)));
 }
 
-/** Each value of a column once, in the order the column sorts its rows. */
+/** Each value of a column once, ordered as the column compares their first rows. */
 export function distinctValues<T, Id extends string>(
   rows: readonly T[],
   column: Column<T, Id>,

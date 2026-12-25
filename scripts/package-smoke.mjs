@@ -148,8 +148,8 @@ const filtered = renderToString(
 if (!filtered.includes("Filter by Name")) {
   throw new Error("a table with a filter handler rendered no filter control");
 }
-if (filtered.includes(">Flux capacitor<")) {
-  throw new Error("the filtered-out row was rendered");
+if (!filtered.includes("<td>Mr. Fusion</td>") || filtered.includes("<td>Flux capacitor</td>")) {
+  throw new Error("the filter kept the wrong rows");
 }
 console.log(\`rendered \${html.length} chars\`);
 `;

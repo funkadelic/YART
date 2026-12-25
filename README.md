@@ -68,7 +68,7 @@ A React and TypeScript single-page app for browsing large datasets in the browse
 ### Search
 
 - Search cities by city name, ascii name, country name, or country code
-- The Capital column is rendered but not searched, because its only values are the upstream classification codes `primary`, `admin`, and `minor`. Its column filter picks among them
+- The Capital column is rendered but not searched, because a cell holds only an upstream classification code, `primary`, `admin`, or `minor`, or nothing. Its column filter picks among those four
 - Search films by title only, so a director or genre a reader types matches nothing
 - Empty state when a search matches nothing
 - A failed dataset load replaces the table with the message and a retry control
@@ -419,7 +419,7 @@ Keep passing the full `columns` array. The table leaves out the columns listed i
 
 ### Filtering columns
 
-Declare `filter` on a column: `"values"` lists its values as checkboxes, and `"range"` takes a minimum and a maximum over its numbers. Then pass `onFiltersChange`, turn it into a `filters` action, and give `labels` a `filters` group, which `englishTableLabels` already has. A control renders only when all three are there.
+Declare `filter` on a column: `"values"` lists its values as checkboxes, and `"range"` takes a minimum and a maximum over its numbers. Then pass `onFiltersChange`, turn it into a `filters` action, and give `labels` a `filters` group, which `englishTableLabels` already has. A control renders only when all three are there. The package root also exports the `ColumnFilter` type the handler takes.
 
 ```tsx
 // A builder of its own, since one builder issues each id once.

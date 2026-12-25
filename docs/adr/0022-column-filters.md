@@ -1,4 +1,4 @@
-# 23. Column filters run in the table and travel in the address
+# 22. Column filters run in the table and travel in the address
 
 Status: accepted
 Date recorded: 2026-12-25
@@ -21,7 +21,7 @@ The address key is `filter.` followed by the column id, repeated once per value,
 
 The lists are built from `rows`, the rows the caller passed, and only when a list is opened.
 
-Each filtered column has its own in-flow `details` element, so nobody tabs through 242 countries to reach Population. A button beside it names what is on and clears it. A package consumer opts in by passing `onFiltersChange` and a `filters` label group.
+Each filtered column has its own in-flow `details` element, so with the lists closed nobody tabs through 242 countries to reach Population. A button beside it names what is on and clears it. A package consumer opts in by passing `onFiltersChange` and a `filters` label group.
 
 ## Consequences
 
@@ -43,7 +43,7 @@ A key per bare column id, because `q` and `page` are already owned keys and can 
 
 A range written as `1000000..`, because GitHub and other autolinkers drop trailing dots and a pasted link would lose its bound.
 
-One panel for every column, because reaching the last one means tabbing through all the others.
+A single panel holding every column's filter, because reaching the last one means tabbing through all the others.
 
 A native multiple select, where a plain click drops the other choices.
 
