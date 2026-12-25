@@ -97,6 +97,63 @@
   @include visually-hidden;
 }
 
+// The opted-in header follows the page. `clip`, unlike `hidden`, makes no
+// scroll container, so the cells stick to the viewport.
+@media screen and (width > 768px) {
+  .stickyHeader {
+    overflow: clip;
+
+    // What `hidden` also gave: its own formatting context, and a box that
+    // shrinks inside a host's grid or flex.
+    display: flow-root;
+    min-width: 0;
+    min-height: 0;
+    isolation: isolate; // the header's z-index stays inside the table
+
+    // A header of two label lines, from what builds it.
+    // ponytail: two lines at most; measure the header if labels wrap further.
+    --yart-header-room: calc(
+      var(--yart-space-3) * 2 + var(--yart-font-size-base) * 4
+    );
+  }
+
+  // Child combinators, so a table rendered inside a cell is left alone.
+  .stickyHeader > .table {
+    // Collapsed borders stay behind when a cell sticks.
+    border-collapse: separate;
+    border-spacing: 0;
+
+    > thead > tr > th {
+      position: sticky;
+      inset-block-start: var(--yart-sticky-offset, 0);
+      z-index: 1;
+    }
+
+    // Keeps a z-index in a cell from painting over the header.
+    > tbody {
+      position: relative;
+      z-index: 0;
+    }
+  }
+
+  // a11y: a focused cell control scrolls clear of the stuck header.
+  :where(.stickyHeader > .table > tbody > tr > td)
+    :where(
+      a[href],
+      button,
+      input,
+      select,
+      textarea,
+      summary,
+      [tabindex],
+      [contenteditable]
+    ) {
+    scroll-margin-block-start: calc(
+      var(--yart-sticky-offset, 0px) + var(--yart-header-room)
+    );
+  }
+}
+
 // responsive styles
 @media (width <= 768px) {
   .tableContainer {

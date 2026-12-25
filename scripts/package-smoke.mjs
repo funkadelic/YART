@@ -107,6 +107,7 @@ const hidden = renderToString(
     onPageChange={noop}
     onPageSizeChange={noop}
     onHiddenColumnsChange={noop}
+    stickyHeader
     loading={false}
     datasetReady={true}
     errorMessage={null}
@@ -119,6 +120,9 @@ if (!hidden.includes("<details")) {
 }
 if (!html.includes(">Quantity</button>") || hidden.includes(">Quantity</button>")) {
   throw new Error("the hidden column kept its header");
+}
+if (html.includes("__stickyHeader") || !hidden.includes("__stickyHeader")) {
+  throw new Error("the sticky header is not opt-in");
 }
 console.log(\`rendered \${html.length} chars\`);
 `;

@@ -6,6 +6,7 @@ import { collatorFor } from "../../i18n/format";
 import { resize } from "../../test/resizeObserverStub";
 import { columns } from "./column";
 import { DataTable, type DataTableLabels } from "./DataTable";
+import styles from "./DataTable.module.scss";
 import { DEFAULT_TABLE_STATE } from "./tableState";
 
 /** A row type the application never has, so the table is tested on its own. */
@@ -419,5 +420,25 @@ describe("DataTable column control", () => {
 
     await user.click(screen.getByRole("checkbox", { name: "Quantity" }));
     expect(changed).toHaveBeenLastCalledWith(["qty"]);
+  });
+});
+
+describe("DataTable sticky header", () => {
+  it("is off unless asked for", () => {
+    const props = {
+      ...baseProps,
+      rows: [{ sku: "a", qty: 1 }],
+      loading: false,
+      datasetReady: true,
+      errorMessage: null,
+    };
+    const { rerender } = render(<DataTable {...props} />);
+    const container = screen.getByRole("table").parentElement;
+
+    expect(container).not.toHaveClass(styles.stickyHeader!);
+
+    rerender(<DataTable {...props} stickyHeader />);
+
+    expect(container).toHaveClass(styles.stickyHeader!);
   });
 });

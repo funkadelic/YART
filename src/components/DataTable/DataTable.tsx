@@ -84,6 +84,8 @@ export interface DataTableProps<T, Id extends string> {
   /** Shows the column control, given a columnVisibility label too. */
   readonly onHiddenColumnsChange?:
     ((hiddenColumnIds: readonly NoInfer<Id>[]) => void) | undefined;
+  /** Keeps the header row in view as the page scrolls, on wide screens. */
+  readonly stickyHeader?: boolean | undefined;
   readonly loading: boolean;
   // False until the underlying collection has arrived at least once.
   readonly datasetReady: boolean;
@@ -184,6 +186,7 @@ export function DataTable<T, Id extends string>({
   onPageChange,
   onPageSizeChange,
   onHiddenColumnsChange,
+  stickyHeader,
   loading,
   datasetReady,
   errorMessage,
@@ -259,7 +262,9 @@ export function DataTable<T, Id extends string>({
     body = (
       <>
         <div
-          className={`${styles.tableContainer} ${busy ? styles.refreshing : ""}`}
+          className={`${styles.tableContainer} ${busy ? styles.refreshing : ""}${
+            stickyHeader ? ` ${styles.stickyHeader}` : ""
+          }`}
           aria-busy={busy}
           ref={scrollerRef}
           {...scrollRegion}
