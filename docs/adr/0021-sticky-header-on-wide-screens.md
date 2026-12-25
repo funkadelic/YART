@@ -13,7 +13,7 @@ At 100 rows a page the column names and their sort buttons scroll out of view. A
 
 With it, above 768px the wrapper uses `overflow: clip`, which rounds the corners without making a scroll container, and the header cells are sticky. The table uses separate borders there, because collapsed borders stay behind when a cell sticks. The wrapper is its own stacking context, so the header's `z-index` stays inside the table, and the body is one too, so a `z-index` in a cell stays under the header. The selectors use child combinators, which leaves a table rendered inside a cell alone.
 
-A host with a fixed header of its own sets `--yart-sticky-offset`. It is read with a zero fallback and declared nowhere, so it can be set on the root or on any ancestor of the table. Overriding the cells' inset through a class name was refused, since class names are best effort. Registering the property with `@property`, which would accept a unitless zero, was refused too: the floor includes Firefox 120, and `@property` arrives in 128.
+A host with a fixed header of its own sets `--yart-sticky-offset`. It is read with a zero fallback and declared nowhere, so it can be set on the root or on any ancestor of the table. Overriding the cells' inset through a class name was refused, since class names are best effort. Registering the property with `@property`, which would accept a unitless zero, was refused too, because the floor includes Firefox 120 and `@property` arrives in 128.
 
 A link, a button, a form field, a `summary`, or an element with `tabindex` or `contenteditable` in one of the table's own cells gets a `scroll-margin-block-start` of the offset plus the height of a two-line header, built from the padding token and the font size, so a control tabbed to backward does not stop behind the header. The rule has no specificity, so a consumer's own unlayered scroll margin wins. A layered one, such as a Tailwind utility, does not.
 
@@ -27,7 +27,7 @@ A clipped box cannot be scrolled by script, so on wide screens a control pushed 
 
 A popover rendered inside a cell cannot rise above a host element that has a `z-index`. The body is positioned, so absolute content in a cell with no positioned ancestor of its own is placed against the body and clipped by the wrapper.
 
-Other focusable elements, such as an `iframe`, get no margin and can take focus behind the header. The listed ones get it inside a scroller of their own in a cell too.
+Other focusable elements, such as an `iframe`, get no margin and can take focus behind the header. The listed ones also get it inside a cell's own scroller, where no header is in the way.
 
 A header label that wraps to three lines, or a line height above 1.5, can leave part of a focused control behind the header.
 

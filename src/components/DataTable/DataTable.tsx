@@ -131,7 +131,7 @@ function ErrorRegion({
   );
 }
 
-/** The scroller's classes: its base one, plus one per state or option in force. */
+/** The scroller's base class, plus one for each state or option that is on. */
 function containerClassName(busy: boolean, stickyHeader = false): string {
   return [
     styles.tableContainer,

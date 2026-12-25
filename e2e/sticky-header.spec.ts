@@ -123,7 +123,7 @@ test.describe("on a wide screen", () => {
     const end = await box(table);
     const stuck = await box(header);
     expect(stuck.y).toBeLessThan(0);
-    // Carried off by the table's end, not left behind at its start.
+    // Carried off by the table's end.
     expect(stuck.y + stuck.height).toBeCloseTo(end.y + end.height, 0);
   });
 

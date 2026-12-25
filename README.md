@@ -232,7 +232,7 @@ The package handles forced colors mode. Its remap sits outside the layer on `:ro
 
 The table draws no focus ring of its own and cancels none, so the browser's or the host's focus style applies. `--yart-color-focus-ring` is there for a host that wants the ring in the table's palette.
 
-With the `stickyHeader` prop, on screens wider than 768px the header row sticks to the top of the window. A host with a fixed header or a dropdown that overlaps the table gives it a `z-index` of 1 or more. A host with a fixed header also sets `--yart-sticky-offset` to that header's height, such as `4rem`. Unset, it is zero. Inside a wrapper with `overflow: hidden`, `auto` or `scroll`, the header follows that wrapper instead of the window, so reset the offset on the wrapper with `--yart-sticky-offset: 0px`. Write zero with its unit: a unitless `0` removes the room that keeps a focused control clear of the header. [Decision record 21](docs/adr/0021-sticky-header-on-wide-screens.md) has the reasoning.
+With the `stickyHeader` prop, on screens wider than 768px the header row sticks to the top of the window. A host with a fixed header or a dropdown that overlaps the table gives it a `z-index` of 1 or more. A host with a fixed header also sets `--yart-sticky-offset` to that header's height, such as `4rem`. Unset, it is zero. Inside a wrapper with `overflow: hidden`, `auto` or `scroll`, the header follows that wrapper instead of the window, so reset the offset on the wrapper with `--yart-sticky-offset: 0px`. Write zero with its unit, because a unitless `0` removes the room that keeps a focused control clear of the header. [Decision record 21](docs/adr/0021-sticky-header-on-wide-screens.md) has the reasoning.
 
 ### A minimal table
 

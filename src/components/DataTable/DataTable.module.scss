@@ -110,7 +110,7 @@
     min-height: 0;
     isolation: isolate; // the header's z-index stays inside the table
 
-    // A header of two label lines, from what builds it.
+    // The height of a header with two lines of label.
     // ponytail: two lines at most; measure the header if labels wrap further.
     --yart-header-room: calc(
       var(--yart-space-3) * 2 + var(--yart-font-size-base) * 4
