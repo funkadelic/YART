@@ -490,14 +490,14 @@ const URL_KEYS_MODULE = "src/components/DataTable/tableStateUrl.ts";
 const ADDRESS_WRITERS = [ADDRESS_WRITER];
 
 /**
- * The four keys the query string owns, sorted.
+ * The five keys the query string owns, sorted.
  *
  * Pinned as a set instead of asserted as a floor, because the risk runs in the
- * other direction. A fifth entry for the locale would make the reader's language
+ * other direction. A sixth entry for the locale would make the reader's language
  * part of the view state a link reproduces, which the address deliberately
  * does not do.
  */
-const OWNED_URL_KEYS = ["page", "q", "size", "sort"];
+const OWNED_URL_KEYS = ["hide", "page", "q", "size", "sort"];
 
 /**
  * Every history-mutating call this file performs, one entry per call site, named
@@ -1025,8 +1025,8 @@ describe("toolchain baseline", () => {
     expect(documented).toEqual(generated);
   });
   // Asked of constructs: whether anything but the one page component mutates
-  // history, and whether the query string still owns exactly its four keys.
-  it("keeps one address writer and four query keys", () => {
+  // history, and whether the query string still owns exactly its five keys.
+  it("keeps one address writer and five query keys", () => {
     const sources = sourceModules();
 
     const writers: string[] = [];

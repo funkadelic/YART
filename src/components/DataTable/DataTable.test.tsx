@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 
 import { collatorFor } from "../../i18n/format";
@@ -173,5 +174,250 @@ describe("DataTable", () => {
     );
     expect(settled).toHaveBeenCalledTimes(2);
     expect(settled).toHaveBeenLastCalledWith("qty", "asc");
+  });
+});
+
+/** Three columns, so hiding the middle one leaves a gap in the positions. */
+const WIDE_COLUMNS = [
+  ...PART_COLUMNS,
+  builder.accessor("total", (part) => part.qty * 10, {
+    label: "Total",
+    numeric: true,
+  }),
+];
+
+/** Given in an order no sort produces. */
+const PARTS: readonly Part[] = [
+  { sku: "b", qty: 2 },
+  { sku: "a", qty: 3 },
+  { sku: "c", qty: 1 },
+];
+
+describe("DataTable with hidden columns", () => {
+  const props = {
+    ...baseProps,
+    columns: WIDE_COLUMNS,
+    rows: PARTS,
+    loading: false,
+    datasetReady: true,
+    errorMessage: null,
+  };
+
+  /** The rendered header texts, in order. */
+  const headers = () =>
+    screen.getAllByRole("columnheader").map((cell) => cell.textContent);
+
+  it("drops the header and cells, and says where the rest sit", () => {
+    render(
+      <DataTable
+        {...props}
+        state={{ ...DEFAULT_TABLE_STATE, hiddenColumnIds: ["qty"] }}
+      />,
+    );
+
+    expect(headers()).toEqual(["SKU", "Total"]);
+    expect(screen.getByRole("table")).toHaveAttribute("aria-colcount", "3");
+    for (const row of screen.getAllByRole("row")) {
+      expect(
+        [...row.children].map((cell) => cell.getAttribute("aria-colindex")),
+      ).toEqual(["1", "3"]);
+    }
+  });
+
+  it("sets neither column attribute while nothing is hidden", () => {
+    const { container } = render(<DataTable {...props} />);
+
+    expect(container.querySelector("[aria-colcount]")).toBeNull();
+    expect(container.querySelector("[aria-colindex]")).toBeNull();
+  });
+
+  it("keeps a sort on a hidden column applied and named", () => {
+    render(
+      <DataTable
+        {...props}
+        state={{
+          ...DEFAULT_TABLE_STATE,
+          sortColumnId: "qty",
+          sortDirection: "asc",
+          hiddenColumnIds: ["qty"],
+        }}
+      />,
+    );
+
+    expect(headers()).toEqual(["SKU", "Total"]);
+    expect(
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => row.firstElementChild?.textContent),
+    ).toEqual(["c", "b", "a"]);
+    expect(screen.getByRole("table")).toHaveAccessibleName(
+      "Parts, 3 entries, sorted by Quantity asc",
+    );
+  });
+
+  it("shows every column for a state that names them all", () => {
+    render(
+      <DataTable
+        {...props}
+        state={{
+          ...DEFAULT_TABLE_STATE,
+          hiddenColumnIds: ["sku", "qty", "total"],
+        }}
+      />,
+    );
+
+    expect(headers()).toEqual(["SKU", "Quantity", "Total"]);
+  });
+});
+
+describe("DataTable column control", () => {
+  const props = {
+    ...baseProps,
+    columns: WIDE_COLUMNS,
+    rows: PARTS,
+    loading: false,
+    datasetReady: true,
+    errorMessage: null,
+  };
+  const withLabel = { ...labels, columnVisibility: "Columns" };
+
+  /** The boxes in the control's group, in order. */
+  const boxes = () =>
+    within(
+      screen.getByRole("group", { name: "Columns" }),
+    ).getAllByRole<HTMLInputElement>("checkbox");
+
+  it("renders no control without a change handler", () => {
+    const { container } = render(<DataTable {...props} labels={withLabel} />);
+
+    expect(container.querySelector("details")).toBeNull();
+  });
+
+  it("renders no control for labels that predate it", () => {
+    const { container } = render(
+      <DataTable {...props} onHiddenColumnsChange={vi.fn()} />,
+    );
+
+    expect(container.querySelector("details")).toBeNull();
+  });
+
+  it("stays open through a search that matches nothing, a refetch and a failure", async () => {
+    const user = userEvent.setup();
+    const control = {
+      ...props,
+      labels: withLabel,
+      onHiddenColumnsChange: vi.fn(),
+    };
+    const { rerender } = render(<DataTable {...control} />);
+    await user.click(screen.getByText("Columns"));
+    const [first] = boxes();
+    first!.focus();
+
+    for (const view of [
+      { rows: [] },
+      { rows: [], loading: true },
+      { errorMessage: "The part data could not be downloaded." },
+      {},
+    ]) {
+      rerender(<DataTable {...control} {...view} />);
+      expect(first).toBeVisible();
+      expect(first).toHaveFocus();
+    }
+  });
+
+  it("renders no control until the rows have arrived once", () => {
+    const { container } = render(
+      <DataTable
+        {...props}
+        datasetReady={false}
+        labels={withLabel}
+        onHiddenColumnsChange={vi.fn()}
+      />,
+    );
+
+    expect(container.querySelector("details")).toBeNull();
+  });
+
+  it("opens onto one checked box per column, in column order", async () => {
+    const user = userEvent.setup();
+    render(
+      <DataTable
+        {...props}
+        labels={withLabel}
+        onHiddenColumnsChange={vi.fn()}
+      />,
+    );
+
+    for (const box of boxes()) expect(box).not.toBeVisible();
+
+    await user.click(screen.getByText("Columns"));
+
+    expect(boxes().map((box) => box.closest("label")?.textContent)).toEqual([
+      "SKU",
+      "Quantity",
+      "Total",
+    ]);
+    for (const box of boxes()) {
+      expect(box).toBeVisible();
+      expect(box).toBeChecked();
+    }
+  });
+
+  it("reports the hidden ids with a column added or taken away", async () => {
+    const user = userEvent.setup();
+    const changed = vi.fn<(ids: readonly string[]) => void>();
+    const table = (hiddenColumnIds: readonly ("sku" | "qty" | "total")[]) => (
+      <DataTable
+        {...props}
+        labels={withLabel}
+        state={{ ...DEFAULT_TABLE_STATE, hiddenColumnIds }}
+        onHiddenColumnsChange={changed}
+      />
+    );
+    const { rerender } = render(table(["total"]));
+    await user.click(screen.getByText("Columns"));
+
+    await user.click(screen.getByRole("checkbox", { name: "SKU" }));
+    expect(changed).toHaveBeenLastCalledWith(["sku", "total"]);
+
+    rerender(table(["sku", "total"]));
+    await user.click(screen.getByRole("checkbox", { name: "SKU" }));
+    expect(changed).toHaveBeenLastCalledWith(["total"]);
+  });
+
+  it("disables the box of the only column left", () => {
+    render(
+      <DataTable
+        {...props}
+        labels={withLabel}
+        state={{ ...DEFAULT_TABLE_STATE, hiddenColumnIds: ["sku", "total"] }}
+        onHiddenColumnsChange={vi.fn()}
+      />,
+    );
+
+    expect(boxes().map((box) => box.disabled)).toEqual([false, true, false]);
+  });
+
+  it("checks every box for a state that names every column, and hides only the one unchecked", async () => {
+    const user = userEvent.setup();
+    const changed = vi.fn<(ids: readonly string[]) => void>();
+    render(
+      <DataTable
+        {...props}
+        labels={withLabel}
+        state={{
+          ...DEFAULT_TABLE_STATE,
+          hiddenColumnIds: ["sku", "qty", "total"],
+        }}
+        onHiddenColumnsChange={changed}
+      />,
+    );
+    await user.click(screen.getByText("Columns"));
+
+    for (const box of boxes()) expect(box).toBeChecked();
+
+    await user.click(screen.getByRole("checkbox", { name: "Quantity" }));
+    expect(changed).toHaveBeenLastCalledWith(["qty"]);
   });
 });

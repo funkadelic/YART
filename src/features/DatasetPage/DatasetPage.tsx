@@ -211,7 +211,7 @@ function DatasetView<T, Id extends string>({
   }, [dispatch, search, query, retryAttempt]);
 
   // One address is one view, per resolved locale: the query string carries the search
-  // term, the sort column and direction, the page and the page size, and the resolved
+  // term, the sort, the page, the page size and the hidden columns, and the resolved
   // locale is deliberately not among them, so two readers opening the same link see
   // the same rows in the order and the number format their own locale produces.
   // Putting the locale in the address would force the sender's language on the
@@ -257,6 +257,15 @@ function DatasetView<T, Id extends string>({
       applyTableAction(state, { type: "pageSize", pageSize }),
     );
   }, []);
+
+  const handleHiddenColumnsChange = useCallback(
+    (hiddenColumnIds: readonly Id[]) => {
+      setTableState((state) =>
+        applyTableAction(state, { type: "hiddenColumns", hiddenColumnIds }),
+      );
+    },
+    [],
+  );
 
   // The single point a pause in typing reaches. It moves the view state, which
   // returns the reader to the first page and re-runs the search.
@@ -347,6 +356,7 @@ function DatasetView<T, Id extends string>({
           onSortChange={handleSort}
           onPageChange={handlePageChange}
           onPageSizeChange={handlePageSizeChange}
+          onHiddenColumnsChange={handleHiddenColumnsChange}
           loading={loading}
           datasetReady={datasetReady}
           errorMessage={errorMessage}

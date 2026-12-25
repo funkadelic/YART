@@ -4,6 +4,7 @@ import {
   DEFAULT_TABLE_STATE,
   PAGE_SIZE_OPTIONS,
   applyTableAction,
+  effectiveHiddenIds,
   type TableAction,
   type TableState,
   type SortDirection,
@@ -160,6 +161,7 @@ describe("applyTableAction: purity", () => {
     { type: "page", page: 2 },
     { type: "pageSize", pageSize: 50 },
     { type: "query", query: "lima" },
+    { type: "hiddenColumns", hiddenColumnIds: ["size"] },
   ];
 
   for (const action of EVERY_ACTION) {
@@ -191,5 +193,39 @@ describe("DEFAULT_TABLE_STATE", () => {
   // that breaks if the default or the offered list is edited alone.
   it("starts at a size the table actually offers", () => {
     expect(PAGE_SIZE_OPTIONS).toContain(DEFAULT_TABLE_STATE.pageSize);
+  });
+});
+
+describe("effectiveHiddenIds", () => {
+  const IDS = ["name", "size", "color"];
+
+  it("drops unknown ids and repeats", () => {
+    expect(effectiveHiddenIds(IDS, ["nope", "size", "size"])).toEqual(["size"]);
+  });
+
+  it("returns column order whatever order was requested", () => {
+    expect(effectiveHiddenIds(IDS, ["color", "name"])).toEqual([
+      "name",
+      "color",
+    ]);
+  });
+
+  it("hides none when the request covers every column", () => {
+    expect(effectiveHiddenIds(IDS, ["color", "size", "name"])).toEqual([]);
+    expect(effectiveHiddenIds(IDS, ["nope", "color", "size", "name"])).toEqual(
+      [],
+    );
+  });
+});
+
+describe("applyTableAction: hidden columns", () => {
+  it("stores the given list and keeps the page", () => {
+    const next = applyTableAction(BASE, {
+      type: "hiddenColumns",
+      hiddenColumnIds: ["size"],
+    });
+
+    expect(next.hiddenColumnIds).toEqual(["size"]);
+    expect(next.page).toBe(4);
   });
 });

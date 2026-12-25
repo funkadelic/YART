@@ -93,6 +93,33 @@ if (!html.includes("Flux capacitor")) {
 if (!html.includes(englishTableLabels.caption(2, englishTableLabels.unsorted))) {
   throw new Error("rendered markup lacks the English caption");
 }
+if (html.includes("<details")) {
+  throw new Error("a table with no column handler rendered the column control");
+}
+
+const hidden = renderToString(
+  <DataTable
+    rows={rows}
+    columns={cols}
+    getRowId={(row) => row.sku}
+    state={{ ...DEFAULT_TABLE_STATE, hiddenColumnIds: ["qty"] }}
+    onSortChange={noop}
+    onPageChange={noop}
+    onPageSizeChange={noop}
+    onHiddenColumnsChange={noop}
+    loading={false}
+    datasetReady={true}
+    errorMessage={null}
+    labels={englishTableLabels}
+  />,
+);
+
+if (!hidden.includes("<details")) {
+  throw new Error("a table with a column handler rendered no column control");
+}
+if (!html.includes(">Quantity</button>") || hidden.includes(">Quantity</button>")) {
+  throw new Error("the hidden column kept its header");
+}
 console.log(\`rendered \${html.length} chars\`);
 `;
 

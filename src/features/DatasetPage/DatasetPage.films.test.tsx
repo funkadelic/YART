@@ -94,9 +94,15 @@ describe("DatasetPage on the films page", () => {
   it("renders the columns and the rows it was given", async () => {
     await renderPage([WITH_RUNTIME]);
 
-    expect(main().getByText("Title")).toBeInTheDocument();
-    expect(main().getByText("Year")).toBeInTheDocument();
-    expect(main().getByText("Runtime")).toBeInTheDocument();
+    expect(
+      main().getByRole("columnheader", { name: "Title" }),
+    ).toBeInTheDocument();
+    expect(
+      main().getByRole("columnheader", { name: "Year" }),
+    ).toBeInTheDocument();
+    expect(
+      main().getByRole("columnheader", { name: "Runtime" }),
+    ).toBeInTheDocument();
     expect(main().getByText(WITH_RUNTIME.title)).toBeInTheDocument();
   });
 
@@ -190,8 +196,12 @@ describe("DatasetPage on the films page and the locale", () => {
 
     await renderPage();
 
-    expect(main().getByText(fr.films.columns.title)).toBeInTheDocument();
-    expect(main().getByText(fr.films.columns.runtime)).toBeInTheDocument();
+    expect(
+      main().getByRole("columnheader", { name: fr.films.columns.title }),
+    ).toBeInTheDocument();
+    expect(
+      main().getByRole("columnheader", { name: fr.films.columns.runtime }),
+    ).toBeInTheDocument();
     expect(main().queryByText("Runtime")).not.toBeInTheDocument();
   });
 

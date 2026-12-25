@@ -18,14 +18,15 @@ type WidgetColumnId = "name" | "size";
 
 const WIDGET_COLUMN_IDS: readonly WidgetColumnId[] = ["name", "size"];
 
-/** The four query keys the module owns, and the state fields it restores. */
-const OWNED_KEYS = ["q", "sort", "page", "size"];
+/** The five query keys the module owns, and the state fields it restores. */
+const OWNED_KEYS = ["q", "sort", "page", "size", "hide"];
 const OWNED_FIELDS = [
   "query",
   "sortColumnId",
   "sortDirection",
   "page",
   "pageSize",
+  "hiddenColumnIds",
 ];
 
 // One key carries both halves of the sort, so a column without a direction is
@@ -46,13 +47,18 @@ const state: fc.Arbitrary<TableState<WidgetColumnId>> = fc
     page: fc.integer({ min: 1, max: 1_000_000 }),
     pageSize: fc.constantFrom(...PAGE_SIZE_OPTIONS),
     query: fc.string(),
+    // A proper subset, since hiding every column hides none.
+    hidden: fc.subarray([...WIDGET_COLUMN_IDS], {
+      maxLength: WIDGET_COLUMN_IDS.length - 1,
+    }),
   })
-  .map(({ sort: sorted, page, pageSize, query }) => ({
+  .map(({ sort: sorted, page, pageSize, query, hidden }) => ({
     ...DEFAULT_TABLE_STATE,
     ...sorted,
     page,
     pageSize,
     query,
+    ...(hidden.length > 0 && { hiddenColumnIds: hidden }),
   }));
 
 // Both shapes an address arrives in: a well-formed query naming the owned keys
@@ -67,6 +73,7 @@ const PARAMETER_VALUES = {
   sort: ["name", "size", "-name", "-size", "-nope", "NAME"],
   page: ["1", "2", "1000000", "0", "-1", "1.5", "1e3"],
   size: ["10", "25", "50", "100", "7", "20"],
+  hide: ["name", "size", "nope", "name,size", ""],
   dir: ["asc", "desc"],
   utm_source: ["news"],
 } as const satisfies Record<string, readonly string[]>;
@@ -113,6 +120,37 @@ describe("the round trip", () => {
       RUNS,
     );
   });
+
+  // Arbitrary ids draw commas, ampersands and hyphens.
+  it("reproduces any hidden set over any column ids", () => {
+    const chosen = fc.uniqueArray(fc.string(), { minLength: 2 }).chain((ids) =>
+      fc.tuple(
+        fc.constant(ids),
+        fc.shuffledSubarray(ids, {
+          minLength: 1,
+          maxLength: ids.length - 1,
+        }),
+      ),
+    );
+
+    fc.assert(
+      fc.property(chosen, ([ids, hidden]) => {
+        const written = serializeTableState(
+          { ...DEFAULT_TABLE_STATE, hiddenColumnIds: hidden },
+          "",
+        );
+        const restored = parseTableState(written, ids);
+
+        expect(restored.hiddenColumnIds).toEqual(
+          ids.filter((id) => hidden.includes(id)),
+        );
+        expect(
+          serializeTableState({ ...DEFAULT_TABLE_STATE, ...restored }, ""),
+        ).toBe(written);
+      }),
+      RUNS,
+    );
+  });
 });
 
 describe("parseTableState", () => {
@@ -136,6 +174,14 @@ describe("parseTableState", () => {
         if (restored.sortColumnId != null) {
           expect(WIDGET_COLUMN_IDS).toContain(restored.sortColumnId);
           expect(["asc", "desc"]).toContain(restored.sortDirection);
+        }
+        if (restored.hiddenColumnIds !== undefined) {
+          const hidden = restored.hiddenColumnIds;
+          expect(WIDGET_COLUMN_IDS).toEqual(
+            expect.arrayContaining([...hidden]),
+          );
+          expect(new Set(hidden).size).toBe(hidden.length);
+          expect(hidden.length).toBeLessThan(WIDGET_COLUMN_IDS.length);
         }
       }),
       RUNS,

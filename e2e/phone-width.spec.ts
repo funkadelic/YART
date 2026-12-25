@@ -32,6 +32,9 @@ for (const path of PAGES) {
       // Located structurally: the picker's name is translated, and the page
       // size select is a combobox too.
       await expect(page.locator("header select")).toHaveValue(id);
+      // Measured with the column control open.
+      await page.locator("details summary").click();
+      await expect(page.getByRole("checkbox").first()).toBeVisible();
 
       for (const width of PHONE_WIDTHS) {
         await page.setViewportSize({ width, height: PHONE_HEIGHT });

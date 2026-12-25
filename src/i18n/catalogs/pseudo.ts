@@ -66,6 +66,7 @@ export const pseudo = {
     nextPage: pseudoize(en.common.nextPage),
     lastPage: pseudoize(en.common.lastPage),
     searchName: pseudoize(en.common.searchName),
+    columnVisibility: pseudoize(en.common.columnVisibility),
     pageStatus: (tag: string, page: number, totalPages: number) =>
       pseudoize(en.common.pageStatus(tag, page, totalPages)),
     list: (tag: string, values: readonly string[]) =>

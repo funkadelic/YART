@@ -30,6 +30,7 @@ export function buildTableLabels(
     sortClearedAnnouncement: common.sortClearedAnnouncement,
     unsorted: common.unsorted,
     sortSummary: common.sortSummary,
+    columnVisibility: common.columnVisibility,
     pagination: {
       pageSize: common.pageSize,
       navigation: common.paginationNavigation,

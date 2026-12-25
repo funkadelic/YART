@@ -42,6 +42,7 @@ describe("englishTableLabels", () => {
       retry: "Try again",
       sortClearedAnnouncement: "Sort removed",
       unsorted: "not sorted",
+      columnVisibility: "Columns",
       pagination: {
         pageSize: "Rows per page",
         navigation: "Pagination",

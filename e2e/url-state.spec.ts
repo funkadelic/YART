@@ -69,6 +69,48 @@ test("a reload restores the whole view from the address", async ({ page }) => {
   await expect(page).toHaveURL(RESTORED_ADDRESS);
 });
 
+test("a reload keeps a column hidden and the sort on it", async ({ page }) => {
+  const address = "/?q=san&sort=-population&hide=population";
+  const expectHidden = async () => {
+    await expect(page.getByRole("table")).toHaveAccessibleName(
+      RESTORED_CAPTION,
+      { timeout: DATASET_READY_TIMEOUT_MS },
+    );
+    await expect(
+      page.getByRole("columnheader", { name: "Population", exact: true }),
+    ).toHaveCount(0);
+    await expect(page).toHaveURL(address);
+  };
+
+  await page.goto(address);
+  await expectHidden();
+
+  await page.reload();
+  await expectHidden();
+});
+
+test("the keyboard alone hides a column", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("table")).toBeVisible({
+    timeout: DATASET_READY_TIMEOUT_MS,
+  });
+
+  await page.locator("details summary").focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("checkbox", { name: "City" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("checkbox", { name: "Country", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("Space");
+
+  await expect(
+    page.getByRole("columnheader", { name: "Country", exact: true }),
+  ).toHaveCount(0);
+  await expect(page).toHaveURL("/?hide=country");
+});
+
 test("a page past the end of the results clamps the view and keeps the address", async ({
   page,
 }) => {

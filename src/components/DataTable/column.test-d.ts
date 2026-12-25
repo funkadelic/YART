@@ -8,7 +8,8 @@
 
 import { collatorFor } from "../../i18n/format";
 import { columns } from "./column";
-import type { DataTableProps } from "./DataTable";
+import type { DataTableLabels, DataTableProps } from "./DataTable";
+import type { TableState } from "./tableState";
 
 /**
  * True only when two types are identical; mutual assignability is not enough.
@@ -122,4 +123,18 @@ export type AssertColumnPropCarriesIds = Expect<
  */
 export type AssertStatePropCarriesIds = Expect<
   Equal<WidgetTableProps["state"]["sortColumnId"], WidgetColumnId | null>
+>;
+
+/** A state built before columns could be hidden still type-checks. */
+export type AssertHiddenColumnsAreOptional = Expect<
+  Not<IsRequired<TableState<WidgetColumnId>, "hiddenColumnIds">>
+>;
+
+/** Neither half of the column control is asked of an existing consumer. */
+export type AssertColumnHandlerIsOptional = Expect<
+  Not<IsRequired<WidgetTableProps, "onHiddenColumnsChange">>
+>;
+
+export type AssertColumnLabelIsOptional = Expect<
+  Not<IsRequired<DataTableLabels, "columnVisibility">>
 >;

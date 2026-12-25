@@ -418,8 +418,8 @@ describe("DatasetPage and the address", () => {
 });
 
 describe("DatasetPage, the address, and the search term", () => {
-  it("paints all five values on the first render for a link that carries all four keys", async () => {
-    openAt("?q=City&sort=-population&page=2&size=25");
+  it("paints every value on the first render for a link that carries all five keys", async () => {
+    openAt("?q=City&sort=-population&page=2&size=25&hide=country");
 
     render(<DatasetPage config={pageOf()} />);
     await screen.findByRole("table");
@@ -430,9 +430,12 @@ describe("DatasetPage, the address, and the search term", () => {
     ).toHaveAttribute("aria-sort", "descending");
     expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
     expect(screen.getByLabelText("Per page:")).toHaveValue("25");
+    expect(
+      screen.queryByRole("columnheader", { name: "Country" }),
+    ).not.toBeInTheDocument();
     // Already canonical, so the arriving link is left exactly as it was.
     expect(window.location.search).toBe(
-      "?q=City&sort=-population&page=2&size=25",
+      "?q=City&sort=-population&page=2&size=25&hide=country",
     );
   });
 
@@ -498,11 +501,10 @@ describe("DatasetPage, the address, and the search term", () => {
     expect(config.search).toHaveBeenCalledWith({ searchTerm: "City" });
   });
 
-  // A link stating the defaults out loud is the same view as a link stating
-  // nothing, so the write that follows removes all four keys and leaves the
-  // address a bare path.
+  // A link stating the defaults is the same view as one stating nothing, so the
+  // write removes all five keys.
   it("leaves no query at all for a link whose every value is the default", async () => {
-    openAt("?q=&sort=&page=1&size=10");
+    openAt("?q=&sort=&page=1&size=10&hide=");
 
     render(<DatasetPage config={pageOf()} />);
     await screen.findByRole("table");
@@ -510,6 +512,95 @@ describe("DatasetPage, the address, and the search term", () => {
     expect(screen.getByRole("textbox", { name: "Search" })).toHaveValue("");
     expect(screen.getByText("Page 1 of 5")).toBeInTheDocument();
     expect(window.location.search).toBe("");
+  });
+});
+
+describe("DatasetPage, the address, and hidden columns", () => {
+  const populationHeader = () =>
+    screen.queryByRole("columnheader", { name: "Population" });
+
+  it("paints without a column the link hides, until a traversal brings it back", async () => {
+    openAt("?hide=population");
+
+    render(<DatasetPage config={pageOf()} />);
+    await screen.findByRole("table");
+
+    expect(populationHeader()).not.toBeInTheDocument();
+    expect(window.location.search).toBe("?hide=population");
+
+    openAt("/");
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+
+    expect(populationHeader()).toBeInTheDocument();
+    expect(window.location.search).toBe("");
+  });
+
+  /** Presses one column's box in the control, open or not. */
+  const toggle = async (
+    user: ReturnType<typeof userEvent.setup>,
+    name: string,
+  ) => {
+    await user.click(screen.getByRole("checkbox", { name }));
+  };
+
+  it("hides and shows a column without leaving the page", async () => {
+    openAt("?page=3");
+    const user = userEvent.setup({ delay: null });
+
+    render(<DatasetPage config={pageOf()} />);
+    await screen.findByRole("table");
+    await user.click(screen.getByText("Columns"));
+
+    await toggle(user, "Country");
+
+    expect(window.location.search).toBe("?page=3&hide=country");
+    expect(screen.getByText("Page 3 of 5")).toBeInTheDocument();
+    expect(screen.getByText("City 21")).toBeInTheDocument();
+    expect(screen.queryByText("Country 21")).not.toBeInTheDocument();
+
+    await toggle(user, "Country");
+
+    expect(window.location.search).toBe("?page=3");
+    expect(screen.getByText("Country 21")).toBeInTheDocument();
+  });
+
+  it.each([[["Population", "Country"]], [["Country", "Population"]]])(
+    "writes one address for %j hidden in that order",
+    async (names) => {
+      const user = userEvent.setup({ delay: null });
+
+      render(<DatasetPage config={pageOf()} />);
+      await screen.findByRole("table");
+      await user.click(screen.getByText("Columns"));
+
+      for (const name of names) await toggle(user, name);
+
+      expect(window.location.search).toBe("?hide=country&hide=population");
+    },
+  );
+
+  it("rebuilds no columns and runs no search on a toggle", async () => {
+    const user = userEvent.setup({ delay: null });
+    const config = {
+      ...pageOf(),
+      buildColumns: vi.fn(CITY_PAGE.buildColumns),
+    };
+
+    render(<DatasetPage config={config} />);
+    await screen.findByRole("table");
+    await user.click(screen.getByText("Columns"));
+    const built = config.buildColumns.mock.calls.length;
+
+    await toggle(user, "Country");
+    expect(
+      screen.queryByRole("columnheader", { name: "Country" }),
+    ).not.toBeInTheDocument();
+    await toggle(user, "Country");
+
+    expect(config.buildColumns).toHaveBeenCalledTimes(built);
+    expect(config.search).toHaveBeenCalledTimes(1);
   });
 });
 

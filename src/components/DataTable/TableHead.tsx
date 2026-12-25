@@ -6,6 +6,7 @@ import type { SortDirection } from "./tableState.js";
 
 interface TableHeadProps<T, Id extends string> {
   readonly columns: readonly Column<T, Id>[];
+  readonly hiddenIds: readonly Id[];
   readonly sortColumnId: Id | null;
   readonly sortDirection: SortDirection | null;
   readonly onSortChange: (columnId: Id) => void;
@@ -23,6 +24,7 @@ function ariaSort(
 /** The header row. The width is applied as a style object. */
 export function TableHead<T, Id extends string>({
   columns,
+  hiddenIds,
   sortColumnId,
   sortDirection,
   onSortChange,
@@ -32,7 +34,8 @@ export function TableHead<T, Id extends string>({
       {/* a11y: ARIA counts the header row, so it is row one and every body row
           is numbered after it. */}
       <tr aria-rowindex={1}>
-        {columns.map((column) => {
+        {columns.map((column, position) => {
+          if (hiddenIds.includes(column.id)) return null;
           const isActive = sortColumnId === column.id;
           const columnDirection = isActive ? sortDirection : null;
 
@@ -40,6 +43,7 @@ export function TableHead<T, Id extends string>({
             <th
               key={column.id}
               scope="col"
+              aria-colindex={hiddenIds.length > 0 ? position + 1 : undefined}
               className={column.numeric ? tableStyles.numeric : undefined}
               style={{ width: column.width }}
               aria-sort={ariaSort(columnDirection)}

@@ -13,6 +13,7 @@ A React and TypeScript single-page app for browsing large datasets in the browse
   - [Search](#search)
   - [Sorting](#sorting)
   - [Pagination](#pagination)
+  - [Column visibility](#column-visibility)
   - [Shareable links](#shareable-links)
   - [Theming](#theming)
   - [Accessibility](#accessibility)
@@ -27,6 +28,7 @@ A React and TypeScript single-page app for browsing large datasets in the browse
   - [Styling](#styling)
   - [A minimal table](#a-minimal-table)
   - [Adding search](#adding-search)
+  - [Hiding columns](#hiding-columns)
   - [Labels](#labels)
   - [Props](#props)
   - [Table state](#table-state)
@@ -83,12 +85,18 @@ A React and TypeScript single-page app for browsing large datasets in the browse
 - Previous and next navigation, plus jumps to the first and last page
 - Page size changes reset to the first page
 
+### Column visibility
+
+- A Columns control above the table shows and hides each column
+- At least one column always stays, because the box of the last visible one is disabled
+- Hiding a column changes no rows, so the page and the sort stay as they were, even a sort on the hidden column
+
 ### Shareable links
 
-- The search term, the sort, the page, and the page size all live in the query string, so a view can be copied out of the address bar and reopened as itself
-- Four keys: `q`, `sort`, `page`, and `size`. A descending sort is the column id behind a hyphen, so `?sort=-population` is population, largest first
+- The search term, the sort, the page, the page size, and the hidden columns all live in the query string, so a view can be copied out of the address bar and reopened as itself
+- Five keys: `q`, `sort`, `page`, `size`, and `hide`. A descending sort is the column id behind a hyphen, so `?sort=-population` is population, largest first. `hide` repeats once per hidden column, as in `?hide=capital&hide=countryIso3`
 - A value equal to its default is left out, so the plain view is a bare path
-- One address is one view, per resolved locale: the query string carries the search term, the sort column and direction, the page and the page size, and the resolved locale is deliberately not among them, so two readers opening the same link see the same rows in the order and the number format their own locale produces. Putting the locale in the address would force the sender's language on the recipient and would make the locale part of the table's view state
+- One address is one view, per resolved locale: the query string carries the search term, the sort column and direction, the page, the page size and the hidden columns, and the resolved locale is deliberately not among them, so two readers opening the same link see the same rows in the order and the number format their own locale produces. Putting the locale in the address would force the sender's language on the recipient and would make the locale part of the table's view state
 - Every parameter is validated on its own and falls back on its own, so `?page=0&size=25` still opens at 25 rows a page
 - Written with `replaceState` rather than `pushState`, so one Back press leaves the site instead of walking back through positions nobody asked to record
 - Parameters the app does not own, a tracking tag for instance, survive the write untouched
@@ -107,12 +115,13 @@ A React and TypeScript single-page app for browsing large datasets in the browse
 - Icons are hidden from assistive technology, since the header text already carries the meaning
 - Live regions announce sort changes and result counts
 - Each row reports its position in the whole result set rather than its position on the page
+- While columns are hidden, the table reports its full column count and each cell its place in it
 - Under forced colors the borders, the focus ring and the chosen theme segment are repainted from the reader's own palette
 - The table scrolls horizontally on narrow viewports instead of overflowing, and becomes a named tab stop there so keyboard users can scroll it
 - The theme control is three native radios, so the arrow keys move between them and the whole group is a single tab stop
 - Every foreground and background pair is checked against the WCAG contrast ratio in both themes, computed from the shipped stylesheet rather than from a copy of it
 
-CI sweeps the running app in a real browser on code changes, failing on any violation of a set of automated rules in the loading, failed, empty, sorted and paged views, both themes, a right-to-left reading direction, and a narrow screen. It runs in a real browser because measuring contrast needs a layout engine. Automated rules cannot establish conformance, so the sweep catches regressions rather than proving the list above.
+CI sweeps the running app in a real browser on code changes, failing on any violation of a set of automated rules in the loading, failed, empty, sorted and paged views, with the column control open, both themes, a right-to-left reading direction, and a narrow screen. It runs in a real browser because measuring contrast needs a layout engine. Automated rules cannot establish conformance, so the sweep catches regressions rather than proving the list above.
 
 ### Internationalization
 
@@ -178,7 +187,7 @@ The history contains a one-time commit that reformatted every file. Run `git con
 
 ## Usage
 
-The table comes in two pieces. `DataTable<T, Id>` renders any collection and holds no state: the sort, the page, the page size and the search term arrive in one `state` object, and every user action comes back out as a callback. The component above it, the container, keeps that object and decides what comes next. In this app the container is `DatasetPage`.
+The table comes in two pieces. `DataTable<T, Id>` renders any collection and holds no state: the sort, the page, the page size, the search term and the hidden columns arrive in one `state` object, and every user action comes back out as a callback. The component above it, the container, keeps that object and decides what comes next. In this app the container is `DatasetPage`.
 
 ### Installing
 
@@ -367,6 +376,32 @@ export function SearchablePartsTable({ parts }: { parts: readonly Part[] }) {
 
 `term` is what the box shows and `state.query` is the trimmed term the rows are filtered by. `SearchInput` is optional; any input that dispatches a `query` action works. Over a large collection, delay the `query` action with `useDebouncedCallback`, as `DatasetPage` does at 150 ms.
 
+### Hiding columns
+
+Pass `onHiddenColumnsChange`, turn it into a `hiddenColumns` action, and give `labels` a `columnVisibility` entry, which `englishTableLabels` already has. Without both the handler and the label, no control renders.
+
+The table applies `state.hiddenColumnIds` with or without the control. `parseTableState` reads `hide` from the address, so if your page has no way to show a column again, leave `hiddenColumnIds` out of the parsed state.
+
+```tsx
+const onHiddenColumnsChange = useCallback(
+  (hiddenColumnIds: readonly PartColumnId[]) => {
+    setState((s) =>
+      applyTableAction(s, { type: "hiddenColumns", hiddenColumnIds }),
+    );
+  },
+  [],
+);
+
+<DataTable
+  {...tableProps}
+  state={state}
+  onHiddenColumnsChange={onHiddenColumnsChange}
+  labels={englishTableLabels}
+/>;
+```
+
+Keep passing the full `columns` array. The table leaves out the columns listed in `state.hiddenColumnIds`, and filtering out the sorted column yourself drops the sort.
+
 ### Labels
 
 The package exports English copy for both components, `englishTableLabels` and `englishSearchLabels`. It names no dataset, so spread it and override the entries that need your wording:
@@ -386,20 +421,21 @@ const PART_LABELS: DataTableLabels = {
 
 `DataTable` renders no text of its own. Every string comes from the `labels` prop. An entry that includes a number or a column name is a function, so each language can build the sentence its own way.
 
-| Entry                     | Type                                 | Where it appears                                                       |
-| ------------------------- | ------------------------------------ | ---------------------------------------------------------------------- |
-| `loading`                 | `string`                             | In place of the table until the rows have arrived once                 |
-| `empty`                   | `string`                             | In place of the table when the search matches nothing                  |
-| `emptyAnnouncement`       | `string`                             | Announced by the results live region for that same empty result        |
-| `results`                 | `(shown, total) => string`           | The results region: rows on this page out of rows matched              |
-| `caption`                 | `(total, sortSummary) => string`     | The table caption; `sortSummary` is the output of the next two entries |
-| `unsorted`                | `string`                             | Passed to `caption` while no column is sorted                          |
-| `sortSummary`             | `(columnLabel, direction) => string` | Passed to `caption` while a column is sorted                           |
-| `sortedAnnouncement`      | `(columnLabel, direction) => string` | Announced after a column is sorted                                     |
-| `sortClearedAnnouncement` | `string`                             | Announced after a sort is removed                                      |
-| `error`                   | `(message) => string`                | The error alert, wrapping the `errorMessage` prop                      |
-| `retry`                   | `string`                             | The retry button, shown when `onRetry` is passed                       |
-| `pagination`              | `PaginationLabels`                   | The page controls, below                                               |
+| Entry                     | Type                                 | Where it appears                                                                       |
+| ------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------- |
+| `loading`                 | `string`                             | In place of the table until the rows have arrived once                                 |
+| `empty`                   | `string`                             | In place of the table when the search matches nothing                                  |
+| `emptyAnnouncement`       | `string`                             | Announced by the results live region for that same empty result                        |
+| `results`                 | `(shown, total) => string`           | The results region: rows on this page out of rows matched                              |
+| `caption`                 | `(total, sortSummary) => string`     | The table caption; `sortSummary` is the output of the next two entries                 |
+| `unsorted`                | `string`                             | Passed to `caption` while no column is sorted                                          |
+| `sortSummary`             | `(columnLabel, direction) => string` | Passed to `caption` while a column is sorted                                           |
+| `sortedAnnouncement`      | `(columnLabel, direction) => string` | Announced after a column is sorted                                                     |
+| `sortClearedAnnouncement` | `string`                             | Announced after a sort is removed                                                      |
+| `error`                   | `(message) => string`                | The error alert, wrapping the `errorMessage` prop                                      |
+| `retry`                   | `string`                             | The retry button, shown when `onRetry` is passed                                       |
+| `columnVisibility`        | `string`                             | Optional. The name of the column control, shown when `onHiddenColumnsChange` is passed |
+| `pagination`              | `PaginationLabels`                   | The page controls, below                                                               |
 
 `PaginationLabels`:
 
@@ -414,36 +450,38 @@ const PART_LABELS: DataTableLabels = {
 
 ### Props
 
-| Prop               | Type                                                                         | Description                                                                                                                                                                                                                    |
-| ------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `rows`             | `readonly T[]`                                                               | Rows to display, already filtered by the caller.                                                                                                                                                                               |
-| `columns`          | `readonly Column<T, Id>[]`                                                   | Built with `columns<T>()`. The id union is inferred from this array alone.                                                                                                                                                     |
-| `getRowId`         | `(row: T) => string`                                                         | Must be unique per row and keep one identity across renders. See below.                                                                                                                                                        |
-| `state`            | `TableState<Id>`                                                             | The sort, page, page size and search term. See Table state.                                                                                                                                                                    |
-| `onSortChange`     | `(columnId: Id) => void`                                                     | A header was activated. Feed it to `applyTableAction` to get the next state.                                                                                                                                                   |
-| `onPageChange`     | `(page: number) => void`                                                     | A pagination control was activated.                                                                                                                                                                                            |
-| `onPageSizeChange` | `(pageSize: number) => void`                                                 | The page size select changed.                                                                                                                                                                                                  |
-| `loading`          | `boolean`                                                                    | True while a request is in flight. A refetch leaves the table mounted and marks it busy.                                                                                                                                       |
-| `datasetReady`     | `boolean`                                                                    | False until the collection has arrived at least once. The `loading` label renders only while `loading` is true and this is false, so a refetch that returns no rows does not claim a download.                                 |
-| `errorMessage`     | `string \| null`                                                             | Renders in place of the table, in a live region so it is announced. Text, not an error object, so no component tier sees a cause. Pass `onRetry` alongside it when the failure is not something editing the query can correct. |
-| `onRetry`          | `() => void`                                                                 | Optional. Called when the user activates the retry control. Omit it when the caller has no retry to offer.                                                                                                                     |
-| `onSortSettled`    | `(sortColumnId: Id \| null, sortDirection: "asc" \| "desc" \| null) => void` | Optional. Called whenever the sort in `state` becomes the order on screen. A first sort over more than 5,000 rows finishes across frames, so a caller writing the address can wait for this.                                   |
-| `labels`           | `DataTableLabels`                                                            | Every string the table renders. See Labels.                                                                                                                                                                                    |
+| Prop                    | Type                                                                         | Description                                                                                                                                                                                                                    |
+| ----------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `rows`                  | `readonly T[]`                                                               | Rows to display, already filtered by the caller.                                                                                                                                                                               |
+| `columns`               | `readonly Column<T, Id>[]`                                                   | Built with `columns<T>()`. The id union is inferred from this array alone.                                                                                                                                                     |
+| `getRowId`              | `(row: T) => string`                                                         | Must be unique per row and keep one identity across renders. See below.                                                                                                                                                        |
+| `state`                 | `TableState<Id>`                                                             | The sort, page, page size, search term and hidden columns. See Table state.                                                                                                                                                    |
+| `onSortChange`          | `(columnId: Id) => void`                                                     | A header was activated. Feed it to `applyTableAction` to get the next state.                                                                                                                                                   |
+| `onPageChange`          | `(page: number) => void`                                                     | A pagination control was activated.                                                                                                                                                                                            |
+| `onPageSizeChange`      | `(pageSize: number) => void`                                                 | The page size select changed.                                                                                                                                                                                                  |
+| `onHiddenColumnsChange` | `(hiddenColumnIds: readonly Id[]) => void`                                   | Optional. A column was shown or hidden; receives the whole next list. The control renders only with a `columnVisibility` label too.                                                                                            |
+| `loading`               | `boolean`                                                                    | True while a request is in flight. A refetch leaves the table mounted and marks it busy.                                                                                                                                       |
+| `datasetReady`          | `boolean`                                                                    | False until the collection has arrived at least once. The `loading` label renders only while `loading` is true and this is false, so a refetch that returns no rows does not claim a download.                                 |
+| `errorMessage`          | `string \| null`                                                             | Renders in place of the table, in a live region so it is announced. Text, not an error object, so no component tier sees a cause. Pass `onRetry` alongside it when the failure is not something editing the query can correct. |
+| `onRetry`               | `() => void`                                                                 | Optional. Called when the user activates the retry control. Omit it when the caller has no retry to offer.                                                                                                                     |
+| `onSortSettled`         | `(sortColumnId: Id \| null, sortDirection: "asc" \| "desc" \| null) => void` | Optional. Called whenever the sort in `state` becomes the order on screen. A first sort over more than 5,000 rows finishes across frames, so a caller writing the address can wait for this.                                   |
+| `labels`                | `DataTableLabels`                                                            | Every string the table renders. See Labels.                                                                                                                                                                                    |
 
 If both `loading` and `errorMessage` are set, `errorMessage` wins. Every column is sortable.
 
 ### Table state
 
-| Field           | Type                      | Default | Meaning                                                                                      |
-| --------------- | ------------------------- | ------- | -------------------------------------------------------------------------------------------- |
-| `sortColumnId`  | `Id \| null`              | `null`  | The sorted column                                                                            |
-| `sortDirection` | `"asc" \| "desc" \| null` | `null`  | Its direction                                                                                |
-| `page`          | `number`                  | `1`     | The page, counted from 1                                                                     |
-| `pageSize`      | `number`                  | `10`    | Rows per page, one of `PAGE_SIZE_OPTIONS`                                                    |
-| `query`         | `string`                  | `""`    | The committed search term                                                                    |
-| `hasSorted`     | `boolean`                 | `false` | True once a sort has been applied, even if it was removed again, so the removal is announced |
+| Field             | Type                         | Default     | Meaning                                                                                      |
+| ----------------- | ---------------------------- | ----------- | -------------------------------------------------------------------------------------------- |
+| `sortColumnId`    | `Id \| null`                 | `null`      | The sorted column                                                                            |
+| `sortDirection`   | `"asc" \| "desc" \| null`    | `null`      | Its direction                                                                                |
+| `page`            | `number`                     | `1`         | The page, counted from 1                                                                     |
+| `pageSize`        | `number`                     | `10`        | Rows per page, one of `PAGE_SIZE_OPTIONS`                                                    |
+| `query`           | `string`                     | `""`        | The committed search term                                                                    |
+| `hasSorted`       | `boolean`                    | `false`     | True once a sort has been applied, even if it was removed again, so the removal is announced |
+| `hiddenColumnIds` | `readonly Id[] \| undefined` | `undefined` | Optional. The hidden columns; absent means none. A list naming every column hides none       |
 
-Start from `DEFAULT_TABLE_STATE` and move it only through `applyTableAction`, which takes four actions: `sort`, `page`, `pageSize` and `query`. Sorting the same column cycles ascending, descending, unsorted; a different column starts ascending. A `sort`, `pageSize` or `query` action returns the table to page 1.
+Start from `DEFAULT_TABLE_STATE` and move it only through `applyTableAction`, which takes five actions: `sort`, `page`, `pageSize`, `query` and `hiddenColumns`. Sorting the same column cycles ascending, descending, unsorted; a different column starts ascending. A `sort`, `pageSize` or `query` action returns the table to page 1; `page` and `hiddenColumns` do not. `parseTableState` and `serializeTableState` own the five keys `q`, `sort`, `page`, `size` and `hide`, so a host page that already uses one of them for something else has to rename its own.
 
 ### What `getRowId` has to guarantee
 
@@ -646,7 +684,7 @@ The assertions read `aria-sort`, the same attribute a screen reader announces, s
 
 ### Integration tests
 
-A second suite under `e2e/` runs in a real browser against a production build, covering what a simulated DOM cannot show: that reopening a link restores the search, sort and page it carries; that Back and Forward move through history the way the shareable-link design intends; that the theme and the language are stamped before the first paint rather than after the page loads; that the dataset arrives over the network as a separate content-hashed asset; that sorting, paging, changing the page size and searching stay responsive with the processor slowed fourfold; that the films page keeps an address of its own, independent of the cities page; that the page stays legible when the operating system forces its own color palette; and that neither page scrolls sideways on a phone-width screen, in any language.
+A second suite under `e2e/` runs in a real browser against a production build, covering what a simulated DOM cannot show: that reopening a link restores the search, sort, page and hidden columns it carries; that Back and Forward move through history the way the shareable-link design intends; that the theme and the language are stamped before the first paint rather than after the page loads; that the dataset arrives over the network as a separate content-hashed asset; that sorting, paging, changing the page size and searching stay responsive with the processor slowed fourfold; that the films page keeps an address of its own, independent of the cities page; that the page stays legible when the operating system forces its own color palette; and that neither page scrolls sideways on a phone-width screen, in any language.
 
 After the end-to-end suite, CI runs Lighthouse three times on each page in mobile mode against the same build, writes the median of each metric to the job summary and to a comment on the pull request, and attaches the reports. It is advisory, so a slow score or a failed audit never fails the build; `npm run lighthouse` runs it locally after `npm run build`, on the same headless Chromium the browser suites use.
 
