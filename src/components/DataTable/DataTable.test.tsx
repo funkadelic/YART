@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createPortal } from "react-dom";
 import { describe, it, expect, vi } from "vitest";
 
 import { collatorFor } from "../../i18n/format";
@@ -269,6 +270,154 @@ describe("DataTable with hidden columns", () => {
     );
 
     expect(headers()).toEqual(["SKU", "Quantity", "Total"]);
+  });
+});
+
+describe("DataTable pinned column", () => {
+  const props = {
+    ...baseProps,
+    columns: WIDE_COLUMNS,
+    rows: PARTS,
+    loading: false,
+    datasetReady: true,
+    errorMessage: null,
+  };
+
+  /** The text of each cell marked as pinned. */
+  const pinned = () =>
+    [...document.querySelectorAll(`.${styles.pinned}`)].map(
+      (cell) => cell.textContent,
+    );
+
+  /** The element that scrolls the table. */
+  const scroller = () => screen.getByRole("table").parentElement!;
+
+  it("pins nothing unless asked", () => {
+    render(<DataTable {...props} />);
+
+    expect(pinned()).toEqual([]);
+    expect(scroller()).not.toHaveClass(styles.pinning!);
+    expect(screen.getAllByRole("columnheader")[0]).not.toHaveAttribute("class");
+    expect(screen.getAllByRole("cell")[0]).not.toHaveAttribute("class");
+  });
+
+  it("marks the header and cells of the first visible column", () => {
+    render(<DataTable {...props} pinFirstColumn />);
+
+    expect(pinned()).toEqual(["SKU", "b", "a", "c"]);
+    expect(scroller()).toHaveClass(styles.pinning!);
+  });
+
+  it("pins the next column when the first is hidden", () => {
+    render(
+      <DataTable
+        {...props}
+        pinFirstColumn
+        state={{ ...DEFAULT_TABLE_STATE, hiddenColumnIds: ["sku"] }}
+      />,
+    );
+
+    expect(pinned()).toEqual(["Quantity", "2", "3", "1"]);
+    // A numeric column keeps its own class beside the pin.
+    expect(screen.getAllByRole("columnheader")[0]).toHaveClass(
+      styles.numeric!,
+      styles.pinned!,
+    );
+  });
+
+  /** Fakes an element's box, since jsdom has no layout. */
+  const place = (element: Element, left: number, right: number) => {
+    vi.spyOn(element, "getBoundingClientRect").mockReturnValue({
+      left,
+      right,
+    } as DOMRect);
+  };
+
+  /** Focuses a control laid out against a pinned header, from a scroll of 50. */
+  const focusAt = (
+    name: string,
+    pin: readonly [number, number],
+    box: readonly [number, number],
+    direction = "ltr",
+  ) => {
+    const table = screen.getByRole("table");
+    table.style.direction = direction;
+    const header = screen.getAllByRole("columnheader")[0]!;
+    const button = screen.getByRole("button", { name });
+    place(header, ...pin);
+    if (name !== "SKU") place(button, ...box);
+    Object.defineProperty(scroller(), "scrollLeft", {
+      value: 50,
+      writable: true,
+    });
+    button.focus();
+    return scroller().scrollLeft;
+  };
+
+  it("scrolls a focused control out from under the pinned cell", () => {
+    render(<DataTable {...props} pinFirstColumn />);
+
+    // Eight pixels covered, and four more for the ring.
+    expect(focusAt("Quantity", [0, 100], [92, 150])).toBe(38);
+  });
+
+  it("scrolls the other way reading right to left", () => {
+    render(<DataTable {...props} pinFirstColumn />);
+
+    expect(focusAt("Quantity", [200, 300], [150, 208], "rtl")).toBe(62);
+  });
+
+  it("leaves a control already clear of the pinned cell", () => {
+    render(<DataTable {...props} pinFirstColumn />);
+
+    expect(focusAt("Quantity", [0, 100], [100, 150])).toBe(50);
+  });
+
+  it("leaves a control inside the pinned column", () => {
+    render(<DataTable {...props} pinFirstColumn />);
+
+    expect(focusAt("SKU", [0, 100], [0, 0])).toBe(50);
+  });
+
+  it("leaves a control the engine would not ring, or one being pressed", () => {
+    render(<DataTable {...props} pinFirstColumn />);
+    const button = screen.getByRole("button", { name: "Quantity" });
+    const real = button.matches.bind(button);
+    const asked: string[] = [];
+    button.matches = ((selector: string) => {
+      asked.push(selector);
+      return selector !== ":focus-visible:not(:active)" && real(selector);
+    }) as typeof button.matches;
+
+    expect(focusAt("Quantity", [0, 100], [92, 150])).toBe(50);
+    expect(asked).toContain(":focus-visible:not(:active)");
+  });
+
+  it("leaves a control a cell portaled out of the table", () => {
+    const portaled = columns<Part>(collatorFor("en-US")).key("sku", {
+      label: "SKU",
+      renderCell: (value) =>
+        createPortal(<button type="button">{value}</button>, document.body),
+    });
+    render(
+      <DataTable
+        {...props}
+        columns={[WIDE_COLUMNS[1]!, portaled]}
+        pinFirstColumn
+      />,
+    );
+
+    expect(focusAt("a", [0, 100], [0, 50])).toBe(50);
+  });
+
+  it("scrolls nothing for focus while nothing is pinned", () => {
+    const onError = vi.fn();
+    window.addEventListener("error", onError);
+    render(<DataTable {...props} />);
+
+    expect(focusAt("Quantity", [0, 100], [92, 150])).toBe(50);
+    window.removeEventListener("error", onError);
+    expect(onError).not.toHaveBeenCalled();
   });
 });
 

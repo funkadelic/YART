@@ -1,0 +1,346 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { createPortal } from "react-dom";
+import { page, userEvent } from "vitest/browser";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { englishTableLabels } from "../../englishLabels";
+import { collatorFor } from "../../i18n/format";
+import { columns } from "./column";
+import { DataTable } from "./DataTable";
+import { DEFAULT_TABLE_STATE } from "./tableState";
+
+// The pinned column against what a consumer can put in a cell. Only the shipped
+// stylesheets, so nothing here leans on the demo's box-sizing reset.
+import "../../yart.css";
+
+/** A row whose name picks what its cells hold. */
+interface Part {
+  name: string;
+}
+
+const PARTS: readonly Part[] = [
+  { name: "Washer" },
+  { name: "Bracket" },
+  { name: "Spindle" },
+];
+
+/** Wide enough that three columns overflow a phone. */
+const WIDE = { display: "inline-block", width: "12rem" } as const;
+
+/** Each of these paints above a sticky cell that has no z-index. */
+const RAISED: Record<string, object> = {
+  Washer: { position: "relative" },
+  Bracket: { opacity: 0.5 },
+  Spindle: { transform: "translateY(0)" },
+};
+
+/** A one-column pinned table, to sit inside a cell. */
+function Nested() {
+  const col = columns<Part>(collatorFor("en-US"));
+  return (
+    <div style={{ width: "14rem" }}>
+      <Table columns={[col.key("name", { label: "Inner" })]} />
+    </div>
+  );
+}
+
+/** The table under test, pinned, over the rows above. */
+function Table(props: {
+  columns: Parameters<typeof DataTable<Part, string>>[0]["columns"];
+}) {
+  return (
+    <DataTable
+      rows={PARTS}
+      columns={props.columns}
+      getRowId={(part) => part.name}
+      state={DEFAULT_TABLE_STATE}
+      onSortChange={() => {}}
+      onPageChange={() => {}}
+      onPageSizeChange={() => {}}
+      pinFirstColumn
+      loading={false}
+      datasetReady
+      errorMessage={null}
+      labels={englishTableLabels}
+    />
+  );
+}
+
+/** Columns holding a menu, raised content, controls, a portal and a table. */
+function buildColumns(dir: "ltr" | "rtl") {
+  const col = columns<Part>(collatorFor("en-US"));
+  return [
+    col.key("name", {
+      label: "Name",
+      renderCell: (name) =>
+        name === "Washer" ? (
+          <>
+            {name} <button type="button">Menu</button>
+            <span
+              data-testid="menu"
+              style={{
+                position: "absolute",
+                insetBlockStart: "100%",
+                insetInlineStart: 0,
+                zIndex: 1000,
+              }}
+            >
+              Items
+            </span>
+          </>
+        ) : (
+          name
+        ),
+    }),
+    col.accessor("badge", (part) => part.name, {
+      label: "Badge",
+      renderCell: (name) => (
+        <span
+          data-testid={`raised-${name}`}
+          style={{ ...WIDE, ...RAISED[name] }}
+        >
+          raised
+        </span>
+      ),
+    }),
+    col.accessor("field", (part) => part.name, {
+      label: "Field",
+      renderCell: (name) => (
+        <span style={WIDE}>
+          {name === "Washer" ? (
+            <input aria-label="Note" style={{ width: "8rem" }} />
+          ) : null}
+        </span>
+      ),
+    }),
+    col.accessor("link", (part) => part.name, {
+      label: "Link",
+      renderCell: (name) => (
+        <span style={WIDE}>
+          {name === "Washer" ? <a href="#link">Open</a> : null}
+        </span>
+      ),
+    }),
+    col.accessor("extra", (part) => part.name, {
+      label: "Extra",
+      renderCell: (name) => {
+        if (name === "Bracket") return <Nested />;
+        if (name !== "Spindle") return null;
+        // Over the pinned side of the screen, where an overlap would be read.
+        return createPortal(
+          <div
+            data-testid="panel"
+            style={{
+              position: "fixed",
+              top: 0,
+              [dir === "rtl" ? "right" : "left"]: 0,
+              height: "3rem",
+              overflow: "auto",
+            }}
+          >
+            <div style={{ height: "4rem" }} />
+            <button type="button">Portaled</button>
+          </div>,
+          document.body,
+        );
+      },
+    }),
+  ];
+}
+
+/** The outer table's scroller. */
+const scroller = () => document.querySelector("table")!.parentElement!;
+
+/** The outer table's cell at a body row and column. */
+const cell = (row: number, column: number) =>
+  document.querySelector("table")!.tBodies[0]!.rows[row]!.cells[column]!;
+
+/** How far the pinned column covers an element's leading edge; negative is clear. */
+function covered(element: Element, rtl: boolean): number {
+  const pin = document
+    .querySelector("table")!
+    .tHead!.rows[0]!.cells[0]!.getBoundingClientRect();
+  const box = element.getBoundingClientRect();
+  return rtl ? box.right - pin.left : pin.right - box.left;
+}
+
+/** Scrolls the table so the pinned column covers that much of the element. */
+function tuckUnder(element: Element, pixels: number, rtl: boolean): void {
+  scroller().scrollLeft += (rtl ? -1 : 1) * (pixels - covered(element, rtl));
+}
+
+/** What is painted on top at the middle of an element. */
+function topAt(element: Element): Element {
+  const box = element.getBoundingClientRect();
+  return document.elementFromPoint(
+    box.left + box.width / 2,
+    box.top + box.height / 2,
+  )!;
+}
+
+beforeEach(async () => {
+  await page.viewport(360, 800);
+});
+
+afterEach(async () => {
+  cleanup();
+  window.scrollTo(0, 0);
+  await page.viewport(1280, 900);
+});
+
+describe.each(["ltr", "rtl"] as const)("a pinned column, %s", (dir) => {
+  const rtl = dir === "rtl";
+
+  /** Renders the table, with room above to scroll the page when asked. */
+  const show = (above = 0) =>
+    render(
+      <div dir={dir}>
+        <div style={{ height: above }} />
+        <Table columns={buildColumns(dir)} />
+        <div style={{ height: 1500 }} />
+      </div>,
+    );
+
+  /** The controls in the first row that the cases move between. */
+  const note = () => screen.getByRole("textbox", { name: "Note" });
+  const link = () => screen.getByRole("link", { name: "Open" });
+  const menu = () => screen.getByRole("button", { name: "Menu" });
+
+  it("covers positioned, translucent and transformed content", () => {
+    show();
+
+    PARTS.forEach((part, row) => {
+      const raised = screen.getByTestId(`raised-${part.name}`);
+      const pin = cell(row, 0).getBoundingClientRect();
+      const box = raised.getBoundingClientRect();
+      scroller().scrollLeft +=
+        box.left + box.width / 2 - (pin.left + pin.width / 2);
+
+      expect(cell(row, 0).contains(topAt(raised)), part.name).toBe(true);
+    });
+  });
+
+  it("keeps a menu in a pinned cell above the next row", async () => {
+    show();
+
+    await userEvent.setup().click(menu());
+
+    const items = screen.getByTestId("menu");
+    expect(topAt(items)).toBe(items);
+  });
+
+  it("keeps its stacking order inside the table", () => {
+    // A positioned sibling after the table, as a consumer's banner might be.
+    render(
+      <div dir={dir}>
+        <Table columns={buildColumns(dir)} />
+        <div
+          data-testid="overlay"
+          style={{ position: "relative", marginTop: "-22rem", height: "22rem" }}
+        />
+      </div>,
+    );
+
+    expect(topAt(cell(2, 0))).toBe(screen.getByTestId("overlay"));
+  });
+
+  it("scrolls a control out by as much as the pinned cell covers", async () => {
+    show();
+    note().focus();
+    tuckUnder(link(), 8, rtl);
+
+    await userEvent.setup().tab();
+
+    expect(link()).toHaveFocus();
+    // Clear by the ring's room, not by a share of the scroller.
+    expect(covered(link(), rtl)).toBeCloseTo(-4, 0);
+  });
+
+  it("keeps the position on focus inside the pinned column", async () => {
+    show();
+    note().focus();
+    scroller().scrollLeft = rtl ? -40 : 40;
+    const before = scroller().scrollLeft;
+
+    await userEvent.setup().tab({ shift: true });
+
+    expect(menu()).toHaveFocus();
+    expect(scroller().scrollLeft).toBe(before);
+  });
+
+  it("leaves a control already clear where it is", async () => {
+    show();
+    note().focus();
+    tuckUnder(link(), -20, rtl);
+    const before = scroller().scrollLeft;
+
+    await userEvent.setup().tab();
+
+    expect(link()).toHaveFocus();
+    expect(scroller().scrollLeft).toBe(before);
+  });
+
+  it("does not move a text field clicked while partly covered", async () => {
+    show();
+    tuckUnder(note(), 8, rtl);
+    const before = scroller().scrollLeft;
+
+    await userEvent.setup().click(note());
+
+    expect(note()).toHaveFocus();
+    expect(scroller().scrollLeft).toBe(before);
+  });
+
+  it("leaves a script's focus alone after a click", async () => {
+    show();
+    await userEvent.setup().click(cell(1, 0));
+    tuckUnder(link(), 8, rtl);
+    const before = scroller().scrollLeft;
+
+    link().focus();
+
+    expect(scroller().scrollLeft).toBe(before);
+  });
+
+  it("reveals a control without scrolling the page", async () => {
+    show(1500);
+    await userEvent.setup().tab();
+    tuckUnder(link(), 8, rtl);
+    window.scrollTo(0, 0);
+
+    link().focus({ preventScroll: true });
+
+    expect(window.scrollY).toBe(0);
+    expect(covered(link(), rtl)).toBeLessThan(0);
+  });
+
+  it("ignores a control portaled outside the table", async () => {
+    show();
+    await userEvent.setup().tab();
+    scroller().scrollLeft = rtl ? -100 : 100;
+    const before = scroller().scrollLeft;
+
+    screen
+      .getByRole("button", { name: "Portaled" })
+      .focus({ preventScroll: true });
+
+    expect(scroller().scrollLeft).toBe(before);
+    expect(screen.getByTestId("panel").scrollTop).toBe(0);
+  });
+
+  it("leaves a nested table alone when an outer row is hovered", async () => {
+    show();
+    const inner = [
+      ...cell(1, 4).querySelectorAll("th:first-child, td:first-child"),
+    ];
+    const paint = (element: Element) =>
+      getComputedStyle(element).backgroundColor;
+    const resting = inner.map(paint);
+    const outer = paint(cell(1, 0));
+
+    await userEvent.setup().hover(cell(1, 0));
+
+    expect(paint(cell(1, 0))).not.toBe(outer);
+    expect(inner.map(paint)).toEqual(resting);
+  });
+});
