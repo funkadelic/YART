@@ -25,5 +25,6 @@ Most of these were made during the build and written down on 2026-09-15, so the 
 | [17](0017-search-keeps-its-debounce.md)         | The search keeps its debounce                                                          |
 | [18](0018-no-react-compiler.md)                 | The demo app is not compiled with React Compiler                                       |
 | [19](0019-nothing-reports-from-production.md)   | Nothing reports from production: no error reporting, no field Web Vitals               |
+| [20](0020-hidden-columns-are-view-state.md)     | Hidden columns are view state, carried by the address                                  |
 
 [Front-end practices](../frontend-practices.md) is the survey these sit under: what the repo already does, what it has just adopted, and what it weighed and skipped.
