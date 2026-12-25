@@ -365,7 +365,9 @@ describe("DatasetPage", () => {
         Array.from(container.querySelectorAll('[aria-live="polite"]')).map(
           (region) => region.textContent,
         );
-      expect(announced()).not.toContain("No cities found for that search");
+      expect(announced()).not.toContain(
+        "No cities found for that search or filter",
+      );
 
       await screen.findByRole("table");
       const firstRow = required(
@@ -1045,7 +1047,7 @@ describe("DatasetPage", () => {
 
       const regions = container.querySelectorAll('[aria-live="polite"]');
       const announced = Array.from(regions).map((region) => region.textContent);
-      expect(announced).toContain("No cities found for that search");
+      expect(announced).toContain("No cities found for that search or filter");
     });
 
     it("has table caption for screen readers", async () => {
@@ -1154,7 +1156,7 @@ describe("DatasetPage", () => {
       rerender(<DatasetPage config={pageWith([])} />);
       await waitFor(() => {
         expect(resultsRegion).toHaveTextContent(
-          "No cities found for that search",
+          "No cities found for that search or filter",
         );
       });
     });

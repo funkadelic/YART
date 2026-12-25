@@ -124,16 +124,45 @@ if (!html.includes(">Quantity</button>") || hidden.includes(">Quantity</button>"
 if (html.includes("__stickyHeader") || !hidden.includes("__stickyHeader")) {
   throw new Error("the sticky header is not opt-in");
 }
+const filtering = columns<Part>(new Intl.Collator("en"));
+const filtered = renderToString(
+  <DataTable
+    rows={rows}
+    columns={[filtering.key("name", { label: "Name", filter: "values" })]}
+    getRowId={(row) => row.sku}
+    state={{
+      ...DEFAULT_TABLE_STATE,
+      filters: [{ columnId: "name", type: "values", values: ["Mr. Fusion"] }],
+    }}
+    onSortChange={noop}
+    onPageChange={noop}
+    onPageSizeChange={noop}
+    onFiltersChange={noop}
+    loading={false}
+    datasetReady={true}
+    errorMessage={null}
+    labels={englishTableLabels}
+  />,
+);
+
+if (!filtered.includes("Filter by Name")) {
+  throw new Error("a table with a filter handler rendered no filter control");
+}
+if (filtered.includes(">Flux capacitor<")) {
+  throw new Error("the filtered-out row was rendered");
+}
 console.log(\`rendered \${html.length} chars\`);
 `;
 
 // Typechecked, never run: a public type missing from the declarations fails tsc.
 const TYPES = `import type {
   Column,
+  ColumnFilter,
   ColumnOptions,
   DataTableLabels,
   DataTableProps,
   DebouncedCallback,
+  FilterLabels,
   PaginationLabels,
   SearchInputLabels,
   SortDirection,
@@ -147,10 +176,12 @@ interface Row {
 
 export type PublicTypes = [
   Column<Row>,
+  ColumnFilter<string>,
   ColumnOptions<Row, string>,
   DataTableLabels,
   DataTableProps<Row, string>,
   DebouncedCallback<[string]>,
+  FilterLabels,
   PaginationLabels,
   SearchInputLabels,
   SortDirection,

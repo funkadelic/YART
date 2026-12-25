@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { englishSearchLabels, englishTableLabels } from "./englishLabels";
+import { required } from "./test/required";
 
 const labels = englishTableLabels;
 
@@ -28,6 +29,29 @@ describe("englishTableLabels", () => {
 
   it("prefixes the host's error message", () => {
     expect(labels.error("timeout")).toBe("Error: timeout");
+  });
+
+  it("names each filter and joins the chosen values", () => {
+    const filters = required(labels.filters, "the filter labels");
+
+    expect(filters.control("Country")).toBe("Filter by Country");
+    expect(filters.clearValues("Country", ["Japan", "Chile"])).toBe(
+      "Clear Country: Japan and Chile",
+    );
+    expect(filters.clearRange("Population", 1000000, undefined)).toBe(
+      "Clear Population: 1,000,000 or more",
+    );
+    expect(filters.clearRange("Population", undefined, 5000)).toBe(
+      "Clear Population: 5,000 or less",
+    );
+    expect(filters.clearRange("Population", -1, 1.5)).toBe(
+      "Clear Population: -1 to 1.5",
+    );
+    expect(filters).toMatchObject({
+      find: "Find a value",
+      blank: "(blank)",
+      clearAll: "Clear all filters",
+    });
   });
 
   it("groups the page count", () => {

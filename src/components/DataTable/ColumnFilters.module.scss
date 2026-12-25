@@ -1,0 +1,85 @@
+.filters,
+.part {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--yart-space-2);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.filters {
+  margin-block-end: var(--yart-space-3);
+}
+
+.control {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+// Matches the Columns summary.
+.summary,
+.clear {
+  inline-size: fit-content;
+  padding: var(--yart-space-1-5) var(--yart-space-3);
+  font-size: var(--yart-font-size-sm);
+  color: var(--yart-color-text);
+  background-color: var(--yart-color-surface-raised);
+  border: 1px solid var(--yart-color-border-strong);
+  border-radius: var(--yart-radius-sm);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--yart-color-surface-hover);
+  }
+}
+
+// A button's own line height leaves it shorter than the summaries beside it.
+.clear {
+  max-inline-size: 100%;
+  font-family: inherit;
+  line-height: inherit;
+  text-align: start;
+}
+
+// The browser's default minimum stops a fieldset shrinking on a phone.
+.panel {
+  inline-size: 18rem;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  margin: 0;
+  margin-block-start: var(--yart-space-2);
+  padding: 0;
+  border: 0;
+  font-size: var(--yart-font-size-sm);
+}
+
+// Declared, because the browser's dark fill leaves the border short of 3:1.
+.field {
+  box-sizing: border-box;
+  inline-size: 100%;
+  margin-block-end: var(--yart-space-2);
+  padding: var(--yart-space-1-5) var(--yart-space-2-5);
+  font: inherit;
+  color: var(--yart-color-text);
+  background-color: var(--yart-color-surface-raised);
+  border: 1px solid var(--yart-color-border-strong);
+  border-radius: var(--yart-radius-sm);
+
+  &::placeholder {
+    color: var(--yart-color-text-muted);
+  }
+}
+
+// The padding keeps a focus ring clear of the scroll edge.
+.list {
+  max-block-size: 15rem;
+  overflow-y: auto;
+  padding: var(--yart-space-1);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--yart-space-2);
+}

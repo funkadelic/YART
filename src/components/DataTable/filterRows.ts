@@ -68,3 +68,20 @@ export function filterRows<T, Id extends string>(
   if (tests.length === 0) return rows;
   return rows.filter((row) => tests.every((test) => test(row)));
 }
+
+/** Each value of a column once, in the order the column sorts its rows. */
+export function distinctValues<T, Id extends string>(
+  rows: readonly T[],
+  column: Column<T, Id>,
+  read: (row: T) => string,
+): readonly string[] {
+  // One row per value, so the column's own comparator can order the values.
+  const byValue = new Map<string, T>();
+  for (const row of rows) {
+    const value = read(row);
+    if (!byValue.has(value)) byValue.set(value, row);
+  }
+  return [...byValue]
+    .sort(([, a], [, b]) => column.compare(a, b, "asc"))
+    .map(([value]) => value);
+}

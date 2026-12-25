@@ -102,6 +102,17 @@ describe("the catalogs", () => {
       expect(common.pageStatus("en-US", 2, 3), `the ${id} catalog`).toMatch(
         /2(?=.*3)/s,
       );
+      expect(common.filterControl("Country"), `the ${id} catalog`).toContain(
+        "Country",
+      );
+      expect(
+        common.clearValues("en-US", "Country", ["Japan", "Chile"]),
+        `the ${id} catalog`,
+      ).toMatch(/Country(?=.*Japan)(?=.*Chile)/s);
+      expect(
+        common.clearRange("en-US", "Population", 25, 500),
+        `the ${id} catalog`,
+      ).toMatch(/Population(?=.*25)(?=.*500)/s);
     }
   });
 

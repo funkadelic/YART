@@ -1,4 +1,9 @@
-import { listFormatFor, numberFormatFor, selectPlural } from "../format";
+import {
+  listFormatFor,
+  numberFormatFor,
+  selectPlural,
+  selectRange,
+} from "../format";
 import type {
   Catalog,
   DatasetErrorText,
@@ -68,6 +73,26 @@ export const es = {
     lastPage: "Ir a la última página",
     searchName: "Buscar",
     columnVisibility: "Columnas",
+    filterControl: (columnLabel: string) => `Filtrar por ${columnLabel}`,
+    filterFind: "Buscar un valor",
+    filterBlank: "(vacío)",
+    clearValues: (
+      tag: string,
+      columnLabel: string,
+      values: readonly string[],
+    ) => `Quitar ${columnLabel}: ${listFormatFor(tag).format(values)}`,
+    clearRange: (
+      tag: string,
+      columnLabel: string,
+      min: number | undefined,
+      max: number | undefined,
+    ) =>
+      `Quitar ${columnLabel}: ${selectRange(tag, min, max, {
+        atLeast: (low) => `${low} o más`,
+        atMost: (high) => `${high} o menos`,
+        between: (low, high) => `de ${low} a ${high}`,
+      })}`,
+    clearAll: "Quitar todos los filtros",
     pageStatus: (tag: string, page: number, totalPages: number) => {
       const number = numberFormatFor(tag);
 
@@ -85,7 +110,7 @@ export const es = {
       `Datos de ciudades de ${source}, con licencia ${license}. Modificado: columnas no utilizadas eliminadas, filas ordenadas por población.`,
     loading: "Descargando los datos de las ciudades...",
     empty: "No se encontraron ciudades",
-    emptyAnnouncement: "No se encontraron ciudades para esa búsqueda",
+    emptyAnnouncement: "No se encontraron ciudades para esa búsqueda o filtro",
     results: (tag: string, shown: number, total: number) => {
       const number = numberFormatFor(tag);
 

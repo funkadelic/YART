@@ -24,7 +24,8 @@ test.use({ forcedColors: "active" });
 test("borders, the accent and the chosen theme segment survive forced colors", async ({
   page,
 }) => {
-  await page.goto("/");
+  // A filter is on, so its clear button is on screen.
+  await page.goto("/?filter.country=Japan");
   await expect(page.getByRole("table")).toBeVisible({
     timeout: DATASET_READY_TIMEOUT_MS,
   });
@@ -50,8 +51,14 @@ test("borders, the accent and the chosen theme segment survive forced colors", a
 
   const summary = await page
     .locator("details summary")
+    .first()
     .evaluate((control) => getComputedStyle(control).borderTopColor);
   expect(summary).toBe(rule);
+
+  const clear = await page
+    .getByRole("button", { name: "Clear Country: Japan" })
+    .evaluate((control) => getComputedStyle(control).borderTopColor);
+  expect(clear).toBe(rule);
 
   const search = page.getByRole("textbox", { name: "Search" });
   await search.focus();

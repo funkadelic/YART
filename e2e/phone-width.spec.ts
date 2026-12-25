@@ -10,7 +10,12 @@ const DATASET_READY_TIMEOUT_MS = 20_000;
 const LOCALE_STORAGE_KEY = "yart-locale";
 const CATALOG_IDS = ["en", "es", "fr", "ar-XB"];
 
-const PAGES = ["/", "/movies.html"];
+// The cities link filters by the longest country name, so its clear button is
+// measured too.
+const PAGES = [
+  "/?filter.country=Saint+Helena%2C+Ascension%2C+and+Tristan+da+Cunha",
+  "/movies.html",
+];
 const PHONE_WIDTHS = [412, 360];
 const PHONE_HEIGHT = 823;
 
@@ -32,9 +37,12 @@ for (const path of PAGES) {
       // Located structurally: the picker's name is translated, and the page
       // size select is a combobox too.
       await expect(page.locator("header select")).toHaveValue(id);
-      // Measured with the column control open.
-      await page.locator("details summary").click();
-      await expect(page.getByRole("checkbox").first()).toBeVisible();
+      // Measured with every disclosure open.
+      const summaries = await page.locator("details summary").all();
+      for (const summary of summaries) await summary.click();
+      await expect(page.locator("fieldset:visible")).toHaveCount(
+        summaries.length,
+      );
 
       for (const width of PHONE_WIDTHS) {
         await page.setViewportSize({ width, height: PHONE_HEIGHT });

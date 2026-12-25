@@ -154,6 +154,14 @@ export type AssertColumnFilterIsOptional = Expect<
   Not<IsRequired<WidgetTableProps["columns"][number], "filter">>
 >;
 
+export type AssertFilterHandlerIsOptional = Expect<
+  Not<IsRequired<WidgetTableProps, "onFiltersChange">>
+>;
+
+export type AssertFilterLabelsAreOptional = Expect<
+  Not<IsRequired<DataTableLabels, "filters">>
+>;
+
 export type AssertColumnLabelIsOptional = Expect<
   Not<IsRequired<DataTableLabels, "columnVisibility">>
 >;

@@ -813,3 +813,54 @@ describe("DatasetPage, the address, and filters", () => {
     expect(window.location.search).toBe("");
   });
 });
+
+describe("DatasetPage and the filter controls", () => {
+  it("filters from page 3 without a search or a column build, and takes it back", async () => {
+    openAt("?page=3");
+    const user = userEvent.setup({ delay: null });
+    const config = {
+      ...pageOf(),
+      buildColumns: vi.fn(CITY_PAGE.buildColumns),
+    };
+
+    const { container } = render(<DatasetPage config={config} />);
+    await screen.findByRole("table");
+    const built = config.buildColumns.mock.calls.length;
+
+    await user.click(screen.getByText("Filter by Country"));
+    const box = await screen.findByRole("checkbox", { name: "Country 2" });
+    await user.click(box);
+
+    // One row, and no page key left in the address.
+    expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "2");
+    expect(window.location.search).toBe("?filter.country=Country+2");
+    expect(container).toHaveTextContent("Showing 1 city out of 1 total result");
+
+    await user.click(box);
+
+    expect(window.location.search).toBe("");
+    expect(container).toHaveTextContent(
+      "Showing 10 cities out of 50 total results",
+    );
+    expect(config.search).toHaveBeenCalledTimes(1);
+    expect(config.buildColumns).toHaveBeenCalledTimes(built);
+  });
+
+  it("announces the reworded sentence for a search that empties a filtered table", async () => {
+    openAt("?q=nowhere&filter.country=Country+2");
+    const config = {
+      ...CITY_PAGE,
+      search: vi.fn<(typeof CITY_PAGE)["search"]>(() => Promise.resolve([])),
+    };
+
+    const { container } = render(<DatasetPage config={config} />);
+    await screen.findByText("No cities found");
+
+    expect(container).toHaveTextContent(
+      "No cities found for that search or filter",
+    );
+    expect(
+      screen.getByRole("button", { name: "Clear Country: Country 2" }),
+    ).toBeInTheDocument();
+  });
+});

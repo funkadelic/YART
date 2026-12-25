@@ -16,6 +16,7 @@ import {
   serializeTableState,
   useDebouncedCallback,
   type Column,
+  type ColumnFilter,
   type SortDirection,
   type TableState,
 } from "yet-another-react-table";
@@ -271,6 +272,15 @@ function DatasetView<T, Id extends string>({
     [],
   );
 
+  const handleFiltersChange = useCallback(
+    (filters: readonly ColumnFilter<Id>[]) => {
+      setTableState((state) =>
+        applyTableAction(state, { type: "filters", filters }),
+      );
+    },
+    [],
+  );
+
   // The single point a pause in typing reaches. It moves the view state, which
   // returns the reader to the first page and re-runs the search.
   const commitSearch = useCallback((term: string) => {
@@ -363,6 +373,7 @@ function DatasetView<T, Id extends string>({
           onHiddenColumnsChange={handleHiddenColumnsChange}
           stickyHeader
           pinFirstColumn
+          onFiltersChange={handleFiltersChange}
           loading={loading}
           datasetReady={datasetReady}
           errorMessage={errorMessage}

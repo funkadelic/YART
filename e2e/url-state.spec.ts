@@ -112,7 +112,7 @@ test("the keyboard alone hides a column", async ({ page }) => {
     timeout: DATASET_READY_TIMEOUT_MS,
   });
 
-  await page.locator("details summary").focus();
+  await page.locator("details summary").first().focus();
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("checkbox", { name: "City" })).toBeFocused();
@@ -126,6 +126,45 @@ test("the keyboard alone hides a column", async ({ page }) => {
     page.getByRole("columnheader", { name: "Country", exact: true }),
   ).toHaveCount(0);
   await expect(page).toHaveURL("/?hide=country");
+});
+
+test("the keyboard alone filters by a value", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("table")).toBeVisible({
+    timeout: DATASET_READY_TIMEOUT_MS,
+  });
+
+  await page.getByText("Filter by Country").focus();
+  await page.keyboard.press("Enter");
+  const find = page.getByRole("searchbox", { name: "Find a value" });
+  await expect(find).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(find).toBeFocused();
+  await page.keyboard.type("jap");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("checkbox", { name: "Japan" })).toBeFocused();
+  await page.keyboard.press("Space");
+
+  await expect(page).toHaveURL("/?filter.country=Japan");
+  await expect(page.getByRole("table")).toHaveAccessibleName(
+    "City data with 1,374 entries, currently not sorted",
+  );
+});
+
+test("a filter on a hidden column is cleared from its button", async ({
+  page,
+}) => {
+  await page.goto("/?hide=country&filter.country=Japan");
+  await expect(page.getByRole("table")).toBeVisible({
+    timeout: DATASET_READY_TIMEOUT_MS,
+  });
+
+  await page.getByRole("button", { name: "Clear Country: Japan" }).click();
+
+  await expect(page).toHaveURL("/?hide=country");
+  await expect(
+    page.locator("summary", { hasText: "Filter by Country" }),
+  ).toBeFocused();
 });
 
 test("a page past the end of the results clamps the view and keeps the address", async ({

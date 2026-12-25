@@ -1,4 +1,9 @@
-import { listFormatFor, numberFormatFor, selectPlural } from "../format";
+import {
+  listFormatFor,
+  numberFormatFor,
+  selectPlural,
+  selectRange,
+} from "../format";
 import type {
   Catalog,
   DatasetErrorText,
@@ -68,6 +73,32 @@ export const fr = {
     lastPage: "Aller à la dernière page",
     searchName: "Rechercher",
     columnVisibility: "Colonnes",
+    filterControl: (columnLabel: string) => `Filtrer par ${columnLabel}`,
+    filterFind: "Rechercher une valeur",
+    filterBlank: "(vide)",
+    clearValues: (
+      tag: string,
+      columnLabel: string,
+      values: readonly string[],
+    ) =>
+      `Effacer ${columnLabel}${NARROW_NO_BREAK_SPACE}: ${listFormatFor(tag).format(values)}`,
+    clearRange: (
+      tag: string,
+      columnLabel: string,
+      min: number | undefined,
+      max: number | undefined,
+    ) =>
+      `Effacer ${columnLabel}${NARROW_NO_BREAK_SPACE}: ${selectRange(
+        tag,
+        min,
+        max,
+        {
+          atLeast: (low) => `${low} ou plus`,
+          atMost: (high) => `${high} ou moins`,
+          between: (low, high) => `de ${low} à ${high}`,
+        },
+      )}`,
+    clearAll: "Effacer tous les filtres",
     pageStatus: (tag: string, page: number, totalPages: number) => {
       const number = numberFormatFor(tag);
 
@@ -85,7 +116,7 @@ export const fr = {
       `Données des villes de ${source}, sous licence ${license}. Modifié${NARROW_NO_BREAK_SPACE}: colonnes inutilisées supprimées, lignes triées par population.`,
     loading: "Téléchargement des données des villes...",
     empty: "Aucune ville trouvée",
-    emptyAnnouncement: "Aucune ville trouvée pour cette recherche",
+    emptyAnnouncement: "Aucune ville trouvée pour cette recherche ou ce filtre",
     results: (tag: string, shown: number, total: number) => {
       const number = numberFormatFor(tag);
 

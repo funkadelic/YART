@@ -3,6 +3,7 @@ export { DataTable } from "./components/DataTable/DataTable.js";
 export type {
   DataTableLabels,
   DataTableProps,
+  FilterLabels,
   PaginationLabels,
 } from "./components/DataTable/DataTable.js";
 export { SearchInput } from "./components/SearchInput.js";

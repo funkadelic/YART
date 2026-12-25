@@ -87,3 +87,20 @@ export function selectPlural<Category extends Intl.LDMLPluralRule>(
 ): string {
   return forms[pluralRulesFor(tag).select(count) as Category];
 }
+
+/** Picks the sentence for a range by which bounds are set, at least one. */
+export function selectRange(
+  tag: string,
+  min: number | undefined,
+  max: number | undefined,
+  forms: {
+    readonly atLeast: (low: string) => string;
+    readonly atMost: (high: string) => string;
+    readonly between: (low: string, high: string) => string;
+  },
+): string {
+  const number = numberFormatFor(tag);
+  if (min === undefined) return forms.atMost(number.format(Number(max)));
+  if (max === undefined) return forms.atLeast(number.format(min));
+  return forms.between(number.format(min), number.format(max));
+}

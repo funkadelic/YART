@@ -1,0 +1,342 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+
+import { collatorFor } from "../../i18n/format";
+import { columns } from "./column";
+import { DataTable, type DataTableLabels } from "./DataTable";
+import { distinctValues } from "./filterRows";
+import { DEFAULT_TABLE_STATE, type ColumnFilter } from "./tableState";
+
+/** A row type the application never has. */
+interface Part {
+  sku: string;
+  bin: string | null;
+  qty: number;
+}
+
+/** The bin column's filter reader, apart from its cells so calls can be counted. */
+const readBin = vi.fn((part: Part) => part.bin ?? "");
+
+const builder = columns<Part>(collatorFor("en-US"));
+
+/** One column per filter kind, and one with none. */
+const COLUMNS = [
+  builder.key("sku", { label: "SKU" }),
+  {
+    ...builder.key("bin", { label: "Bin" }),
+    filter: { type: "values" as const, read: readBin },
+  },
+  builder.key("qty", { label: "Quantity", filter: "range" }),
+];
+
+/** Bins out of order, one of them missing and one repeated. */
+const PARTS: readonly Part[] = [
+  { sku: "a", bin: "south", qty: 1 },
+  { sku: "b", bin: null, qty: 5 },
+  { sku: "c", bin: "North", qty: 9 },
+  { sku: "d", bin: "south", qty: 2 },
+];
+
+/** One part per bin, `count` bins in all. */
+const binned = (count: number): readonly Part[] =>
+  Array.from({ length: count }, (_, index) => ({
+    sku: `s${index}`,
+    bin: `bin ${index}`,
+    qty: index,
+  }));
+
+const labels: DataTableLabels = {
+  loading: "Loading parts...",
+  empty: "No parts found",
+  emptyAnnouncement: "No parts found for that search",
+  results: (shown, total) => `Showing ${shown} parts out of ${total}`,
+  caption: (total) => `Parts, ${total} entries`,
+  error: (message) => `Error: ${message}`,
+  retry: "Try again",
+  sortedAnnouncement: (column, direction) => `Sorted by ${column} ${direction}`,
+  sortClearedAnnouncement: "Sort cleared",
+  unsorted: "unsorted",
+  sortSummary: (column, direction) => `sorted by ${column} ${direction}`,
+  filters: {
+    control: (column) => `Filter by ${column}`,
+    find: "Find a value",
+    blank: "(blank)",
+    clearValues: (column, values) => `Clear ${column}: ${values.join("; ")}`,
+    clearRange: (column, min, max) => `Clear ${column}: ${min} to ${max}`,
+    clearAll: "Clear all filters",
+  },
+  pagination: {
+    pageSize: "Per page:",
+    navigation: "Pagination",
+    firstPage: "First",
+    previousPage: "Previous",
+    nextPage: "Next",
+    lastPage: "Last",
+    pageStatus: (page, totalPages) => `Page ${page} of ${totalPages}`,
+  },
+};
+
+/** The bin list and the quantity range the cases start from. */
+const bins = (...values: string[]) =>
+  ({ columnId: "bin", type: "values", values }) as const;
+const QTY = { columnId: "qty", type: "range", min: 1, max: 5 } as const;
+
+/** The props every case shares, over a spied filter handler. */
+const propsWith = (filters?: readonly ColumnFilter<"bin" | "qty">[]) => ({
+  rows: PARTS,
+  columns: COLUMNS,
+  getRowId: (part: Part) => part.sku,
+  state: { ...DEFAULT_TABLE_STATE, filters },
+  onSortChange: vi.fn(),
+  onPageChange: vi.fn(),
+  onPageSizeChange: vi.fn(),
+  onFiltersChange: vi.fn(),
+  loading: false,
+  datasetReady: true,
+  errorMessage: null,
+  labels,
+});
+
+/** Opens a column's disclosure and returns its group, once the toggle lands. */
+const open = async (
+  user: ReturnType<typeof userEvent.setup>,
+  name = "Filter by Bin",
+) => {
+  await user.click(screen.getByText(name));
+  return screen.findByRole("group", { name });
+};
+
+/** The labels beside the group's boxes, in order. */
+const listed = (group: HTMLElement) =>
+  within(group)
+    .queryAllByRole("checkbox")
+    .map((box) => box.closest("label")?.textContent);
+
+/** The summary that opens a column's filter. */
+const summary = (name = "Filter by Bin") =>
+  required(screen.getByText(name).closest("summary"));
+
+/** Fails the test instead of passing null along. */
+function required<T>(value: T | null): T {
+  if (value === null) throw new Error("missing element");
+  return value;
+}
+
+describe("distinctValues", () => {
+  it("gives each value once in the column's ascending order, the blank last", () => {
+    const column = required(COLUMNS[1] ?? null);
+
+    expect(distinctValues(PARTS, column, readBin)).toEqual([
+      "North",
+      "south",
+      "",
+    ]);
+  });
+});
+
+describe("ColumnFilters", () => {
+  it.each([
+    ["without the handler", { onFiltersChange: undefined }],
+    ["without the labels", { labels: { ...labels, filters: undefined } }],
+    ["before the rows have arrived", { datasetReady: false }],
+    ["over columns that declare no filter", { columns: [COLUMNS[0]!] }],
+  ])("renders nothing extra %s", (_label, override) => {
+    const props = { ...propsWith([bins("south")]), ...override };
+    const { container } = render(<DataTable {...props} />);
+    // Two live regions, then the view.
+    const baseline = props.datasetReady ? 4 : 3;
+
+    expect(container.querySelector("details")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Clear/ })).toBeNull();
+    expect(container.children).toHaveLength(baseline);
+  });
+
+  it("builds no list until it is opened, then one box per value, uncounted", async () => {
+    const user = userEvent.setup();
+    render(<DataTable {...propsWith()} />);
+
+    expect(screen.queryByRole("checkbox")).toBeNull();
+
+    expect(listed(await open(user))).toEqual(["North", "south", "(blank)"]);
+  });
+
+  it.each([
+    [10, 0],
+    [11, 1],
+  ])("gives %i values %i box to narrow them", async (count, boxes) => {
+    const user = userEvent.setup();
+    render(<DataTable {...propsWith()} rows={binned(count)} />);
+
+    const group = await open(user);
+
+    expect(
+      within(group).queryAllByRole("searchbox", { name: "Find a value" }),
+    ).toHaveLength(boxes);
+  });
+
+  it("narrows ignoring case, and drops the term once the list is short", async () => {
+    const user = userEvent.setup();
+    const props = propsWith();
+    const long = [...binned(10), ...PARTS];
+    const { rerender } = render(<DataTable {...props} rows={long} />);
+    const group = await open(user);
+
+    await user.type(
+      within(group).getByRole("searchbox", { name: "Find a value" }),
+      "NOR",
+    );
+    expect(listed(group)).toEqual(["North"]);
+
+    rerender(<DataTable {...props} />);
+    expect(listed(group)).toEqual(["North", "south", "(blank)"]);
+  });
+
+  it("narrows by the blank label", async () => {
+    const user = userEvent.setup();
+    render(<DataTable {...propsWith()} rows={[...binned(10), ...PARTS]} />);
+    const group = await open(user);
+
+    await user.type(within(group).getByRole("searchbox"), "blank");
+
+    expect(listed(group)).toEqual(["(blank)"]);
+  });
+
+  it("adds a checked value and keeps the other columns' filters", async () => {
+    const user = userEvent.setup();
+    const props = propsWith([QTY]);
+    render(<DataTable {...props} />);
+    await open(user);
+
+    await user.click(screen.getByRole("checkbox", { name: "(blank)" }));
+
+    // Column order, whatever order they were set in.
+    expect(props.onFiltersChange).toHaveBeenLastCalledWith([bins(""), QTY]);
+  });
+
+  it("reports no filter for the column once the last value is unchecked", async () => {
+    const user = userEvent.setup();
+    const props = propsWith([bins("south"), QTY]);
+    render(<DataTable {...props} />);
+    await open(user);
+
+    await user.click(screen.getByRole("checkbox", { name: "south" }));
+
+    expect(props.onFiltersChange).toHaveBeenLastCalledWith([QTY]);
+    expect(screen.getByRole("checkbox", { name: "south" })).toHaveFocus();
+  });
+
+  it("lists a chosen value the rows no longer hold first, and hands focus on", async () => {
+    const user = userEvent.setup();
+    const props = propsWith([bins("east")]);
+    render(<DataTable {...props} />);
+    const group = await open(user);
+
+    expect(listed(group)).toEqual(["east", "North", "south", "(blank)"]);
+    expect(screen.getByRole("checkbox", { name: "east" })).toBeChecked();
+
+    await user.click(screen.getByRole("checkbox", { name: "east" }));
+
+    expect(props.onFiltersChange).toHaveBeenLastCalledWith([]);
+    expect(summary()).toHaveFocus();
+  });
+
+  it("names a filter beside a closed, hidden column and clears that one only", async () => {
+    const user = userEvent.setup();
+    const props = propsWith([bins("south", ""), QTY]);
+    render(
+      <DataTable
+        {...props}
+        state={{ ...props.state, hiddenColumnIds: ["bin"] }}
+      />,
+    );
+
+    await user.click(
+      screen.getByRole("button", { name: "Clear Bin: south; (blank)" }),
+    );
+
+    expect(props.onFiltersChange).toHaveBeenLastCalledWith([QTY]);
+    expect(summary()).toHaveFocus();
+  });
+
+  it("names a range and clears it", async () => {
+    const user = userEvent.setup();
+    const props = propsWith([bins("south"), QTY]);
+    render(<DataTable {...props} />);
+
+    await user.click(
+      screen.getByRole("button", { name: "Clear Quantity: 1 to 5" }),
+    );
+
+    expect(props.onFiltersChange).toHaveBeenLastCalledWith([bins("south")]);
+    // The range has its own disclosure once it can be edited; until then the
+    // first one takes focus.
+    expect(document.activeElement?.tagName).toBe("SUMMARY");
+  });
+
+  it("offers to clear all only once two filters are on", async () => {
+    const user = userEvent.setup();
+    const one = propsWith([bins("south")]);
+    const { rerender } = render(<DataTable {...one} />);
+
+    expect(
+      screen.queryByRole("button", { name: "Clear all filters" }),
+    ).toBeNull();
+
+    const two = propsWith([bins("south"), QTY]);
+    rerender(<DataTable {...two} />);
+    await user.click(screen.getByRole("button", { name: "Clear all filters" }));
+
+    expect(two.onFiltersChange).toHaveBeenLastCalledWith([]);
+    expect(summary()).toHaveFocus();
+  });
+
+  it("stays open and keeps focus through an empty result, a refetch and a failure", async () => {
+    const user = userEvent.setup();
+    const props = propsWith([bins("south")]);
+    const { rerender } = render(<DataTable {...props} />);
+    await open(user);
+    const box = screen.getByRole("checkbox", { name: "south" });
+    box.focus();
+
+    for (const view of [
+      { rows: [] },
+      { rows: [], loading: true },
+      { errorMessage: "The part data could not be downloaded." },
+      {},
+    ]) {
+      rerender(<DataTable {...props} {...view} />);
+      expect(box).toBeVisible();
+      expect(box).toHaveFocus();
+    }
+  });
+
+  it("reads the values once for each rows array", async () => {
+    const user = userEvent.setup();
+    const props = propsWith();
+    const { rerender } = render(<DataTable {...props} />);
+    readBin.mockClear();
+    await open(user);
+    expect(readBin).toHaveBeenCalledTimes(PARTS.length);
+
+    // Closing and reopening, another column's filter, a page and a sort.
+    await user.click(screen.getByText("Filter by Bin"));
+    await open(user);
+    rerender(
+      <DataTable {...props} state={{ ...props.state, filters: [QTY] }} />,
+    );
+    rerender(<DataTable {...props} state={{ ...props.state, page: 2 }} />);
+    rerender(
+      <DataTable
+        {...props}
+        state={{
+          ...props.state,
+          sortColumnId: "qty",
+          sortDirection: "asc",
+        }}
+      />,
+    );
+
+    expect(readBin).toHaveBeenCalledTimes(PARTS.length);
+  });
+});

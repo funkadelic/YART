@@ -1,7 +1,12 @@
 import type { DataTableLabels } from "./components/DataTable/DataTable.js";
 import type { SortDirection } from "./components/DataTable/tableState.js";
 import type { SearchInputLabels } from "./components/SearchInput.js";
-import { numberFormatFor, selectPlural } from "./i18n/format.js";
+import {
+  listFormatFor,
+  numberFormatFor,
+  selectPlural,
+  selectRange,
+} from "./i18n/format.js";
 
 const TAG = "en";
 
@@ -35,6 +40,20 @@ export const englishTableLabels: DataTableLabels = {
   sortClearedAnnouncement: "Sort removed",
   unsorted: "not sorted",
   columnVisibility: "Columns",
+  filters: {
+    control: (columnLabel) => `Filter by ${columnLabel}`,
+    find: "Find a value",
+    blank: "(blank)",
+    clearValues: (columnLabel, values) =>
+      `Clear ${columnLabel}: ${listFormatFor(TAG).format(values)}`,
+    clearRange: (columnLabel, min, max) =>
+      `Clear ${columnLabel}: ${selectRange(TAG, min, max, {
+        atLeast: (low) => `${low} or more`,
+        atMost: (high) => `${high} or less`,
+        between: (low, high) => `${low} to ${high}`,
+      })}`,
+    clearAll: "Clear all filters",
+  },
   sortSummary: (columnLabel, direction) =>
     `sorted by ${columnLabel}, ${DIRECTION[direction]}`,
   pagination: {
