@@ -48,6 +48,11 @@ test("borders, the accent and the chosen theme segment survive forced colors", a
   expect(rule).not.toBe(TRANSPARENT);
   expect(rule).toBe(text);
 
+  const summary = await page
+    .locator("details summary")
+    .evaluate((control) => getComputedStyle(control).borderTopColor);
+  expect(summary).toBe(rule);
+
   const search = page.getByRole("textbox", { name: "Search" });
   await search.focus();
 

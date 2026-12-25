@@ -170,11 +170,21 @@ describe("DatasetPage", () => {
     it("renders table with correct headers", async () => {
       await renderPage();
 
-      expect(screen.getByText("City")).toBeInTheDocument();
-      expect(screen.getByText("Country")).toBeInTheDocument();
-      expect(screen.getByText("Capital")).toBeInTheDocument();
-      expect(screen.getByText("Country Code")).toBeInTheDocument();
-      expect(screen.getByText("Population")).toBeInTheDocument();
+      expect(
+        screen.getByRole("columnheader", { name: "City" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("columnheader", { name: "Country" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("columnheader", { name: "Capital" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("columnheader", { name: "Country Code" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("columnheader", { name: "Population" }),
+      ).toBeInTheDocument();
     });
 
     it("renders all city data", async () => {
@@ -1227,9 +1237,13 @@ describe("DatasetPage", () => {
 
       await renderPage();
 
-      expect(screen.getByText(fr.cities.columns.name)).toBeInTheDocument();
       expect(
-        screen.getByText(fr.cities.columns.countryIso3),
+        screen.getByRole("columnheader", { name: fr.cities.columns.name }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("columnheader", {
+          name: fr.cities.columns.countryIso3,
+        }),
       ).toBeInTheDocument();
       expect(screen.queryByText("Country Code")).not.toBeInTheDocument();
     });

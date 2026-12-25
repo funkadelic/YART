@@ -13,6 +13,7 @@ import {
 } from "./tableState.js";
 import { TableHead } from "./TableHead.js";
 import { TableBody } from "./TableBody.js";
+import { ColumnVisibility } from "./ColumnVisibility.js";
 import { Pagination, type PaginationLabels } from "./Pagination.js";
 import { useInlineOverflow } from "../../hooks/useInlineOverflow.js";
 import { useSortedRows } from "../../hooks/useSortedRows.js";
@@ -57,6 +58,8 @@ export interface DataTableLabels {
     columnLabel: string,
     direction: SortDirection,
   ) => string;
+  /** Names the column control, shown only with onHiddenColumnsChange too. */
+  readonly columnVisibility?: string | undefined;
   /** Handed on whole to the page controls below the table. */
   readonly pagination: PaginationLabels;
 }
@@ -78,6 +81,9 @@ export interface DataTableProps<T, Id extends string> {
   readonly onSortChange: (columnId: NoInfer<Id>) => void;
   readonly onPageChange: (page: number) => void;
   readonly onPageSizeChange: (pageSize: number) => void;
+  /** Shows the column control, given a columnVisibility label too. */
+  readonly onHiddenColumnsChange?:
+    ((hiddenColumnIds: readonly NoInfer<Id>[]) => void) | undefined;
   readonly loading: boolean;
   // False until the underlying collection has arrived at least once.
   readonly datasetReady: boolean;
@@ -177,6 +183,7 @@ export function DataTable<T, Id extends string>({
   onSortChange,
   onPageChange,
   onPageSizeChange,
+  onHiddenColumnsChange,
   loading,
   datasetReady,
   errorMessage,
@@ -251,6 +258,15 @@ export function DataTable<T, Id extends string>({
   } else {
     body = (
       <>
+        {onHiddenColumnsChange && labels.columnVisibility !== undefined ? (
+          <ColumnVisibility
+            columns={columns}
+            hiddenIds={hiddenIds}
+            onHiddenColumnsChange={onHiddenColumnsChange}
+            label={labels.columnVisibility}
+          />
+        ) : null}
+
         <div
           className={`${styles.tableContainer} ${busy ? styles.refreshing : ""}`}
           aria-busy={busy}

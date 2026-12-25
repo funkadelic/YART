@@ -1,0 +1,38 @@
+.control {
+  margin-block-end: var(--yart-space-3);
+}
+
+// Matches the page size select, and keeps the native disclosure marker.
+.summary {
+  inline-size: fit-content;
+  padding: var(--yart-space-1-5) var(--yart-space-3);
+  font-size: var(--yart-font-size-sm);
+  color: var(--yart-color-text);
+  background-color: var(--yart-color-surface-raised);
+  border: 1px solid var(--yart-color-border-strong);
+  border-radius: var(--yart-radius-sm);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--yart-color-surface-hover);
+  }
+}
+
+// The browser's default minimum stops a fieldset shrinking on a phone.
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yart-space-4);
+  min-inline-size: 0;
+  margin: 0;
+  margin-block-start: var(--yart-space-2);
+  padding: 0;
+  border: 0;
+  font-size: var(--yart-font-size-sm);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--yart-space-2);
+}

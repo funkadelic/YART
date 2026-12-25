@@ -258,6 +258,15 @@ function DatasetView<T, Id extends string>({
     );
   }, []);
 
+  const handleHiddenColumnsChange = useCallback(
+    (hiddenColumnIds: readonly Id[]) => {
+      setTableState((state) =>
+        applyTableAction(state, { type: "hiddenColumns", hiddenColumnIds }),
+      );
+    },
+    [],
+  );
+
   // The single point a pause in typing reaches. It moves the view state, which
   // returns the reader to the first page and re-runs the search.
   const commitSearch = useCallback((term: string) => {
@@ -347,6 +356,7 @@ function DatasetView<T, Id extends string>({
           onSortChange={handleSort}
           onPageChange={handlePageChange}
           onPageSizeChange={handlePageSizeChange}
+          onHiddenColumnsChange={handleHiddenColumnsChange}
           loading={loading}
           datasetReady={datasetReady}
           errorMessage={errorMessage}

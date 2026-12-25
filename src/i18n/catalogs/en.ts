@@ -98,6 +98,7 @@ export const en = {
     nextPage: "Go to next page",
     lastPage: "Go to last page",
     searchName: "Search",
+    columnVisibility: "Columns",
     pageStatus: (tag: string, page: number, totalPages: number) => {
       const number = numberFormatFor(tag);
 

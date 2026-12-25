@@ -34,6 +34,7 @@ export const englishTableLabels: DataTableLabels = {
     `Sorted by ${columnLabel}, ${DIRECTION[direction]}`,
   sortClearedAnnouncement: "Sort removed",
   unsorted: "not sorted",
+  columnVisibility: "Columns",
   sortSummary: (columnLabel, direction) =>
     `sorted by ${columnLabel}, ${DIRECTION[direction]}`,
   pagination: {

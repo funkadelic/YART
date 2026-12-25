@@ -536,6 +536,69 @@ describe("DatasetPage, the address, and hidden columns", () => {
     expect(populationHeader()).toBeInTheDocument();
     expect(window.location.search).toBe("");
   });
+
+  /** Presses one column's box in the control, open or not. */
+  const toggle = async (
+    user: ReturnType<typeof userEvent.setup>,
+    name: string,
+  ) => {
+    await user.click(screen.getByRole("checkbox", { name }));
+  };
+
+  it("hides and shows a column without leaving the page", async () => {
+    openAt("?page=3");
+    const user = userEvent.setup({ delay: null });
+
+    render(<DatasetPage config={pageOf()} />);
+    await screen.findByRole("table");
+    await user.click(screen.getByText("Columns"));
+
+    await toggle(user, "Country");
+
+    expect(window.location.search).toBe("?page=3&hide=country");
+    expect(screen.getByText("Page 3 of 5")).toBeInTheDocument();
+    expect(screen.getByText("City 21")).toBeInTheDocument();
+    expect(screen.queryByText("Country 21")).not.toBeInTheDocument();
+
+    await toggle(user, "Country");
+
+    expect(window.location.search).toBe("?page=3");
+    expect(screen.getByText("Country 21")).toBeInTheDocument();
+  });
+
+  it.each([[["Population", "Country"]], [["Country", "Population"]]])(
+    "writes one address for %j hidden in that order",
+    async (names) => {
+      const user = userEvent.setup({ delay: null });
+
+      render(<DatasetPage config={pageOf()} />);
+      await screen.findByRole("table");
+      await user.click(screen.getByText("Columns"));
+
+      for (const name of names) await toggle(user, name);
+
+      expect(window.location.search).toBe("?hide=country&hide=population");
+    },
+  );
+
+  it("rebuilds no columns and runs no search on a toggle", async () => {
+    const user = userEvent.setup({ delay: null });
+    const config = {
+      ...pageOf(),
+      buildColumns: vi.fn(CITY_PAGE.buildColumns),
+    };
+
+    render(<DatasetPage config={config} />);
+    await screen.findByRole("table");
+    await user.click(screen.getByText("Columns"));
+    const built = config.buildColumns.mock.calls.length;
+
+    await toggle(user, "Country");
+    await toggle(user, "Country");
+
+    expect(config.buildColumns).toHaveBeenCalledTimes(built);
+    expect(config.search).toHaveBeenCalledTimes(1);
+  });
 });
 
 // The clock is installed here and nowhere else in this file. The cases above

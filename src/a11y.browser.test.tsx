@@ -30,6 +30,7 @@ const SWEPT_STATES = Object.freeze([
   "error",
   "light",
   "dark",
+  "columns",
   "sorted",
   "paged",
   "empty",
@@ -141,11 +142,11 @@ async function settled(): Promise<void> {
 }
 
 describe("accessibility in a real engine", () => {
-  // Nine states off one mount. Every transition goes through the control a
+  // Ten states off one mount. Every transition goes through the control a
   // reader would press, so a control that has stopped working fails the sweep
   // instead of the sweep quietly visiting a state no reader can reach.
   it(
-    "reports no violation while loading, after a failed load, in either theme, sorted, paged, emptied, reading right to left, or on a narrow screen",
+    "reports no violation while loading, after a failed load, in either theme, with the column control open, sorted, paged, emptied, reading right to left, or on a narrow screen",
     { timeout: WALK_TIMEOUT },
     async () => {
       const user = userEvent.setup();
@@ -193,6 +194,16 @@ describe("accessibility in a real engine", () => {
       await screen.findByRole("radio", { name: "Dark", checked: true });
       await sweep("dark");
 
+      await user.click(screen.getByText("Columns"));
+      await user.click(screen.getByRole("checkbox", { name: "Country" }));
+      expect(
+        screen.queryByRole("columnheader", { name: "Country" }),
+      ).not.toBeInTheDocument();
+      await sweep("columns");
+      await user.click(screen.getByRole("checkbox", { name: "Country" }));
+      screen.getByRole("columnheader", { name: "Country" });
+      await user.click(screen.getByText("Columns"));
+
       // The cold sort of the whole dataset runs across frames behind aria-busy,
       // so the sweep waits for the settled order and not the one being replaced.
       await user.click(screen.getByRole("button", { name: "City" }));
@@ -232,6 +243,9 @@ describe("accessibility in a real engine", () => {
       await waitFor(() => {
         expect(document.documentElement.dir).toBe("rtl");
       });
+      // Open for the right-to-left and narrow sweeps. Matched loosely, since the
+      // name is now the pseudo-locale's.
+      await user.click(screen.getByText(/Columns/));
       await settled();
       await sweep("rtl");
 

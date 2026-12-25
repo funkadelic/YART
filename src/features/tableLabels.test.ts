@@ -19,6 +19,15 @@ describe("buildTableLabels", () => {
     expect(labels.unsorted).toBe(en.common.unsorted);
   });
 
+  it("names the column control in the catalog's language", () => {
+    expect(buildTableLabels(en, "cities", "en-US").columnVisibility).toBe(
+      "Columns",
+    );
+    expect(buildTableLabels(fr, "films", "fr-FR").columnVisibility).toBe(
+      "Colonnes",
+    );
+  });
+
   // The two function-valued entries are where the catalog and the table disagree
   // about arity. The catalog takes the resolved tag first so a number or a
   // plural can move behind the entry later, and the table takes only what it
