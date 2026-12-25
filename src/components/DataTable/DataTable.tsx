@@ -131,6 +131,17 @@ function ErrorRegion({
   );
 }
 
+/** The scroller's classes: its base one, plus one per state or option in force. */
+function containerClassName(busy: boolean, stickyHeader = false): string {
+  return [
+    styles.tableContainer,
+    busy && styles.refreshing,
+    stickyHeader && styles.stickyHeader,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 /** A link can carry a sort nobody pressed, so hasSorted gates the first. */
 function sortAnnouncement(
   labels: DataTableLabels,
@@ -262,9 +273,7 @@ export function DataTable<T, Id extends string>({
     body = (
       <>
         <div
-          className={`${styles.tableContainer} ${busy ? styles.refreshing : ""}${
-            stickyHeader ? ` ${styles.stickyHeader}` : ""
-          }`}
+          className={containerClassName(busy, stickyHeader)}
           aria-busy={busy}
           ref={scrollerRef}
           {...scrollRegion}
