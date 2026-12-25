@@ -169,4 +169,49 @@
       white-space: nowrap; // Prevent header text from wrapping to illustrate a wider horizontal scroll
     }
   }
+
+  // A query container, so the cap below is a share of the table, and isolated,
+  // so the pinned cells' stacking order stays inside it.
+  .pinning {
+    container-type: inline-size;
+    isolation: isolate;
+  }
+
+  // Child combinators keep a table nested in a cell out of these rules.
+  .table > * > tr > .pinned {
+    position: sticky;
+    inset-inline-start: 0;
+
+    // Above positioned or translucent content passing beneath.
+    z-index: 1;
+    box-sizing: border-box;
+    max-inline-size: 45cqi;
+
+    // Not anywhere: that shrinks the column to one letter a line.
+    overflow-wrap: break-word;
+    white-space: normal;
+  }
+
+  // Lifts a menu opened in a pinned cell over the next row's pinned cell.
+  .table > * > tr > .pinned:focus-within {
+    z-index: 2;
+  }
+
+  .table > * > tr > td.pinned {
+    background-color: var(--yart-color-surface);
+  }
+
+  .table > tbody > tr:hover > .pinned {
+    background-color: var(--yart-color-surface-hover);
+  }
+
+  // Collapsed borders stay behind when a cell sticks, so the edge is drawn on
+  // the cell's own box.
+  .table > * > tr > .pinned::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-inline-end: 1px solid var(--yart-color-border-strong);
+  }
 }

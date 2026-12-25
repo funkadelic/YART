@@ -3,6 +3,7 @@ import {
   useEffectEvent,
   useId,
   useMemo,
+  type FocusEvent,
   type ReactNode,
 } from "react";
 import type { Column } from "./column.js";
@@ -86,6 +87,8 @@ export interface DataTableProps<T, Id extends string> {
     ((hiddenColumnIds: readonly NoInfer<Id>[]) => void) | undefined;
   /** Keeps the header row in view as the page scrolls, on wide screens. */
   readonly stickyHeader?: boolean | undefined;
+  /** Keeps the first visible column in view while the table scrolls sideways. */
+  readonly pinFirstColumn?: boolean | undefined;
   readonly loading: boolean;
   // False until the underlying collection has arrived at least once.
   readonly datasetReady: boolean;
@@ -131,15 +134,62 @@ function ErrorRegion({
   );
 }
 
+/** Room for a focus ring, which the host draws outside its control. */
+const FOCUS_RING_PX = 4;
+
+/**
+ * a11y: scrolls a keyboard-focused control out from under the pinned cell,
+ * moving this table's own scroller and nothing else.
+ */
+function revealFocused({
+  currentTarget: table,
+  target,
+}: FocusEvent<HTMLTableElement>): void {
+  // Portals bubble here too, and a pressed text field is :focus-visible.
+  if (
+    !table.contains(target) ||
+    !target.matches(":focus-visible:not(:active)")
+  ) {
+    return;
+  }
+  const pinned = [
+    ...table.querySelectorAll(`:scope > * > tr > .${styles.pinned}`),
+  ];
+  if (pinned.some((cell) => cell.contains(target))) return;
+  // The header cell, which spans its column; one exists wherever a cell does.
+  const pin = pinned[0]!.getBoundingClientRect();
+  const box = target.getBoundingClientRect();
+  const rtl = getComputedStyle(table).direction === "rtl";
+  const overlap = rtl ? box.right - pin.left : pin.right - box.left;
+  if (overlap > 0) {
+    const shift = overlap + FOCUS_RING_PX;
+    // The table sits straight inside its scroller.
+    table.parentElement!.scrollLeft += rtl ? shift : -shift;
+  }
+}
+
 /** The scroller's base class, plus one for each state or option that is on. */
-function containerClassName(busy: boolean, stickyHeader = false): string {
+function containerClassName(
+  busy: boolean,
+  stickyHeader: boolean | undefined,
+  pinFirstColumn: boolean | undefined,
+): string {
   return [
     styles.tableContainer,
     busy && styles.refreshing,
     stickyHeader && styles.stickyHeader,
+    pinFirstColumn && styles.pinning,
   ]
     .filter(Boolean)
     .join(" ");
+}
+
+/** The first column still shown. Hiding never empties a table with columns. */
+function firstVisibleId<T, Id extends string>(
+  columns: readonly Column<T, Id>[],
+  hiddenIds: readonly Id[],
+): Id | undefined {
+  return columns.find((column) => !hiddenIds.includes(column.id))?.id;
 }
 
 /** A link can carry a sort nobody pressed, so hasSorted gates the first. */
@@ -198,6 +248,7 @@ export function DataTable<T, Id extends string>({
   onPageSizeChange,
   onHiddenColumnsChange,
   stickyHeader,
+  pinFirstColumn,
   loading,
   datasetReady,
   errorMessage,
@@ -245,6 +296,9 @@ export function DataTable<T, Id extends string>({
     columns.map((column) => column.id),
     state.hiddenColumnIds ?? [],
   );
+  const pinnedId = pinFirstColumn
+    ? firstVisibleId(columns, hiddenIds)
+    : undefined;
 
   const captionId = useId();
   const [scrollerRef, scrollsInline] = useInlineOverflow();
@@ -273,7 +327,7 @@ export function DataTable<T, Id extends string>({
     body = (
       <>
         <div
-          className={containerClassName(busy, stickyHeader)}
+          className={containerClassName(busy, stickyHeader, pinFirstColumn)}
           aria-busy={busy}
           ref={scrollerRef}
           {...scrollRegion}
@@ -281,6 +335,7 @@ export function DataTable<T, Id extends string>({
           <table
             className={styles.table}
             aria-rowcount={sortedRows.length + HEADER_ROW_COUNT}
+            onFocus={pinFirstColumn ? revealFocused : undefined}
             // a11y: with columns hidden, the table states its full width.
             aria-colcount={hiddenIds.length > 0 ? columns.length : undefined}
           >
@@ -293,6 +348,7 @@ export function DataTable<T, Id extends string>({
             <TableHead
               columns={columns}
               hiddenIds={hiddenIds}
+              pinnedId={pinnedId}
               sortColumnId={state.sortColumnId}
               sortDirection={state.sortDirection}
               onSortChange={onSortChange}
@@ -301,6 +357,7 @@ export function DataTable<T, Id extends string>({
               rows={paginatedData}
               columns={columns}
               hiddenIds={hiddenIds}
+              pinnedId={pinnedId}
               getRowId={getRowId}
               firstRowIndex={
                 (effectivePage - 1) * state.pageSize + 1 + HEADER_ROW_COUNT

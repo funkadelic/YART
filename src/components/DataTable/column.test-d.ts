@@ -135,6 +135,11 @@ export type AssertStickyHeaderIsOptional = Expect<
   Not<IsRequired<WidgetTableProps, "stickyHeader">>
 >;
 
+/** Pinning is opted into, so an existing consumer passes nothing new. */
+export type AssertPinningIsOptional = Expect<
+  Not<IsRequired<WidgetTableProps, "pinFirstColumn">>
+>;
+
 /** Neither half of the column control is asked of an existing consumer. */
 export type AssertColumnHandlerIsOptional = Expect<
   Not<IsRequired<WidgetTableProps, "onHiddenColumnsChange">>

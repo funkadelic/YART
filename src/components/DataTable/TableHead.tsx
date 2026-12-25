@@ -1,12 +1,14 @@
 import { ChevronDownIcon, ChevronUpIcon } from "../icons.js";
+import { cellClassName } from "./cellClassName.js";
 import type { Column } from "./column.js";
-import tableStyles from "./DataTable.module.scss";
 import styles from "./TableHead.module.scss";
 import type { SortDirection } from "./tableState.js";
 
 interface TableHeadProps<T, Id extends string> {
   readonly columns: readonly Column<T, Id>[];
   readonly hiddenIds: readonly Id[];
+  /** The column kept in view while the table scrolls sideways, if any. */
+  readonly pinnedId: Id | undefined;
   readonly sortColumnId: Id | null;
   readonly sortDirection: SortDirection | null;
   readonly onSortChange: (columnId: Id) => void;
@@ -25,6 +27,7 @@ function ariaSort(
 export function TableHead<T, Id extends string>({
   columns,
   hiddenIds,
+  pinnedId,
   sortColumnId,
   sortDirection,
   onSortChange,
@@ -44,7 +47,7 @@ export function TableHead<T, Id extends string>({
               key={column.id}
               scope="col"
               aria-colindex={hiddenIds.length > 0 ? position + 1 : undefined}
-              className={column.numeric ? tableStyles.numeric : undefined}
+              className={cellClassName(column, pinnedId)}
               style={{ width: column.width }}
               aria-sort={ariaSort(columnDirection)}
             >

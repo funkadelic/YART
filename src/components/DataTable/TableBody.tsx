@@ -1,10 +1,12 @@
+import { cellClassName } from "./cellClassName.js";
 import type { Column } from "./column.js";
-import styles from "./DataTable.module.scss";
 
 interface TableBodyProps<T, Id extends string> {
   readonly rows: readonly T[];
   readonly columns: readonly Column<T, Id>[];
   readonly hiddenIds: readonly Id[];
+  /** The column kept in view while the table scrolls sideways, if any. */
+  readonly pinnedId: Id | undefined;
   readonly getRowId: (row: T) => string;
   /** The aria-rowindex of this page's first row, counted from the whole set. */
   readonly firstRowIndex: number;
@@ -15,6 +17,7 @@ export function TableBody<T, Id extends string>({
   rows,
   columns,
   hiddenIds,
+  pinnedId,
   getRowId,
   firstRowIndex,
 }: TableBodyProps<T, Id>) {
@@ -26,7 +29,7 @@ export function TableBody<T, Id extends string>({
             hiddenIds.includes(column.id) ? null : (
               <td
                 key={column.id}
-                className={column.numeric ? styles.numeric : undefined}
+                className={cellClassName(column, pinnedId)}
                 aria-colindex={hiddenIds.length > 0 ? position + 1 : undefined}
               >
                 {column.renderCell(row)}

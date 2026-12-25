@@ -317,7 +317,8 @@ test.describe("at phone width", () => {
     await scrollTo(table.locator("tbody tr").nth(MIDDLE_ROW), 200);
 
     expect((await box(header)).y).toBeLessThan(0);
-    await expect(header).toHaveCSS("position", "static");
+    // Not the first, which is pinned and so sticky sideways.
+    await expect(table.locator("th").last()).toHaveCSS("position", "static");
     await expect(scroller).toHaveCSS("overflow-x", "auto");
     await expect(scroller).toHaveAttribute("tabindex", "0");
     const scrolled = await scroller.evaluate((element) => {
