@@ -180,7 +180,9 @@ export function resizedShares<Id extends string>(
 
 /** The minimum width as a percentage of a table this many pixels wide. */
 export function minimumShare(tableWidth: number): number {
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const rem = Number.parseFloat(
+    getComputedStyle(document.documentElement).fontSize,
+  );
 
   return (MIN_COLUMN_REM * rem * 100) / tableWidth;
 }

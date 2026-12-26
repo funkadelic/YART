@@ -9,6 +9,7 @@ import {
   type ColumnSize,
   type ColumnWidths,
 } from "./columnWidths.js";
+import type { ColumnWidthLabels } from "./ColumnWidthPanel.js";
 
 /** The widths as the layout on screen draws them. */
 export interface DrawnWidths<Id extends string> {
@@ -25,41 +26,58 @@ export interface DrawnWidths<Id extends string> {
   readonly reset: () => void;
 }
 
+/** The drawn widths, and what the table needs to offer its controls. */
+interface TableWidths<Id extends string> extends DrawnWidths<Id> {
+  /** Whether the table takes widths at all, from the prop or the controls. */
+  readonly sized: boolean;
+  /** The panel's strings, or undefined where there is no panel. */
+  readonly panelLabels: ColumnWidthLabels | undefined;
+  /** Takes a drag. Never without the panel, which does the same without one. */
+  readonly onResize: DrawnWidths<Id>["changeShares"] | undefined;
+}
+
 /** Turns the widths prop into what is drawn: shares when wide, sizes when not. */
 export function useColumnWidths<Id extends string>({
-  enabled,
   columnIds,
   visibleIds,
   columnWidths,
   pinnedId,
   onChange,
+  labels,
 }: {
-  readonly enabled: boolean;
   readonly columnIds: readonly Id[];
   readonly visibleIds: readonly Id[];
   readonly columnWidths: ColumnWidths<Id> | undefined;
   /** Takes no size, since its own cap decides how wide it gets. */
   readonly pinnedId: Id | undefined;
   readonly onChange: ((widths: ColumnWidths<Id>) => void) | undefined;
-}): DrawnWidths<Id> {
-  const narrow = useNarrowLayout(enabled);
+  readonly labels: ColumnWidthLabels | undefined;
+}): TableWidths<Id> {
+  const panelLabels = onChange ? labels : undefined;
+  const sized = columnWidths !== undefined || panelLabels !== undefined;
+  const narrow = useNarrowLayout(sized);
   const widths = useMemo(
     () => validWidths(columnIds, columnWidths),
     [columnIds, columnWidths],
   );
 
+  // Only the controls call this and the two below, and both need the callback.
+  const changeShares = (shares: readonly ColumnShare<Id>[]) =>
+    onChange!({
+      ...widths,
+      wide: resizedShares(columnIds, widths.wide, shares),
+    });
+
   return {
+    sized,
+    panelLabels,
+    onResize: panelLabels && !narrow ? changeShares : undefined,
     narrow,
     shares: narrow ? [] : effectiveShares(visibleIds, widths.wide),
     sizes: narrow
       ? widths.narrow.filter(({ columnId }) => columnId !== pinnedId)
       : [],
-    // Only the panel calls these, and it needs the callback to render.
-    changeShares: (shares) =>
-      onChange!({
-        ...widths,
-        wide: resizedShares(columnIds, widths.wide, shares),
-      }),
+    changeShares,
     changeSize: (size) =>
       onChange!({ ...widths, narrow: replaceEntries(widths.narrow, [size]) }),
     reset: () => onChange!({ ...widths, [narrow ? "narrow" : "wide"]: [] }),

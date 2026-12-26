@@ -231,15 +231,24 @@ function WidthFields<T, Id extends string>({
 
 /**
  * A disclosure of native sliders for the column widths, with a reset for the
- * layout on screen.
+ * layout on screen. Nothing until the rows have arrived and it has labels.
  */
-export function ColumnWidthPanel<T, Id extends string>(
-  props: ColumnWidthPanelProps<T, Id>,
-) {
+export function ColumnWidthPanel<T, Id extends string>({
+  datasetReady,
+  labels,
+  ...props
+}: Omit<ColumnWidthPanelProps<T, Id>, "labels"> & {
+  readonly datasetReady: boolean;
+  readonly labels: ColumnWidthLabels | undefined;
+}) {
+  if (!datasetReady || !labels) return null;
+
   return (
     <div className={styles.filters}>
-      <Disclosure label={props.labels.control}>
-        {(summaryId) => <WidthFields {...props} labelledBy={summaryId} />}
+      <Disclosure label={labels.control}>
+        {(summaryId) => (
+          <WidthFields {...props} labels={labels} labelledBy={summaryId} />
+        )}
       </Disclosure>
     </div>
   );

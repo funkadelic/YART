@@ -47,7 +47,7 @@ export function TableHead<T, Id extends string>({
   const visibleIds = columns
     .map(({ id }) => id)
     .filter((id) => !hiddenIds.includes(id));
-  const lastId = visibleIds[visibleIds.length - 1];
+  const lastId = visibleIds.at(-1);
 
   return (
     <thead>

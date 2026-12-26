@@ -335,18 +335,17 @@ export function DataTable<T, Id extends string>({
     ? firstVisibleId(columns, hiddenIds)
     : undefined;
   const visibleColumns = columns.filter(({ id }) => !hiddenIds.includes(id));
-  const widthLabels = onColumnWidthsChange ? labels.columnWidths : undefined;
-  const sized = columnWidths !== undefined || widthLabels !== undefined;
   const widths = useColumnWidths({
-    enabled: sized,
     columnIds,
     visibleIds: visibleColumns.map(({ id }) => id),
     columnWidths,
     pinnedId,
     onChange: onColumnWidthsChange,
+    labels: labels.columnWidths,
   });
   // Set only for the width panel, so a table without it renders no extra time.
   const [table, setTable] = useState<HTMLTableElement | null>(null);
+  const tableRef = widths.panelLabels ? setTable : undefined;
 
   const captionId = useId();
   const [scrollerRef, scrollsInline] = useInlineOverflow();
@@ -379,14 +378,14 @@ export function DataTable<T, Id extends string>({
             busy,
             stickyHeader,
             pinFirstColumn,
-            sized,
+            widths.sized,
           )}
           aria-busy={busy}
           ref={scrollerRef}
           {...scrollRegion}
         >
           <table
-            ref={widthLabels ? setTable : undefined}
+            ref={tableRef}
             className={styles.table}
             aria-rowcount={sortedRows.length + HEADER_ROW_COUNT}
             onFocus={pinFirstColumn ? revealFocused : undefined}
@@ -405,10 +404,7 @@ export function DataTable<T, Id extends string>({
               pinnedId={pinnedId}
               shares={widths.shares}
               sizes={widths.sizes}
-              // Never without the panel, which does the same without a drag.
-              onResize={
-                widthLabels && !widths.narrow ? widths.changeShares : undefined
-              }
+              onResize={widths.onResize}
               sortColumnId={state.sortColumnId}
               sortDirection={state.sortDirection}
               onSortChange={onSortChange}
@@ -488,16 +484,15 @@ export function DataTable<T, Id extends string>({
         datasetReady={datasetReady}
         labels={labels.filters}
       />
-      {datasetReady && widthLabels ? (
-        <ColumnWidthPanel
-          columns={visibleColumns}
-          widths={widths}
-          pinnedId={pinnedId}
-          rows={paginatedData}
-          table={table}
-          labels={widthLabels}
-        />
-      ) : null}
+      <ColumnWidthPanel
+        columns={visibleColumns}
+        widths={widths}
+        pinnedId={pinnedId}
+        rows={paginatedData}
+        table={table}
+        datasetReady={datasetReady}
+        labels={widths.panelLabels}
+      />
 
       {body}
     </>
