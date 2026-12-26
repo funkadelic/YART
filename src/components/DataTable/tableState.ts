@@ -128,7 +128,7 @@ export function toggledSorts<Id extends string>(
     : sorts.toSpliced(at, 1);
 }
 
-/** The fields a sort press changes. It always leaves a single sort. */
+/** The fields a sort press changes. It leaves one sort or none. */
 function pressedSort<Id extends string>(
   state: TableState<Id>,
   columnId: Id,

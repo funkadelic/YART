@@ -15,7 +15,7 @@ A `sorts` action takes the whole next list, returns to page 1 and marks the tabl
 
 Shift+click on a header adds the column ascending, then turns it descending, then removes it. Removing the first sort promotes the second. With three sorts on, adding a fourth does nothing. A press of Shift+Enter arrives as the same click.
 
-A Shift+click has no touch equivalent and nothing on screen says it exists, so a Sort control holds up to three rows of a native column select and a native direction select. One empty row follows the last sort until there are three, a column chosen in one row is left out of the others, and choosing None removes the last row. None is disabled on a row with a sort after it, since stepping a closed select onto it with the arrow keys would move the later sort up and lose the order. The rows are keyed by position, so the select that changed keeps the focus.
+A Shift+click has no touch equivalent and nothing on screen says it exists, so a Sort control holds up to three rows of a native column select and a native direction select. One empty row follows the last sort until there are three or every column has one, a column chosen in one row is left out of the others, and choosing None removes the last row. None is disabled on a row with a sort after it, since stepping a closed select onto it with the arrow keys would move the later sort up and lose the order. The rows are keyed by position, so the select that changed keeps the focus.
 
 `aria-sort` goes on the first sorted header only. The table caption and the live region state the whole order. Each sorted header shows its position while there are several, hidden from assistive technology, so the button keeps its column's name.
 

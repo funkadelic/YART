@@ -414,6 +414,8 @@ export function SearchablePartsTable({ parts }: { parts: readonly Part[] }) {
 Pass `onSortsChange`, turn it into a `sorts` action, and give `labels` a `sorts` group, which `englishTableLabels` already has. Without both, a Shift+click is a plain click, no Sort control renders, and `state.thenSortBy` is ignored.
 
 ```tsx
+import type { ColumnSort } from "yet-another-react-table";
+
 const onSortsChange = useCallback(
   (sorts: readonly ColumnSort<PartColumnId>[]) => {
     setState((s) => applyTableAction(s, { type: "sorts", sorts }));
@@ -431,7 +433,7 @@ const onSortsChange = useCallback(
 
 The first sort stays in `sortColumnId` and `sortDirection`, and `thenSortBy` holds the ones that break its ties. The table sorts by the first three known columns, once each. If the first names no column, the next one takes its place. Nothing sorts while `sortColumnId` or `sortDirection` is null.
 
-Shift+click on a column adds it ascending, then turns it descending, then removes it, and removing the first sort promotes the second. With three sorts on, adding a fourth does nothing. A plain click leaves one sort: the first column goes on through its cycle, and any other column starts ascending.
+Shift+click on a column adds it ascending, then turns it descending, then removes it, and removing the first sort promotes the second. With three sorts on, adding a fourth does nothing. A plain click drops the later sorts. On the first column it goes on through the cycle of ascending, descending and unsorted, and any other column starts ascending.
 
 `parseTableState` and `serializeTableState` carry the later sorts whether or not the table shows them. A table without `onSortsChange` opens a two-sort link sorted by the first column alone, and a caller that writes the address back keeps both until a header click. [Decision record 24](docs/adr/0024-sort-by-several-columns.md) has the reasoning.
 

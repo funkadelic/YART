@@ -83,7 +83,8 @@ function yieldToMain(): Promise<void> {
 
 /**
  * The order `sortRows` gives, computed in slices of about SLICE_MS so a large
- * sort never blocks a frame. Resolves undefined when cancelled at a yield.
+ * sort never blocks a frame. Resolves undefined when cancelled at a yield. Takes
+ * at least one key, since unsorted rows need no pass.
  * `runLength` exists so tests reach the merge passes with small inputs.
  */
 export async function sortRowsSliced<T, Id extends string>(
