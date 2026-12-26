@@ -60,6 +60,7 @@ export const englishTableLabels: DataTableLabels = {
     control: "Column widths",
     width: (columnLabel) => `Width of ${columnLabel}`,
     share: (percent) => `${count(percent)} percent`,
+    size: (pixels) => `${count(pixels)} pixels`,
     reset: "Reset column widths",
   },
   sortSummary: (columnLabel, direction) =>

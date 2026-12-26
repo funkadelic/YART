@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -302,5 +302,138 @@ describe("ColumnWidthPanel", () => {
 
     expect(screen.queryByRole("slider")).toBeNull();
     expect(props.onColumnWidthsChange).not.toHaveBeenCalled();
+  });
+});
+
+describe("ColumnWidthPanel on a narrow screen", () => {
+  /** Narrow props with the first column pinned. */
+  const pinnedProps = (columnWidths?: ColumnWidths<PartId>) => {
+    setNarrow(true);
+    return { ...propsWith(columnWidths), pinFirstColumn: true };
+  };
+
+  /** The size asked for on a column's header button. */
+  const buttonMinimum = (column: string) =>
+    screen.getByRole("button", { name: column }).style.minInlineSize;
+
+  it("states each slider's pixels, leaving the pinned column out", async () => {
+    layOutHeader([120, 89.5, 140]);
+    render(<DataTable {...pinnedProps()} />);
+
+    await open();
+
+    expect(screen.getAllByRole("slider")).toHaveLength(2);
+    expect(slider("Bin")).toHaveAttribute("min", "90");
+    expect(slider("Bin")).toHaveAttribute("max", "480");
+    expect(slider("Bin")).toHaveAttribute("step", "8");
+    expect(slider("Bin")).toHaveValue("90");
+    expect(slider("Bin")).toHaveAttribute("aria-valuetext", "90 pixels");
+  });
+
+  it("measures a column without its own saved size", async () => {
+    layOutHeader([120, 90, 140], { grows: true });
+    render(
+      <DataTable
+        {...pinnedProps({
+          wide: [],
+          narrow: [{ columnId: "bin", size: 240 }],
+        })}
+      />,
+    );
+
+    await open();
+
+    expect(slider("Bin")).toHaveAttribute("min", "90");
+    expect(slider("Bin")).toHaveValue("240");
+    expect(slider("Bin")).toHaveAttribute("aria-valuetext", "240 pixels");
+    expect(buttonMinimum("Bin")).toContain("240px");
+  });
+
+  it("shows no size above the slider's end", async () => {
+    layOutHeader([120, 600, 140]);
+    render(
+      <DataTable
+        {...pinnedProps({
+          wide: [],
+          narrow: [{ columnId: "qty", size: 900 }],
+        })}
+      />,
+    );
+
+    await open();
+
+    expect(slider("Bin")).toHaveAttribute("min", "600");
+    expect(slider("Bin")).toHaveAttribute("max", "600");
+    expect(slider("Quantity")).toHaveAttribute("max", "480");
+    expect(slider("Quantity")).toHaveAttribute("aria-valuetext", "480 pixels");
+  });
+
+  it("reports one size replaced or added, keeping the rest", async () => {
+    layOutHeader([120, 90, 140]);
+    const saved: ColumnWidths<PartId> = {
+      wide: [{ columnId: "sku", share: 50 }],
+      narrow: [{ columnId: "bin", size: 200 }],
+    };
+    const props = pinnedProps(saved);
+    render(<DataTable {...props} />);
+
+    await open();
+    slide("Quantity", 300);
+
+    expect(props.onColumnWidthsChange).toHaveBeenLastCalledWith({
+      wide: saved.wide,
+      narrow: [...saved.narrow, { columnId: "qty", size: 300 }],
+    });
+
+    slide("Bin", 98);
+
+    expect(props.onColumnWidthsChange).toHaveBeenLastCalledWith({
+      wide: saved.wide,
+      narrow: [{ columnId: "bin", size: 98 }],
+    });
+  });
+
+  it("gives the first column a slider when nothing is pinned", async () => {
+    setNarrow(true);
+    layOutHeader([120, 90, 140]);
+    render(<DataTable {...propsWith()} />);
+
+    await open();
+
+    expect(slider("SKU")).toHaveAttribute("min", "120");
+    expect(screen.getAllByRole("slider")).toHaveLength(3);
+  });
+
+  it("offers only the reset with the pinned column alone", async () => {
+    setNarrow(true);
+    layOutHeader([120]);
+    render(
+      <DataTable {...propsWith(undefined, ["bin", "qty"])} pinFirstColumn />,
+    );
+
+    await open();
+
+    expect(screen.queryByRole("slider")).toBeNull();
+    expect(resetButton()).toBeEnabled();
+  });
+
+  it("stays open and keeps focus when the layout changes", async () => {
+    layOutHeader([120, 90, 140]);
+    render(<DataTable {...propsWith()} pinFirstColumn />);
+
+    await open();
+    const focused = slider("Bin");
+    act(() => focused.focus());
+
+    act(() => setNarrow(true));
+
+    expect(slider("Bin")).toBe(focused);
+    expect(focused).toHaveFocus();
+    expect(focused).toHaveAttribute("aria-valuetext", "90 pixels");
+
+    act(() => setNarrow(false));
+
+    expect(focused).toHaveFocus();
+    expect(focused).toHaveAttribute("aria-valuetext", "26 percent");
   });
 });

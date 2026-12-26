@@ -527,7 +527,7 @@ describe.each(["ltr", "rtl"] as const)("a narrow screen, %s", (dir) => {
 });
 
 /** A pinned name, a number column and two wide ones, at saved sizes. */
-function Saved() {
+function Saved({ controls = false }: { readonly controls?: boolean }) {
   const col = columns<Part>(collatorFor("en-US"));
   const filler = (id: string) =>
     col.accessor(id, (part) => part.name, {
@@ -555,6 +555,7 @@ function Saved() {
           { columnId: "count", size: 240 },
         ],
       }}
+      onColumnWidthsChange={controls ? () => {} : undefined}
       pinFirstColumn
       onSortChange={() => {}}
       onPageChange={() => {}}
@@ -603,5 +604,24 @@ describe.each(["ltr", "rtl"] as const)("column sizes, %s", (dir) => {
     const label = textEnd(headers()[1]!.querySelector("button")!, rtl);
 
     expect(Math.abs(label - textEnd(cell(0, 1), rtl))).toBeLessThanOrEqual(0.5);
+  });
+});
+
+describe.each(["ltr", "rtl"] as const)("the width panel, %s", (dir) => {
+  it("leaves the table scrolled where it was while it measures", async () => {
+    await page.viewport(390, 800);
+    render(
+      <div dir={dir}>
+        <Saved controls />
+      </div>,
+    );
+    scroller().scrollLeft = dir === "rtl" ? -10000 : 10000;
+    const scrolled = scroller().scrollLeft;
+
+    await page.getByText("Column widths").click();
+    await screen.findByRole("slider", { name: "Width of Count" });
+
+    expect(scrolled).not.toBe(0);
+    expect(scroller().scrollLeft).toBe(scrolled);
   });
 });

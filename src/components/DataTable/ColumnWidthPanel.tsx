@@ -18,8 +18,32 @@ export interface ColumnWidthLabels {
   readonly width: (columnLabel: string) => string;
   /** Says a wide slider's value, as a share of the table. */
   readonly share: (percent: number) => string;
+  /** Says a narrow slider's value, in pixels. */
+  readonly size: (pixels: number) => string;
   /** Names the button that drops the widths of the layout on screen. */
   readonly reset: string;
+}
+
+/** A narrow slider's step in pixels. */
+const SIZE_STEP = 8;
+
+/** A narrow slider's upper end in pixels, unless its column is wider already. */
+const MAX_SIZE = 480;
+
+/** The value, or the end of the slider it lies beyond. */
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
+}
+
+/** A header cell's width without any size of its own. */
+function ownWidth(cell: Element): number {
+  // The sort button, which is where a size is written.
+  const button = cell.querySelector<HTMLElement>(":scope > button")!;
+  const size = button.style.minInlineSize;
+  button.style.minInlineSize = "";
+  const { width } = cell.getBoundingClientRect();
+  button.style.minInlineSize = size;
+  return width;
 }
 
 /** The header cells' widths in pixels, measured again when one resizes. */
@@ -30,11 +54,17 @@ function useHeaderWidths(
   const [measured, setMeasured] = useState<readonly number[]>([]);
   useLayoutEffect(() => {
     // The panel opens only once the table is mounted beside it.
-    const cells = [
-      ...tableRef.current!.querySelectorAll(":scope > thead > tr > th"),
-    ];
-    const measure = () =>
-      setMeasured(cells.map((cell) => cell.getBoundingClientRect().width));
+    const table = tableRef.current!;
+    const cells = [...table.querySelectorAll(":scope > thead > tr > th")];
+    // The table sits straight inside its scroller.
+    const scroller = table.parentElement!;
+    const measure = () => {
+      // Reading a width narrows the table for a moment, which clamps the scroll.
+      const { scrollLeft } = scroller;
+      // One cell at a time, so each is measured beside the others' sizes.
+      setMeasured(cells.map(ownWidth));
+      scroller.scrollLeft = scrollLeft;
+    };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     // The cells, since a reset moves them while the table keeps its width.
@@ -45,10 +75,38 @@ function useHeaderWidths(
   return measured;
 }
 
+interface SliderProps {
+  readonly label: string;
+  readonly min: number;
+  readonly max: number;
+  readonly step: number;
+  readonly value: number;
+  /** What the value means, for assistive technology. */
+  readonly text: string;
+  readonly onChange: (value: number) => void;
+}
+
+/** A named native range input. */
+function Slider({ label, text, onChange, ...range }: SliderProps) {
+  return (
+    <label className={styles.slider}>
+      {label}
+      <input
+        type="range"
+        {...range}
+        aria-valuetext={text}
+        onChange={(event) => onChange(Number(event.target.value))}
+      />
+    </label>
+  );
+}
+
 interface ColumnWidthPanelProps<T, Id extends string> {
   /** The visible columns, in order. */
   readonly columns: readonly Column<T, Id>[];
   readonly widths: DrawnWidths<Id>;
+  /** Gets no narrow slider, since its cap wins over any size. */
+  readonly pinnedId: Id | undefined;
   readonly tableRef: RefObject<HTMLTableElement | null>;
   readonly labels: ColumnWidthLabels;
 }
@@ -57,6 +115,7 @@ interface ColumnWidthPanelProps<T, Id extends string> {
 function WidthFields<T, Id extends string>({
   columns,
   widths,
+  pinnedId,
   tableRef,
   labels,
   labelledBy,
@@ -83,32 +142,57 @@ function WidthFields<T, Id extends string>({
       // Whole numbers, since a fractional min makes the steps fractional.
       const min = Math.ceil(low);
       const max = Math.max(Math.floor(high), min);
-      const value = Math.min(Math.max(Math.round(shares[at]!.share), min), max);
+      const value = clamp(Math.round(shares[at]!.share), min, max);
 
       return (
-        <label key={column.id} className={styles.slider}>
-          {labels.width(column.label)}
-          <input
-            type="range"
-            min={min}
-            max={max}
-            step={1}
-            value={value}
-            aria-valuetext={labels.share(value)}
-            onChange={(event) =>
-              widths.changeShares(
-                withShare(shares, at, Number(event.target.value), minimum),
-              )
-            }
-          />
-        </label>
+        <Slider
+          key={column.id}
+          label={labels.width(column.label)}
+          min={min}
+          max={max}
+          step={1}
+          value={value}
+          text={labels.share(value)}
+          onChange={(share) =>
+            widths.changeShares(withShare(shares, at, share, minimum))
+          }
+        />
       );
     });
   };
 
+  /** A pixel slider per column but the pinned one. */
+  const sizeSliders = () =>
+    columns.map((column, at) => {
+      if (column.id === pinnedId) return null;
+      // The column's own width, so no stretch of the slider moves nothing.
+      const min = Math.ceil(measured[at]!);
+      const max = Math.max(MAX_SIZE, min);
+      const stored = widths.sizes.find(
+        ({ columnId }) => columnId === column.id,
+      )?.size;
+      const value = clamp(Math.round(stored ?? min), min, max);
+
+      return (
+        <Slider
+          key={column.id}
+          label={labels.width(column.label)}
+          min={min}
+          max={max}
+          step={SIZE_STEP}
+          value={value}
+          text={labels.size(value)}
+          onChange={(size) => widths.changeSize({ columnId: column.id, size })}
+        />
+      );
+    });
+
+  /** The sliders of the layout on screen. */
+  const sliders = () => (widths.narrow ? sizeSliders() : shareSliders());
+
   return (
     <fieldset className={styles.panel} aria-labelledby={labelledBy}>
-      {laidOut && !widths.narrow ? shareSliders() : null}
+      {laidOut ? sliders() : null}
       {/* a11y: always enabled, so it never drops focus. */}
       <button type="button" className={styles.clear} onClick={widths.reset}>
         {labels.reset}

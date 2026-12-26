@@ -61,6 +61,7 @@ describe("englishTableLabels", () => {
 
     expect(widths.width("Country")).toBe("Width of Country");
     expect(widths.share(40)).toBe("40 percent");
+    expect(widths.size(1200)).toBe("1,200 pixels");
     expect(widths).toMatchObject({
       control: "Column widths",
       reset: "Reset column widths",

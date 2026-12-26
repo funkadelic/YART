@@ -377,6 +377,7 @@ export function DataTable<T, Id extends string>({
           <ColumnWidthPanel
             columns={visibleColumns}
             widths={widths}
+            pinnedId={pinnedId}
             tableRef={tableRef}
             labels={widthLabels}
           />

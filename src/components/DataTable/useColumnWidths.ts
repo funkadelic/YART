@@ -18,6 +18,8 @@ export interface DrawnWidths<Id extends string> {
   readonly sizes: readonly ColumnSize<Id>[];
   /** Reports new wide shares, keeping the entries of columns not among them. */
   readonly changeShares: (shares: readonly ColumnShare<Id>[]) => void;
+  /** Reports one new narrow size, keeping every other entry. */
+  readonly changeSize: (size: ColumnSize<Id>) => void;
   /** Reports the widths without those of the layout on screen. */
   readonly reset: () => void;
 }
@@ -54,6 +56,8 @@ export function useColumnWidths<Id extends string>({
     // Only the panel calls these, and it needs the callback to render.
     changeShares: (shares) =>
       onChange!({ ...widths, wide: replaceEntries(widths.wide, shares) }),
+    changeSize: (size) =>
+      onChange!({ ...widths, narrow: replaceEntries(widths.narrow, [size]) }),
     reset: () => onChange!({ ...widths, [narrow ? "narrow" : "wide"]: [] }),
   };
 }
