@@ -9,7 +9,7 @@
 - [Pagination](guide/pagination.md)
 - [Shareable links](guide/shareable-links.md): the view in the address
 - [Styling](guide/styling.md): custom properties, dark mode, the sticky header and the pinned column
-- [Labels](guide/labels.md): every string the table renders
+- [Labels](guide/labels.md): every string the table renders outside its columns
 - [Props](guide/props.md)
 
 ## The demo

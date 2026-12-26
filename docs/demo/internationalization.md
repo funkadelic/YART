@@ -2,9 +2,9 @@
 
 ## What ships
 
-- Four catalogs: English, Spanish, French, and a right-to-left pseudo-locale. The pseudo-locale is readable English, padded and wrapped in direction marks. It ships so the direction and the truncation can be tested, because the other three all read left to right
+- Four catalogs: English, Spanish, French, and a right-to-left pseudo-locale. The pseudo-locale is readable English, padded and wrapped in directional isolates. It ships so the direction and the truncation can be tested, because the other three all read left to right
 - A language picker in the header, offering the machine's own preference first and then each catalog named in its own language, so a reader who cannot read the interface in front of them can still find their own
-- Every reader-facing string comes from a catalog, the failure messages and the license attribution included. One key union is derived from the base catalog, so a missing or misspelled key fails the type check rather than rendering at runtime
+- Apart from the YART name in the header, all interface copy comes from a catalog, the failure messages and the license attribution included. One key union is derived from the base catalog, so a missing or misspelled key fails the type check rather than rendering at runtime
 - The document's language and direction follow the resolved locale, and both are stamped before the first paint, so no wrong-language and no wrong-direction frame is ever shown
 - Collation and number formatting follow it too: the city name column sorts by the reader's own language rules, with numbers inside names sorted by value, and the population column is grouped the way that language groups digits
 - Direction-dependent geometry is written on the inline axis, so one stylesheet serves both directions

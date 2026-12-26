@@ -3,7 +3,7 @@
 [![codecov](https://codecov.io/gh/funkadelic/YART/branch/main/graph/badge.svg)](https://codecov.io/gh/funkadelic/YART)
 [![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://app.codspeed.io/funkadelic/YART?utm_source=badge)
 
-A React table that searches, sorts, filters and paginates large datasets in the browser, written without a table library. This repository holds the npm package, `yet-another-react-table`, and a demo app built on it.
+A React table that sorts, filters and paginates large datasets in the browser, with a search box to put beside it, written without a table library. This repository holds the npm package, `yet-another-react-table`, and a demo app built on it.
 
 **[Live demo](https://funkadelic.github.io/YART/)**: 50,250 world cities, with 8,945 films on [a second page](https://funkadelic.github.io/YART/movies.html).
 
@@ -12,7 +12,7 @@ A React table that searches, sorts, filters and paginates large datasets in the 
 - Sorting by up to three columns, by header click or from a panel of native selects
 - Pagination, a search box, and optional column filters, hidden columns and resizable columns
 - An optional sticky header, and a first column that can stay pinned on narrow screens
-- The whole view in the address, so a link reopens the same search, sort, page and filters
+- Search, sorts, page, filters and hidden columns carried in the address, so a link reopens them
 - Built for keyboard and screen reader use, with automated accessibility checks in a real browser in CI
 - Light, dark and forced colors, themed through CSS custom properties
 - Every string passed in as a prop, with right-to-left layouts supported

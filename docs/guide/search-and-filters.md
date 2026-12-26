@@ -82,7 +82,8 @@ export function SearchablePartsTable({ parts }: { parts: readonly Part[] }) {
 Declare `filter` on a column: `"values"` lists its values as checkboxes, and `"range"` takes a minimum and a maximum, on a column whose values are numbers or blank. Then pass `onFiltersChange`, turn it into a `filters` action, and give `labels` a `filters` group, which `englishTableLabels` already has. A control renders only when all three are there. The package root also exports the `ColumnFilter` type the handler takes.
 
 ```tsx
-// A builder of its own, since one builder issues each id once.
+// Assumes Part also has `qty: number`. A builder of its own, since one builder
+// issues each id once.
 const col = columns<Part>(new Intl.Collator("en-US"));
 const PART_COLUMNS = [
   col.key("name", { label: "Part", filter: "values" }),

@@ -15,14 +15,14 @@ const PART_LABELS: DataTableLabels = {
 };
 ```
 
-`DataTable` renders no text of its own. Every string comes from the `labels` prop. An entry that includes a number or a column name is a function, so each language can build the sentence its own way.
+`DataTable` renders no text of its own. Column headers and cells come from `columns`, and every other string comes from the `labels` prop. An entry that includes a number or a column name is a function, so each language can build the sentence its own way.
 
 ## `DataTableLabels`
 
 | Entry                     | Type                                 | Where it appears                                                                                   |
 | ------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------- |
 | `loading`                 | `string`                             | In place of the table until the rows have arrived once                                             |
-| `empty`                   | `string`                             | In place of the table when the search or a filter matches nothing                                  |
+| `empty`                   | `string`                             | In place of the table when there are no rows to show                                               |
 | `emptyAnnouncement`       | `string`                             | Announced by the results live region for that same empty result                                    |
 | `results`                 | `(shown, total) => string`           | The results region: rows on this page out of rows matched                                          |
 | `caption`                 | `(total, sortSummary) => string`     | The table caption; `sortSummary` is the output of the next two entries                             |

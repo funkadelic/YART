@@ -2,7 +2,7 @@
 
 ## Unit tests
 
-The suite drives the component the way a user does, through roles and labels rather than internals:
+The suite drives the component the way a user does, through roles and labels rather than internals. The page imports and the `rows` fixture are left out here:
 
 ```tsx
 import { render, screen } from "@testing-library/react";
@@ -35,7 +35,7 @@ The assertions read `aria-sort`, the same attribute a screen reader announces, s
 
 A second suite under `e2e/` runs in a real browser against a production build, covering what a simulated DOM cannot show: that reopening a link restores the search, sort, page, hidden columns and filters it carries; that Back and Forward move through history the way the shareable-link design intends; that the theme and the language are stamped before the first paint rather than after the page loads; that the dataset arrives over the network as a separate content-hashed asset; that sorting, filtering, paging, changing the page size and searching stay responsive with the processor slowed fourfold; that the films page keeps an address of its own, independent of the cities page; that the header row and the first column stay in view as the page and the table scroll; that the page stays legible when the operating system forces its own color palette; and that neither page scrolls sideways on a phone-width screen, in any language.
 
-After the end-to-end suite, CI runs Lighthouse three times on each page in mobile mode against the same build, writes the median of each metric to the job summary and to a comment on the pull request, and attaches the reports. It is advisory, so a slow score or a failed audit never fails the build; `npm run lighthouse` runs it locally after `npm run build`, on the same headless Chromium the browser suites use.
+After the end-to-end suite, CI runs Lighthouse three times on each page in mobile mode against the same build, writes the median of each metric to the job summary and attaches the reports. Pull requests from this repository also get the table as a comment; those from forks and Dependabot do not. It is advisory, so a slow score or a failed audit never fails the build; `npm run lighthouse` runs it locally after `npm run build`, on the same headless Chromium the browser suites use.
 
 ## Code coverage
 
@@ -51,6 +51,6 @@ The pipeline sends two reports to [Codecov](https://codecov.io/gh/funkadelic/YAR
 
 ## Static analysis
 
-[fallow](https://github.com/fallow-rs/fallow) reads the TypeScript tree without running it and reports unused files, exports and dependencies, duplicated code, and a maintainability score per file. Run it by hand with `npm run fallow`. It exits non-zero on a finding but does not run in CI, so a finding is something to read and decide about rather than a broken build.
+[fallow](https://github.com/fallow-rs/fallow) reads the TypeScript tree without running it and reports unused files, exports and dependencies, duplicated code, and a maintainability score per file. Run it by hand with `npm run fallow`. It exits non-zero on a finding of error severity but does not run in CI, so a finding is something to read and decide about rather than a broken build.
 
 Two other analyzers run in CI. [SonarQube Cloud](https://sonarcloud.io/project/overview?id=funkadelic_yart) scans every push to `main` and each pull request that changes the code it covers, except those from Dependabot and forks, and reads the coverage report alongside the code. [CodeQL](https://codeql.github.com/), through GitHub's default setup, checks the JavaScript, TypeScript and workflow files on pushes to `main`, on pull requests, and once a week.

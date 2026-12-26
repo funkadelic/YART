@@ -36,7 +36,7 @@ Shift+click on a column adds it ascending, then turns it descending, then remove
 
 ## Large row sets
 
-Up to 5,000 rows sort while the table renders. Above that, a sort the table has not kept runs across frames, and the previous order stays on screen, marked busy, until it finishes.
+Up to 5,000 rows sort while the table renders. Above that, a sort the table has not kept runs across frames, and the previous order stays on screen, marked busy, until it finishes. A table that opens on such a sort has no previous order, so it shows the `loading` label until then.
 
 ```mermaid
 flowchart TD
@@ -46,7 +46,7 @@ flowchart TD
     kept -->|yes| reuse["Reuse it"]
     kept -->|no| size{"More than 5,000 rows?"}
     size -->|no| render["Sort while rendering"]
-    size -->|yes| frames["Sort across frames,<br/>old order stays on screen"]
+    size -->|yes| frames["Sort across frames,<br/>old order, if any,<br/>stays on screen"]
     render --> settled["onSortSettled"]
     frames --> settled
     reuse --> settled

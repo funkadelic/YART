@@ -33,7 +33,7 @@ export function useAddressState<Id extends string>(columnIds: readonly Id[]) {
 }
 ```
 
-This hook leaves column filters out of the address. To carry them, pass your columns to both functions, as [Filtering columns](search-and-filters.md#filtering-columns) shows.
+The hook reads `window` on its first render, so use it only where nothing renders on a server. It leaves column filters out of the address. To carry them, pass your columns to both functions, as [Filtering columns](search-and-filters.md#filtering-columns) shows.
 
 ## The keys
 

@@ -16,12 +16,13 @@ Short answers to why the code is shaped the way it is. The larger decisions have
 export function buildCityColumns(catalog: Catalog, tag: string) {
   const col = columns<City>(collatorFor(tag));
   const number = numberFormatFor(tag);
+  const headings = catalog.cities.columns;
 
   return [
-    col.key("name", { label: catalog.columnName }),
-    col.key("country", { label: catalog.columnCountry }),
+    col.key("name", { label: headings.name }),
+    col.key("country", { label: headings.country }),
     col.key("population", {
-      label: catalog.columnPopulation,
+      label: headings.population,
       renderCell: (value) => number.format(value),
     }),
   ];

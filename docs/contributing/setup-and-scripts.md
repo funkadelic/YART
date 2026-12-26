@@ -6,30 +6,30 @@ The history contains a one-time commit that reformatted every file. Run `git con
 
 ## Scripts
 
-| Script                    | What it does                                                               |
-| ------------------------- | -------------------------------------------------------------------------- |
-| `npm run dev`             | Start the dev server with hot reload                                       |
-| `npm run build`           | Build the production bundle                                                |
-| `npm run build:lib`       | Build the npm package into `lib/`                                          |
-| `npm run preview`         | Serve the built bundle locally                                             |
-| `npm test`                | Run the test suite once                                                    |
-| `npm run test:watch`      | Run the test suite in watch mode                                           |
-| `npm run test:coverage`   | Run the test suite once with coverage, which CI enforces at 100%           |
-| `npm run test:browser`    | Run the accessibility checks in a real Chromium                            |
-| `npm run test:e2e`        | Run the end-to-end suite in a real Chromium against a built bundle         |
-| `npm run test:package`    | Pack the package and check the tarball a consumer installs                 |
-| `npm run lighthouse`      | Audit both pages' performance on a built bundle and report the medians     |
-| `npm run test:mutation`   | Change the source a piece at a time and report what no test catches        |
-| `npm run chromatic`       | Upload the snapshots a full `npm run test:e2e` archived, for visual review |
-| `npm run bench`           | Run the benchmark suites and print a table per suite                       |
-| `npm run typecheck`       | Check types without emitting output                                        |
-| `npm run fallow`          | Report unreachable code, duplication and per-file maintainability          |
-| `npm run lint`            | Run ESLint then Stylelint; a warning fails it (`lint:fix` to autofix)      |
-| `npm run format`          | Run Prettier                                                               |
-| `npm run format:check`    | Check formatting without rewriting anything                                |
-| `npm run generate:cities` | Regenerate the committed cities asset from the upstream CSV export         |
-| `npm run generate:films`  | Regenerate the committed films asset from the recorded SPARQL query        |
-| `npm run tokens:build`    | Regenerate the committed token stylesheet from the files in `tokens/`      |
+| Script                    | What it does                                                                  |
+| ------------------------- | ----------------------------------------------------------------------------- |
+| `npm run dev`             | Start the dev server with hot reload                                          |
+| `npm run build`           | Build the production bundle                                                   |
+| `npm run build:lib`       | Build the npm package into `lib/`                                             |
+| `npm run preview`         | Serve the built bundle locally                                                |
+| `npm test`                | Run the test suite once                                                       |
+| `npm run test:watch`      | Run the test suite in watch mode                                              |
+| `npm run test:coverage`   | Run the test suite once with coverage, which CI enforces at 100%              |
+| `npm run test:browser`    | Run the accessibility checks in a real Chromium                               |
+| `npm run test:e2e`        | Run the end-to-end suite in a real Chromium against a built bundle            |
+| `npm run test:package`    | Pack the package and check the tarball a consumer installs                    |
+| `npm run lighthouse`      | Audit both pages' performance on a built bundle and report the medians        |
+| `npm run test:mutation`   | Change the source a piece at a time and report what no test catches           |
+| `npm run chromatic`       | Upload the snapshots a full `npm run test:e2e` archived, for visual review    |
+| `npm run bench`           | Run the benchmark suites and print a table per suite                          |
+| `npm run typecheck`       | Check types without emitting output                                           |
+| `npm run fallow`          | Report unreachable code, duplication and per-file maintainability             |
+| `npm run lint`            | Run ESLint then Stylelint; an ESLint warning fails it (`lint:fix` to autofix) |
+| `npm run format`          | Run Prettier                                                                  |
+| `npm run format:check`    | Check formatting without rewriting anything                                   |
+| `npm run generate:cities` | Regenerate the committed cities asset from the upstream CSV export            |
+| `npm run generate:films`  | Regenerate the committed films asset from the recorded SPARQL query           |
+| `npm run tokens:build`    | Regenerate the committed token stylesheet from the files in `tokens/`         |
 
 `npm run test:browser` and `npm run test:e2e` both drive a real Chromium. `npm ci` downloads neither that browser nor the system libraries it needs, so a clean clone fetches both once with `npx playwright install --with-deps --only-shell chromium`, whose `--with-deps` half needs `sudo` on Linux. CI runs that same command, so every path installs the same binary.
 
