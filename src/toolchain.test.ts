@@ -996,12 +996,12 @@ describe("toolchain baseline", () => {
     }
   });
 
-  // The token names are a published contract, so the README list cannot drift from the generator.
-  it("lists exactly the generated tokens in the README styling table", () => {
-    const readme = readFileSync(join(projectRoot, "README.md"), "utf8");
-    const section = /\n### Styling\n([\s\S]*?)\n#{2,3} /.exec(readme)?.[1];
+  // The token names are a published contract, so the usage guide cannot drift from the generator.
+  it("lists exactly the generated tokens in the usage guide's styling table", () => {
+    const guide = readFileSync(join(projectRoot, "docs/usage.md"), "utf8");
+    const section = /\n## Styling\n([\s\S]*?)\n## /.exec(guide)?.[1];
 
-    expect(section, "the README has no Styling section").toBeDefined();
+    expect(section, "the usage guide has no Styling section").toBeDefined();
 
     const documented = (section ?? "")
       .split("\n")
@@ -1019,11 +1019,11 @@ describe("toolchain baseline", () => {
 
     expect(
       {
-        onlyInReadme: documented.filter((name) => !generated.includes(name)),
+        onlyInGuide: documented.filter((name) => !generated.includes(name)),
         onlyInTokens: generated.filter((name) => !documented.includes(name)),
       },
-      "the README styling table and src/styles/tokens.css name different tokens",
-    ).toEqual({ onlyInReadme: [], onlyInTokens: [] });
+      "the usage guide's styling table and src/styles/tokens.css name different tokens",
+    ).toEqual({ onlyInGuide: [], onlyInTokens: [] });
     expect(documented).toEqual(generated);
   });
   // Asked of constructs: whether anything but the one page component mutates
