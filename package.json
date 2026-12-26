@@ -102,7 +102,7 @@
     "tokens:build": "node scripts/build-tokens.mjs",
     "preview": "vite preview",
     "lint": "eslint . --max-warnings 0 && stylelint \"src/**/*.{css,scss}\"",
-    "lint:fix": "eslint src e2e --fix && stylelint \"src/**/*.{css,scss}\" --fix",
+    "lint:fix": "eslint . --fix && stylelint \"src/**/*.{css,scss}\" --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",

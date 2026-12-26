@@ -3,6 +3,7 @@ import { join, relative, sep } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { required } from "./test/required";
+import { scopedClassName } from "../vite.shared";
 
 /**
  * Guards over the toolchain baseline itself. Each convention below was
@@ -1230,6 +1231,17 @@ describe("the plugin rule sets the lint gate claims to run", () => {
       Object.keys(rules).length,
       "the resolved stylelint rule set is implausibly small",
     ).toBeGreaterThan(20);
+  });
+});
+
+describe("the class names the package ships", () => {
+  it("gives every CSS Module its own prefix", () => {
+    const sheets = globSync("src/**/*.module.{css,scss}", { cwd: projectRoot });
+    expect(sheets.length).toBeGreaterThan(1);
+
+    const byPrefix = Map.groupBy(sheets, (sheet) => scopedClassName("", sheet));
+    const shared = [...byPrefix.values()].filter((group) => group.length > 1);
+    expect(shared, "these stylesheets would share class names").toEqual([]);
   });
 });
 

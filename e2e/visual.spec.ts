@@ -12,7 +12,7 @@ import { expect, test } from "@chromatic-com/playwright";
 // so the wait matches the one the other end-to-end specs declare.
 const DATASET_READY_TIMEOUT_MS = 20_000;
 
-// The two storage keys the blocking script in index.html reads, restated here
+// The two storage keys the boot script reads (src/bootDocument.ts), restated here
 // so this file cannot pass for whatever value the subject happens to hold.
 const THEME_STORAGE_KEY = "yart-theme";
 const LOCALE_STORAGE_KEY = "yart-locale";
@@ -45,7 +45,7 @@ test("searched, sorted and paged view", async ({ page }) => {
 });
 
 test("dark theme", async ({ page }) => {
-  // Seeded before the first navigation so the blocking script in index.html
+  // Seeded before the first navigation so the boot script in the page head
   // stamps the theme on the first frame and there is no light flash to capture.
   await page.addInitScript(
     ({ key, value }: { key: string; value: string }) => {
