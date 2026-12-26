@@ -497,3 +497,31 @@ describe.each(["ltr", "rtl"] as const)("column shares, %s", (dir) => {
     expect(getComputedStyle(inner).boxSizing).toBe("content-box");
   });
 });
+
+describe.each(["ltr", "rtl"] as const)("a narrow screen, %s", (dir) => {
+  beforeEach(async () => {
+    // Still the narrow layout, and wide enough that three columns fit.
+    await page.viewport(700, 800);
+  });
+
+  it("draws the columns the same with and without shares", () => {
+    const state = { hiddenColumnIds: ["extra"] };
+    const widths = () =>
+      headers().map((header) => header.getBoundingClientRect().width);
+    const { rerender } = render(
+      <div dir={dir}>
+        <Sized shares={[]} state={state} />
+      </div>,
+    );
+    const without = widths();
+
+    rerender(
+      <div dir={dir}>
+        <Sized state={state} />
+      </div>,
+    );
+
+    expect(without).toHaveLength(3);
+    expect(widths()).toEqual(without);
+  });
+});

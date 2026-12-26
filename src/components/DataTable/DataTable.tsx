@@ -7,11 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Column } from "./column.js";
-import {
-  effectiveShares,
-  validWidths,
-  type ColumnWidths,
-} from "./columnWidths.js";
+import type { ColumnWidths } from "./columnWidths.js";
 import { activeFilters, filterRows } from "./filterRows.js";
 import {
   effectiveHiddenIds,
@@ -24,6 +20,7 @@ import { TableBody } from "./TableBody.js";
 import { ColumnVisibility } from "./ColumnVisibility.js";
 import { ColumnFilters, type FilterLabels } from "./ColumnFilters.js";
 import { Pagination, type PaginationLabels } from "./Pagination.js";
+import { useColumnWidths } from "./useColumnWidths.js";
 import { useInlineOverflow } from "../../hooks/useInlineOverflow.js";
 import { useSortedRows } from "../../hooks/useSortedRows.js";
 import { paginate } from "../paginate.js";
@@ -323,14 +320,13 @@ export function DataTable<T, Id extends string>({
   // Passed beside the full column array, never as a filtered copy, which would
   // lose a sort on a hidden column.
   const hiddenIds = effectiveHiddenIds(columnIds, state.hiddenColumnIds ?? []);
-  const widths = useMemo(
-    () => validWidths(columnIds, columnWidths),
-    [columnIds, columnWidths],
-  );
-  const shares = effectiveShares(
-    columnIds.filter((id) => !hiddenIds.includes(id)),
-    widths.wide,
-  );
+  const sized = columnWidths !== undefined;
+  const { shares } = useColumnWidths({
+    enabled: sized,
+    columnIds,
+    visibleIds: columnIds.filter((id) => !hiddenIds.includes(id)),
+    columnWidths,
+  });
   const pinnedId = pinFirstColumn
     ? firstVisibleId(columns, hiddenIds)
     : undefined;
@@ -366,7 +362,7 @@ export function DataTable<T, Id extends string>({
             busy,
             stickyHeader,
             pinFirstColumn,
-            columnWidths !== undefined,
+            sized,
           )}
           aria-busy={busy}
           ref={scrollerRef}

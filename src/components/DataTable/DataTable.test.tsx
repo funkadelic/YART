@@ -1,11 +1,15 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createPortal } from "react-dom";
+import { renderToString } from "react-dom/server";
 import { describe, it, expect, vi } from "vitest";
 
+import { NARROW_QUERY } from "../../hooks/useNarrowLayout";
 import { collatorFor } from "../../i18n/format";
+import { mediaListenerCount, setNarrow } from "../../test/matchMediaStub";
 import { resize } from "../../test/resizeObserverStub";
 import { columns } from "./column";
+import type { ColumnWidths } from "./columnWidths";
 import { DataTable, type DataTableLabels } from "./DataTable";
 import styles from "./DataTable.module.scss";
 import { DEFAULT_TABLE_STATE } from "./tableState";
@@ -842,5 +846,50 @@ describe("DataTable column widths", () => {
     );
 
     expect(headerWidths()).toEqual(["7rem", "", ""]);
+  });
+
+  /** Both lists, every column in each. */
+  const BOTH_WIDTHS: ColumnWidths<"sku" | "qty" | "total"> = {
+    wide: [
+      { columnId: "sku", share: 50 },
+      { columnId: "qty", share: 30 },
+      { columnId: "total", share: 20 },
+    ],
+    narrow: [
+      { columnId: "sku", size: 200 },
+      { columnId: "qty", size: 120 },
+      { columnId: "total", size: 160 },
+    ],
+  };
+
+  it("draws the shares only while the screen is wide", () => {
+    setNarrow(true);
+    render(<DataTable {...props} columnWidths={BOTH_WIDTHS} />);
+    expect(headerWidths()).toEqual(["", "", ""]);
+
+    act(() => setNarrow(false));
+    expect(headerWidths()).toEqual(["50%", "30%", "20%"]);
+
+    act(() => setNarrow(true));
+    expect(headerWidths()).toEqual(["", "", ""]);
+  });
+
+  it("asks for the layout only with the prop", () => {
+    const { rerender } = render(<DataTable {...props} />);
+    expect(mediaListenerCount(NARROW_QUERY)).toBe(0);
+
+    rerender(<DataTable {...props} columnWidths={BOTH_WIDTHS} />);
+
+    expect(mediaListenerCount(NARROW_QUERY)).toBe(1);
+  });
+
+  it("draws the shares in a server render", () => {
+    setNarrow(true);
+
+    const markup = renderToString(
+      <DataTable {...props} columnWidths={BOTH_WIDTHS} />,
+    );
+
+    expect(markup).toContain("width:50%");
   });
 });
