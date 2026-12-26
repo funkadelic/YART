@@ -1,0 +1,30 @@
+// The drag handle, on wide screens only, so print and phones have none.
+.handle {
+  display: none;
+}
+
+@media screen and (width > 768px) {
+  // Over the cell's end padding, and inside the cell, or the next stuck header
+  // cell covers half of it.
+  .handle {
+    display: block;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    inline-size: var(--yart-space-4);
+    cursor: col-resize;
+
+    // Without it a touch drag ends as a scroll after two moves.
+    touch-action: none;
+    user-select: none;
+  }
+
+  // A border, because forced colors drops backgrounds.
+  .handle::after {
+    content: "";
+    position: absolute;
+    inset-block: var(--yart-space-3);
+    inset-inline-end: 0;
+    border-inline-end: 2px solid var(--yart-color-border-strong);
+  }
+}

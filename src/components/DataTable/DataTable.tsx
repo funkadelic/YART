@@ -413,6 +413,10 @@ export function DataTable<T, Id extends string>({
               pinnedId={pinnedId}
               shares={widths.shares}
               sizes={widths.sizes}
+              // Never without the panel, which does the same without a drag.
+              onResize={
+                widthLabels && !widths.narrow ? widths.changeShares : undefined
+              }
               sortColumnId={state.sortColumnId}
               sortDirection={state.sortDirection}
               onSortChange={onSortChange}

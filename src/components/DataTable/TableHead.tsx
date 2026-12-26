@@ -2,6 +2,7 @@ import { ChevronDownIcon, ChevronUpIcon } from "../icons.js";
 import { cellClassName } from "./cellClassName.js";
 import type { Column } from "./column.js";
 import type { ColumnShare, ColumnSize } from "./columnWidths.js";
+import { ResizeHandle } from "./ResizeHandle.js";
 import styles from "./TableHead.module.scss";
 import type { SortDirection } from "./tableState.js";
 
@@ -14,6 +15,9 @@ interface TableHeadProps<T, Id extends string> {
   readonly shares: readonly ColumnShare<Id>[];
   /** Pixel widths for the narrow layout, for the columns that have one. */
   readonly sizes: readonly ColumnSize<Id>[];
+  /** Puts a drag handle on every visible column but the last. */
+  readonly onResize?:
+    ((shares: readonly ColumnShare<Id>[]) => void) | undefined;
   readonly sortColumnId: Id | null;
   readonly sortDirection: SortDirection | null;
   readonly onSortChange: (columnId: Id) => void;
@@ -35,10 +39,16 @@ export function TableHead<T, Id extends string>({
   pinnedId,
   shares,
   sizes,
+  onResize,
   sortColumnId,
   sortDirection,
   onSortChange,
 }: TableHeadProps<T, Id>) {
+  const visibleIds = columns
+    .map(({ id }) => id)
+    .filter((id) => !hiddenIds.includes(id));
+  const lastId = visibleIds[visibleIds.length - 1];
+
   return (
     <thead>
       {/* a11y: ARIA counts the header row, so it is row one and every body row
@@ -96,6 +106,13 @@ export function TableHead<T, Id extends string>({
                   {columnDirection === "desc" && <ChevronDownIcon />}
                 </button>
               }
+              {onResize && column.id !== lastId ? (
+                <ResizeHandle
+                  visibleIds={visibleIds}
+                  columnId={column.id}
+                  onResize={onResize}
+                />
+              ) : null}
             </th>
           );
         })}

@@ -175,6 +175,13 @@
   .resizable > .table > * > tr > * {
     overflow-wrap: anywhere;
   }
+
+  // Holds the drag handle, as a stuck cell already does. Without the clip,
+  // Chromium paints the cell over the rule below it.
+  .resizable:not(.stickyHeader) > .table > thead > tr > th {
+    position: relative;
+    background-clip: padding-box;
+  }
 }
 
 // responsive styles
