@@ -379,10 +379,12 @@ function Sized({
   shares = SHARES,
   state,
   nested,
+  controls,
 }: {
   shares?: readonly ColumnShare[];
   state?: Partial<TableState<string>>;
   nested?: boolean;
+  controls?: boolean;
 }) {
   return (
     <DataTable
@@ -391,6 +393,7 @@ function Sized({
       getRowId={(part) => part.name}
       state={{ ...DEFAULT_TABLE_STATE, ...state }}
       columnWidths={{ wide: shares, narrow: [] }}
+      onColumnWidthsChange={controls ? () => {} : undefined}
       onSortChange={() => {}}
       onPageChange={() => {}}
       onPageSizeChange={() => {}}
@@ -495,6 +498,32 @@ describe.each(["ltr", "rtl"] as const)("column shares, %s", (dir) => {
 
     const inner = document.querySelector("table table th")!;
     expect(getComputedStyle(inner).boxSizing).toBe("content-box");
+  });
+
+  it("keeps each drag handle inside its cell, at the end of it", () => {
+    show(<Sized controls />);
+
+    const handles = headers().flatMap((header, position) => {
+      const style = getComputedStyle(header);
+      expect(style.position, `column ${position}`).toBe("relative");
+      expect(style.backgroundClip).toBe("padding-box");
+
+      const handle = header.querySelector(":scope > span[aria-hidden]");
+      if (!handle) return [];
+      const cell = header.getBoundingClientRect();
+      const box = handle.getBoundingClientRect();
+      const [inner, outer] =
+        dir === "rtl" ? [box.right, box.left] : [box.left, box.right];
+      const end = dir === "rtl" ? cell.left : cell.right;
+
+      expect(box.width).toBeGreaterThan(0);
+      expect(Math.abs(outer - end)).toBeLessThanOrEqual(0.5);
+      expect(inner).toBeGreaterThan(cell.left);
+      expect(inner).toBeLessThan(cell.right);
+      return [handle];
+    });
+
+    expect(handles).toHaveLength(3);
   });
 });
 

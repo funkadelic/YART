@@ -12,6 +12,10 @@ const LOCALE_STORAGE_KEY = "yart-locale";
 const PIN_SHARE_OF_SCROLLER = 0.45;
 /** The smallest target a pointer can be asked to hit. */
 const TARGET_PX = 24;
+/** The narrowest a resize leaves a column, 6rem. */
+const MIN_COLUMN_PX = 96;
+/** How far the drag cases move the pointer. */
+const DRAG_PX = 60;
 
 /** One viewport for each of the two layouts. */
 const WIDE = { width: 1280, height: 900 };
@@ -137,6 +141,35 @@ function pageOverflow(page: Page): Promise<number> {
       document.documentElement.scrollWidth -
       document.documentElement.clientWidth,
   );
+}
+
+/** The drag handles on the header cells. */
+function handles(page: Page): Locator {
+  return page.locator("thead th span[aria-hidden]");
+}
+
+/** The middle of an element that is on screen. */
+async function center(locator: Locator): Promise<{ x: number; y: number }> {
+  const { x, y, width, height } = (await locator.boundingBox())!;
+  return { x: x + width / 2, y: y + height / 2 };
+}
+
+/** Presses on one point, moves in steps to another and releases there. */
+async function drag(
+  page: Page,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+): Promise<void> {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await page.mouse.up();
+}
+
+/** Drags the first handle sideways by a number of pixels. */
+async function dragFirst(page: Page, by: number): Promise<void> {
+  const from = await center(handles(page).first());
+  await drag(page, from, { x: from.x + by, y: from.y });
 }
 
 /** The table's width and each header cell's, in pixels. */
@@ -362,6 +395,146 @@ for (const { locale, rtl } of [
     await expectCells(page, wide.cells);
   });
 }
+
+for (const { locale, rtl } of [
+  { locale: "en", rtl: false },
+  { locale: "ar-XB", rtl: true },
+]) {
+  test.describe(`dragging a header edge in ${locale}`, () => {
+    /** Toward the reading end, where a drag widens the column before it. */
+    const toEnd = rtl ? -1 : 1;
+
+    test.beforeEach(async ({ page }) => {
+      await page.addInitScript(
+        ({ key, value }: { key: string; value: string }) => {
+          window.localStorage.setItem(key, value);
+        },
+        { key: LOCALE_STORAGE_KEY, value: locale },
+      );
+      await load(page, "/?size=100");
+    });
+
+    test("trades width on a stuck header, and a reload keeps it", async ({
+      page,
+    }) => {
+      await page
+        .locator("tbody tr")
+        .nth(50)
+        .evaluate((row) => {
+          window.scrollBy(0, row.getBoundingClientRect().top - 200);
+        });
+      const header = page.locator("thead th").first();
+      expect((await header.boundingBox())!.y).toBeCloseTo(0, 0);
+      // The next stuck cell would cover a handle that left its own.
+      expect(
+        await handles(page)
+          .first()
+          .evaluate((handle) => {
+            const box = handle.getBoundingClientRect();
+            return (
+              document.elementFromPoint(
+                box.x + box.width / 2,
+                box.y + box.height / 2,
+              ) === handle
+            );
+          }),
+      ).toBe(true);
+      const before = await measure(page);
+
+      await dragFirst(page, DRAG_PX * toEnd);
+
+      const expected = before.cells.map(
+        (width, column) => width + ([DRAG_PX, -DRAG_PX][column] ?? 0),
+      );
+      await expectCells(page, expected);
+      expect(
+        Math.abs((await measure(page)).table - before.table),
+      ).toBeLessThanOrEqual(1);
+      await expect(page).toHaveURL("/?size=100");
+
+      await reload(page);
+      await expectCells(page, expected);
+    });
+
+    test("released over another column's button, sorts nothing", async ({
+      page,
+    }) => {
+      const third = page.locator("thead th").nth(2).getByRole("button");
+
+      await drag(
+        page,
+        await center(handles(page).first()),
+        await center(third),
+      );
+
+      await expect(page.locator("thead th[aria-sort]")).toHaveCount(0);
+      await expect(page).toHaveURL("/?size=100");
+    });
+
+    test("stops at the narrowest the next column goes", async ({ page }) => {
+      const before = await measure(page);
+
+      await dragFirst(page, 2 * before.cells[1]! * toEnd);
+
+      const after = await measure(page);
+      expect(Math.abs(after.cells[1]! - MIN_COLUMN_PX)).toBeLessThanOrEqual(1);
+      expect(Math.abs(after.table - before.table)).toBeLessThanOrEqual(1);
+      expect(
+        await page.locator("table").evaluate((table) => {
+          const scroller = table.parentElement!;
+          return scroller.scrollWidth - scroller.clientWidth;
+        }),
+      ).toBe(0);
+    });
+
+    test("stores nothing for a click, and is not there on a phone", async ({
+      page,
+    }) => {
+      const columnCount = await page.locator("thead th").count();
+      await expect(handles(page)).toHaveCount(columnCount - 1);
+
+      await handles(page).first().click();
+
+      expect(
+        await page.evaluate(
+          (key) => window.localStorage.getItem(key),
+          CITIES_STORAGE_KEY,
+        ),
+      ).toBeNull();
+      await expectEven(page);
+
+      await page.setViewportSize(PHONE);
+      await expect(handles(page)).toHaveCount(0);
+    });
+  });
+}
+
+test("a dragged share shows on its slider, and Tab skips the handle", async ({
+  page,
+}) => {
+  await load(page, "/");
+  await dragFirst(page, DRAG_PX);
+  const stored = await page.evaluate(
+    (key) =>
+      (
+        JSON.parse(window.localStorage.getItem(key)!) as {
+          wide: { columnId: string; share: number }[];
+        }
+      ).wide.find(({ columnId }) => columnId === "name")!.share,
+    CITIES_STORAGE_KEY,
+  );
+
+  await openPanel(page);
+  await expect(page.getByRole("slider", { name: "Width of City" })).toHaveValue(
+    String(Math.round(stored)),
+  );
+
+  const sort = (name: string) =>
+    page.locator("thead").getByRole("button", { name, exact: true });
+  await sort("City").focus();
+  await page.keyboard.press("Tab");
+  await expect(sort("Country")).toBeFocused();
+});
 
 test.describe("on a phone", () => {
   test.use({ viewport: PHONE });

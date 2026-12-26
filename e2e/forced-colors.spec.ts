@@ -49,6 +49,19 @@ test("borders, the accent and the chosen theme segment survive forced colors", a
   expect(rule).not.toBe(TRANSPARENT);
   expect(rule).toBe(text);
 
+  // The drag handle's edge, which only a border keeps on screen.
+  const edge = await page
+    .locator("thead th span[aria-hidden]")
+    .first()
+    .evaluate((handle) => {
+      const { borderInlineEndColor, borderInlineEndWidth } = getComputedStyle(
+        handle,
+        "::after",
+      );
+      return { color: borderInlineEndColor, width: borderInlineEndWidth };
+    });
+  expect(edge).toEqual({ color: rule, width: "2px" });
+
   const summary = await page
     .locator("details summary")
     .first()
