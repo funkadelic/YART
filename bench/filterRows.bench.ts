@@ -38,10 +38,12 @@ const populations: ColumnFilter<"population"> = {
 };
 
 // Fails the run if a filter stops applying, which would read as a speedup.
-for (const filter of [countries, populations]) {
-  const { length } = filterRows(cities, cityColumns, [filter]);
+const both = [countries, populations];
+for (const filters of [[countries], [populations], both]) {
+  const { length } = filterRows(cities, cityColumns, filters);
   if (length === 0 || length === cities.length) {
-    throw new Error(`the ${filter.columnId} filter kept ${length} rows`);
+    const names = filters.map(({ columnId }) => columnId).join(" and ");
+    throw new Error(`filtering by ${names} kept ${length} rows`);
   }
 }
 
@@ -55,9 +57,10 @@ bench
     filterRows(cities, cityColumns, [populations]);
   })
   .add(`filter ${CITY_ROWS} cities by countries and population`, () => {
-    filterRows(cities, cityColumns, [countries, populations]);
+    filterRows(cities, cityColumns, both);
   })
-  // About 13,000 distinct names, far more than any column that lists values.
+  // A stress case. Names have about 13,000 distinct values, and the column that
+  // lists the most, Country, has 242.
   .add(`list the distinct names of ${CITY_ROWS} cities`, () => {
     distinctValues(cities, cityName, (city) => city.name);
   });
