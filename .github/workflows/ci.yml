@@ -231,7 +231,7 @@ jobs:
 
       - name: Build the docs site
         run: |
-          pip install -r requirements-docs.txt
+          pip install --require-hashes --only-binary :all: -r requirements-docs.txt
           zensical build
 
       # Last, so the deploy gets a bundle that cleared every gate. The `if` carries

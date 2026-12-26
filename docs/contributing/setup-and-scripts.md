@@ -41,7 +41,7 @@ The three suites CI runs each write a JUnit report into `junit/`, which is gitig
 
 ## Previewing the docs site
 
-The pages under `docs/` are also published at [funkadelic.github.io/YART/docs](https://funkadelic.github.io/YART/docs/), built with [Zensical](https://zensical.org/). Previewing the site needs Python 3.11 or later. Nothing else here does.
+The pages under `docs/` are also published at [funkadelic.github.io/YART/docs](https://funkadelic.github.io/YART/docs/), built with [Zensical](https://zensical.org/). Previewing the site needs Python 3.13 or later. Nothing else here does.
 
 ```sh
 python3 -m venv .venv
