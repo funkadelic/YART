@@ -73,10 +73,10 @@
             "/^(margin|padding)(-(block|inline))?(-(start|end))?$/": ["rem"],
             "/^(margin|padding)-(top|bottom|left|right)$/": ["rem"],
             "/^(gap|row-gap|column-gap|font-size|line-height)$/": ["rem"],
-            "/^border(-.+)?-radius$/": ["rem"]
+            "/^border(-.+)?-radius$/": []
           },
           {
-            "message": "Spacing, type and corners are authored in rem, so the layout follows the reader's browser font-size setting: reach for var(--yart-space-*), var(--yart-font-size-*) or var(--yart-radius-*), and leave line-height unitless"
+            "message": "Spacing and type are authored in rem through a token, so the layout follows the reader's browser font-size setting: reach for var(--yart-space-*) or var(--yart-font-size-*), and leave line-height unitless. A corner takes no unit here, only var(--yart-radius-*), so it does not grow with the text"
           }
         ],
         "function-disallowed-list": [
@@ -114,10 +114,10 @@
             "/^padding(-(block|inline))?(-(start|end))?$/": ["rem"],
             "/^padding-(top|bottom|left|right)$/": ["rem"],
             "/^(gap|row-gap|column-gap|font-size|line-height)$/": ["rem"],
-            "/^border(-.+)?-radius$/": ["rem"]
+            "/^border(-.+)?-radius$/": []
           },
           {
-            "message": "Spacing, type and corners are authored in rem through a token. Only margin is exempt here, for the off-screen clip's margin: -1px, which is a magnitude a unit allowed-list cannot express"
+            "message": "Spacing and type are authored in rem through a token, and a corner takes only var(--yart-radius-*). Only margin is exempt here, for the off-screen clip's margin: -1px, which is a magnitude a unit allowed-list cannot express"
           }
         ]
       }
