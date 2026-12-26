@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/funkadelic/YART/compare/v0.2.0...v0.2.1) (2026-12-26)
+
+
+### Fixed
+
+* keep a typed range bound when a press on clear ends elsewhere ([#210](https://github.com/funkadelic/YART/issues/210)) ([47c71e0](https://github.com/funkadelic/YART/commit/47c71e05e449103dd0beecb8005961c533a66f73))
+
 ## [0.2.0](https://github.com/funkadelic/YART/compare/v0.1.4...v0.2.0) (2026-12-26)
 
 ### What's new
