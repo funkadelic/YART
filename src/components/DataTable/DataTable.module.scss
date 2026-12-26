@@ -154,6 +154,36 @@
   }
 }
 
+// Widths passed in are the cell's whole box, with or without a host's reset.
+.resizable > .table > thead > tr > th {
+  box-sizing: border-box;
+}
+
+// Keeps a widened number column's label over its figures.
+.resizable > .table > thead > tr > th.numeric > button {
+  justify-content: flex-end;
+}
+
+// The sort chevron, which a narrow header would otherwise squeeze.
+.resizable > .table > thead > tr > th > button > svg {
+  flex-shrink: 0;
+}
+
+// Wide only: in the narrow layout `anywhere` shrinks a column toward one letter
+// a line.
+@media screen and (width > 768px) {
+  .resizable > .table > * > tr > * {
+    overflow-wrap: anywhere;
+  }
+
+  // Holds the drag handle, as a stuck cell already does. Without the clip,
+  // Chromium paints the cell over the rule below it.
+  .resizable:not(.stickyHeader) > .table > thead > tr > th {
+    position: relative;
+    background-clip: padding-box;
+  }
+}
+
 // responsive styles
 @media (width <= 768px) {
   .tableContainer {

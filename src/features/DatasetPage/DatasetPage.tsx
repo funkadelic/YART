@@ -17,6 +17,7 @@ import {
   useDebouncedCallback,
   type Column,
   type ColumnFilter,
+  type ColumnWidths,
   type SortDirection,
   type TableState,
 } from "yet-another-react-table";
@@ -35,6 +36,7 @@ import type { Catalog, DomainId } from "../../i18n/catalogs/en";
 import { datasetErrorText } from "../../i18n/datasetErrorText";
 import { RootLayout } from "../RootLayout";
 import { buildSearchLabels, buildTableLabels } from "../tableLabels";
+import { readColumnWidths, saveColumnWidths } from "./columnWidthStore";
 import styles from "./DatasetPage.module.scss";
 
 /** How long typing has to pause before the term is committed. */
@@ -137,6 +139,11 @@ function DatasetView<T, Id extends string>({
     ...DEFAULT_TABLE_STATE,
     ...parseTableState(window.location.search, columnIds, columns),
   }));
+
+  // Beside the view state, not in it, so no width reaches the address.
+  const [columnWidths, setColumnWidths] = useState(() =>
+    readColumnWidths(domain, columnIds),
+  );
 
   // The sort last on screen. The address waits for a requested sort to reach
   // it, so a sort that fails across frames never lands in the address.
@@ -281,6 +288,16 @@ function DatasetView<T, Id extends string>({
     [],
   );
 
+  // The value arrives whole, so there is nothing for an updater to derive, and a
+  // storage write inside one could run twice. `domain` never changes for a page.
+  const handleColumnWidthsChange = useCallback(
+    (widths: ColumnWidths<Id>) => {
+      setColumnWidths(widths);
+      saveColumnWidths(domain, widths);
+    },
+    [domain],
+  );
+
   // The single point a pause in typing reaches. It moves the view state, which
   // returns the reader to the first page and re-runs the search.
   const commitSearch = useCallback((term: string) => {
@@ -373,6 +390,8 @@ function DatasetView<T, Id extends string>({
           onHiddenColumnsChange={handleHiddenColumnsChange}
           stickyHeader
           pinFirstColumn
+          columnWidths={columnWidths}
+          onColumnWidthsChange={handleColumnWidthsChange}
           onFiltersChange={handleFiltersChange}
           loading={loading}
           datasetReady={datasetReady}

@@ -1,11 +1,17 @@
 /** The package root, and the one barrel outside src/features/<Feature>/index.ts. */
 export { DataTable } from "./components/DataTable/DataTable.js";
 export type {
+  ColumnWidthLabels,
   DataTableLabels,
   DataTableProps,
   FilterLabels,
   PaginationLabels,
 } from "./components/DataTable/DataTable.js";
+export type {
+  ColumnShare,
+  ColumnSize,
+  ColumnWidths,
+} from "./components/DataTable/columnWidths.js";
 export { SearchInput } from "./components/SearchInput.js";
 export type { SearchInputLabels } from "./components/SearchInput.js";
 export { columns } from "./components/DataTable/column.js";

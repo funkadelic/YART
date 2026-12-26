@@ -1,4 +1,10 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { page } from "vitest/browser";
 import axe from "axe-core";
@@ -31,6 +37,7 @@ const SWEPT_STATES = Object.freeze([
   "light",
   "dark",
   "columns",
+  "widths",
   "filters",
   "sorted",
   "paged",
@@ -143,11 +150,11 @@ async function settled(): Promise<void> {
 }
 
 describe("accessibility in a real engine", () => {
-  // Eleven states off one mount. Every transition goes through the control a
+  // Twelve states off one mount. Every transition goes through the control a
   // reader would press, so a control that has stopped working fails the sweep
   // instead of the sweep quietly visiting a state no reader can reach.
   it(
-    "reports no violation while loading, after a failed load, in either theme, with the column control open, with a filter on, sorted, paged, emptied, reading right to left, or on a narrow screen",
+    "reports no violation while loading, after a failed load, in either theme, with the column or width control open, with a filter on, sorted, paged, emptied, reading right to left, or on a narrow screen",
     { timeout: WALK_TIMEOUT },
     async () => {
       const user = userEvent.setup();
@@ -204,6 +211,25 @@ describe("accessibility in a real engine", () => {
       await user.click(screen.getByRole("checkbox", { name: "Country" }));
       screen.getByRole("columnheader", { name: "Country" });
       await user.click(screen.getByText("Columns"));
+
+      await user.click(screen.getByText("Column widths"));
+      const citySlider = await screen.findByRole("slider", {
+        name: "Width of City",
+      });
+      const cityHeader = screen.getByRole("columnheader", { name: "City" });
+      const widthBefore = cityHeader.getBoundingClientRect().width;
+      // user-event does not move a range input.
+      fireEvent.change(citySlider, { target: { value: "30" } });
+      expect(cityHeader.getBoundingClientRect().width).toBeGreaterThan(
+        widthBefore,
+      );
+      await settled();
+      await sweep("widths");
+      // Reset, so the later states start even and storage holds no number.
+      await user.click(
+        screen.getByRole("button", { name: "Reset column widths" }),
+      );
+      await user.click(screen.getByText("Column widths"));
 
       // Narrowed to one value, so the list's own scroll edge cuts no row off
       // and contrast is decided for every pair.
@@ -265,6 +291,12 @@ describe("accessibility in a real engine", () => {
       // Open for the right-to-left and narrow sweeps. Matched loosely, since the
       // name is now the pseudo-locale's.
       await user.click(screen.getByText(/Columns/));
+      // Left open too, so both sweeps cover a layout's own sliders.
+      await user.click(screen.getByText(/Column widths/));
+      expect((await screen.findAllByRole("slider"))[0]).toHaveAttribute(
+        "aria-valuetext",
+        expect.stringContaining("percent"),
+      );
       await settled();
       await sweep("rtl");
 
@@ -403,6 +435,12 @@ describe("accessibility in a real engine", () => {
       });
       expect(region).toBe(scroller);
       expect(region).toHaveAttribute("tabindex", "0");
+      await waitFor(() => {
+        expect(screen.getAllByRole("slider")[0]).toHaveAttribute(
+          "aria-valuetext",
+          expect.stringContaining("pixels"),
+        );
+      });
       // Contrast is skipped here: cells cut by the scroller's edge leave the
       // engine no background to sample, and the desktop sweeps decide the same
       // color pairs.

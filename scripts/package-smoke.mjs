@@ -93,6 +93,39 @@ if (!html.includes("Flux capacitor")) {
 if (!html.includes(englishTableLabels.caption(2, englishTableLabels.unsorted))) {
   throw new Error("rendered markup lacks the English caption");
 }
+// No window or matchMedia here, so this is also the server's wide layout.
+const resized = renderToString(
+  <DataTable
+    rows={rows}
+    columns={cols}
+    getRowId={(row) => row.sku}
+    state={DEFAULT_TABLE_STATE}
+    onSortChange={noop}
+    onPageChange={noop}
+    onPageSizeChange={noop}
+    columnWidths={{
+      wide: [
+        { columnId: "name", share: 75 },
+        { columnId: "qty", share: 25 },
+      ],
+      narrow: [],
+    }}
+    onColumnWidthsChange={noop}
+    loading={false}
+    datasetReady={true}
+    errorMessage={null}
+    labels={englishTableLabels}
+  />,
+);
+
+const widthTraces = ["Column widths", "__resizable", "__handle"];
+if (
+  widthTraces.some((trace) => html.includes(trace) || !resized.includes(trace)) ||
+  resized.split("__handle").length !== 2 ||
+  !resized.includes("width:75%")
+) {
+  throw new Error("column widths are not opt-in");
+}
 if (html.includes("<details")) {
   throw new Error("a table with no column handler rendered the column control");
 }
@@ -159,6 +192,10 @@ const TYPES = `import type {
   Column,
   ColumnFilter,
   ColumnOptions,
+  ColumnShare,
+  ColumnSize,
+  ColumnWidthLabels,
+  ColumnWidths,
   DataTableLabels,
   DataTableProps,
   DebouncedCallback,
@@ -178,6 +215,10 @@ export type PublicTypes = [
   Column<Row>,
   ColumnFilter<string>,
   ColumnOptions<Row, string>,
+  ColumnShare<string>,
+  ColumnSize<string>,
+  ColumnWidthLabels,
+  ColumnWidths<string>,
   DataTableLabels,
   DataTableProps<Row, string>,
   DebouncedCallback<[string]>,

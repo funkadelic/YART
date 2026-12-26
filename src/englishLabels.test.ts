@@ -56,6 +56,18 @@ describe("englishTableLabels", () => {
     });
   });
 
+  it("names the width controls, grouping their numbers", () => {
+    const widths = required(labels.columnWidths, "the width labels");
+
+    expect(widths.width("Country")).toBe("Width of Country");
+    expect(widths.share(40)).toBe("40 percent");
+    expect(widths.size(1200)).toBe("1,200 pixels");
+    expect(widths).toMatchObject({
+      control: "Column widths",
+      reset: "Reset column widths",
+    });
+  });
+
   it("groups the page count", () => {
     expect(labels.pagination.pageStatus(2, 1234)).toBe("Page 2 of 1,234");
   });

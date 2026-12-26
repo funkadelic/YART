@@ -31,6 +31,13 @@ export function buildTableLabels(
     unsorted: common.unsorted,
     sortSummary: common.sortSummary,
     columnVisibility: common.columnVisibility,
+    columnWidths: {
+      control: common.columnWidths,
+      width: common.columnWidth,
+      share: (percent) => common.widthShare(tag, percent),
+      size: (pixels) => common.widthSize(tag, pixels),
+      reset: common.resetWidths,
+    },
     filters: {
       control: common.filterControl,
       find: common.filterFind,

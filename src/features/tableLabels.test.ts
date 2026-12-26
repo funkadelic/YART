@@ -30,6 +30,44 @@ describe("buildTableLabels", () => {
     );
   });
 
+  it.each([
+    [
+      en,
+      "en-US",
+      [
+        "Column widths",
+        "Width of City",
+        "40 percent",
+        "240 pixels",
+        "Reset column widths",
+      ],
+    ],
+    [
+      fr,
+      "fr-FR",
+      [
+        "Largeur des colonnes",
+        "Largeur de la colonne City",
+        "40 pour cent",
+        "240 pixels",
+        "Réinitialiser la largeur des colonnes",
+      ],
+    ],
+  ])("carries the width strings (%#)", (catalog, tag, expected) => {
+    const widths = required(
+      buildTableLabels(catalog, "cities", tag).columnWidths,
+      "the width labels",
+    );
+
+    expect([
+      widths.control,
+      widths.width("City"),
+      widths.share(40),
+      widths.size(240),
+      widths.reset,
+    ]).toEqual(expected);
+  });
+
   // The two function-valued entries are where the catalog and the table disagree
   // about arity. The catalog takes the resolved tag first so a number or a
   // plural can move behind the entry later, and the table takes only what it

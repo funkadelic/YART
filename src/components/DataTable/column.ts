@@ -8,7 +8,10 @@ export interface Column<T, Id extends string = string> {
   /** Unique within its array: a repeat collides on React's own cell key. */
   readonly id: Id;
   readonly label: string;
-  /** Declared for a future row virtualizer and set by nothing today. */
+  /**
+   * A CSS width for the header cell. Nothing here sets it, a virtualizer may
+   * read it later, and a reader's own width replaces it.
+   */
   readonly width?: string | undefined;
   /** The column carries a number. The table decides what that looks like. */
   readonly numeric?: boolean | undefined;

@@ -1,11 +1,15 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createPortal } from "react-dom";
+import { renderToString } from "react-dom/server";
 import { describe, it, expect, vi } from "vitest";
 
+import { NARROW_QUERY } from "../../hooks/useNarrowLayout";
 import { collatorFor } from "../../i18n/format";
+import { mediaListenerCount, setNarrow } from "../../test/matchMediaStub";
 import { resize } from "../../test/resizeObserverStub";
 import { columns } from "./column";
+import type { ColumnWidths } from "./columnWidths";
 import { DataTable, type DataTableLabels } from "./DataTable";
 import styles from "./DataTable.module.scss";
 import { DEFAULT_TABLE_STATE } from "./tableState";
@@ -712,5 +716,210 @@ describe("DataTable clearing an empty filtered view under a sort", () => {
       },
       { timeout: 10_000 },
     );
+  });
+});
+
+describe("DataTable column widths", () => {
+  const props = {
+    ...baseProps,
+    columns: WIDE_COLUMNS,
+    rows: PARTS,
+    loading: false,
+    datasetReady: true,
+    errorMessage: null,
+  };
+
+  /** Each header cell's inline width, in column order. */
+  const headerWidths = () =>
+    screen.getAllByRole("columnheader").map((header) => header.style.width);
+
+  /** A first column that asks for a width of its own. */
+  const SIZED_COLUMNS = [
+    // A builder of its own, since one refuses an id twice.
+    columns<Part>(collatorFor("en-US")).key("sku", {
+      label: "SKU",
+      width: "7rem",
+    }),
+    WIDE_COLUMNS[1]!,
+    WIDE_COLUMNS[2]!,
+  ];
+
+  it("marks the scroller resizable only with the prop", () => {
+    const scroller = () => screen.getByRole("table").parentElement;
+    const { rerender } = render(<DataTable {...props} />);
+
+    expect(scroller()).not.toHaveClass(styles.resizable!);
+
+    rerender(<DataTable {...props} columnWidths={{ wide: [], narrow: [] }} />);
+
+    expect(scroller()).toHaveClass(styles.resizable!);
+  });
+
+  it("changes no header style without the prop", () => {
+    render(<DataTable {...props} columns={SIZED_COLUMNS} />);
+
+    expect(
+      screen
+        .getAllByRole("columnheader")
+        .map((header) => header.getAttribute("style")),
+    ).toEqual(["width: 7rem;", null, null]);
+  });
+
+  it("gives every visible column a percentage once one has a share", () => {
+    render(
+      <DataTable
+        {...props}
+        columnWidths={{ wide: [{ columnId: "qty", share: 20 }], narrow: [] }}
+      />,
+    );
+
+    expect(headerWidths()).toEqual([
+      expect.stringMatching(/^33\.3+\d*%$/),
+      expect.stringMatching(/^33\.3+\d*%$/),
+      expect.stringMatching(/^33\.3+\d*%$/),
+    ]);
+  });
+
+  it("draws a column given a share of 0 at the average of the others", () => {
+    render(
+      <DataTable
+        {...props}
+        columnWidths={{
+          wide: [
+            { columnId: "sku", share: 0 },
+            { columnId: "qty", share: 25 },
+            { columnId: "total", share: 25 },
+          ],
+          narrow: [],
+        }}
+      />,
+    );
+
+    expect(headerWidths()[0]).toMatch(/^33\.3+\d*%$/);
+  });
+
+  it("scales the shares of the columns left visible", () => {
+    render(
+      <DataTable
+        {...props}
+        state={{ ...DEFAULT_TABLE_STATE, hiddenColumnIds: ["total"] }}
+        columnWidths={{
+          wide: [
+            { columnId: "sku", share: 45 },
+            { columnId: "qty", share: 15 },
+            { columnId: "total", share: 40 },
+          ],
+          narrow: [],
+        }}
+      />,
+    );
+
+    expect(headerWidths()).toEqual(["75%", "25%"]);
+  });
+
+  it("draws a share in place of a column's own width", () => {
+    render(
+      <DataTable
+        {...props}
+        columns={SIZED_COLUMNS}
+        columnWidths={{
+          wide: [
+            { columnId: "sku", share: 50 },
+            { columnId: "qty", share: 30 },
+            { columnId: "total", share: 20 },
+          ],
+          narrow: [],
+        }}
+      />,
+    );
+
+    expect(headerWidths()).toEqual(["50%", "30%", "20%"]);
+  });
+
+  it("keeps a column's own width when the prop holds nothing usable", () => {
+    render(
+      <DataTable
+        {...props}
+        columns={SIZED_COLUMNS}
+        columnWidths={{ wide: [{ columnId: "sku", share: -5 }], narrow: [] }}
+      />,
+    );
+
+    expect(headerWidths()).toEqual(["7rem", "", ""]);
+  });
+
+  /** Both lists, every column in each. */
+  const BOTH_WIDTHS: ColumnWidths<"sku" | "qty" | "total"> = {
+    wide: [
+      { columnId: "sku", share: 50 },
+      { columnId: "qty", share: 30 },
+      { columnId: "total", share: 20 },
+    ],
+    narrow: [
+      { columnId: "sku", size: 200 },
+      { columnId: "qty", size: 120 },
+      { columnId: "total", size: 160 },
+    ],
+  };
+
+  it("draws the shares only while the screen is wide", () => {
+    setNarrow(true);
+    render(<DataTable {...props} columnWidths={BOTH_WIDTHS} />);
+    expect(headerWidths()).toEqual(["", "", ""]);
+
+    act(() => setNarrow(false));
+    expect(headerWidths()).toEqual(["50%", "30%", "20%"]);
+
+    act(() => setNarrow(true));
+    expect(headerWidths()).toEqual(["", "", ""]);
+  });
+
+  it("asks for the layout only with the prop", () => {
+    const { rerender } = render(<DataTable {...props} />);
+    expect(mediaListenerCount(NARROW_QUERY)).toBe(0);
+
+    rerender(<DataTable {...props} columnWidths={BOTH_WIDTHS} />);
+
+    expect(mediaListenerCount(NARROW_QUERY)).toBe(1);
+  });
+
+  it("draws the shares in a server render", () => {
+    setNarrow(true);
+
+    const markup = renderToString(
+      <DataTable {...props} columnWidths={BOTH_WIDTHS} />,
+    );
+
+    expect(markup).toContain("width:50%");
+  });
+
+  /** Each header button's inline minimum, in column order. */
+  const headerSizes = () =>
+    screen
+      .getAllByRole("columnheader")
+      .map((header) => header.querySelector("button")!.getAttribute("style"));
+
+  /** The style a saved size becomes, the cell's padding counted in. */
+  const minimum = (size: number) =>
+    `min-inline-size: calc(${size}px - 2 * var(--yart-space-4));`;
+
+  it("gives a narrow screen's columns their sizes, but not the pinned one", () => {
+    setNarrow(true);
+    render(<DataTable {...props} pinFirstColumn columnWidths={BOTH_WIDTHS} />);
+
+    expect(headerSizes()).toEqual([null, minimum(120), minimum(160)]);
+  });
+
+  it("sizes the first column when nothing is pinned", () => {
+    setNarrow(true);
+    render(<DataTable {...props} columnWidths={BOTH_WIDTHS} />);
+
+    expect(headerSizes()).toEqual([minimum(200), minimum(120), minimum(160)]);
+  });
+
+  it("draws no size on a wide screen", () => {
+    render(<DataTable {...props} columnWidths={BOTH_WIDTHS} />);
+
+    expect(headerSizes()).toEqual([null, null, null]);
   });
 });

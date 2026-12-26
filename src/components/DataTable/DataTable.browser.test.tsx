@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { createPortal } from "react-dom";
 import { page, userEvent } from "vitest/browser";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -6,11 +7,12 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { englishTableLabels } from "../../englishLabels";
 import { collatorFor } from "../../i18n/format";
 import { columns } from "./column";
+import type { ColumnShare } from "./columnWidths";
 import { DataTable } from "./DataTable";
-import { DEFAULT_TABLE_STATE } from "./tableState";
+import { DEFAULT_TABLE_STATE, type TableState } from "./tableState";
 
-// The pinned column against what a consumer can put in a cell. Only the shipped
-// stylesheets, so nothing here leans on the demo's box-sizing reset.
+// The pinned and resized columns against what a consumer can put in a cell. Only
+// the shipped stylesheets, so nothing here leans on the demo's box-sizing reset.
 import "../../yart.css";
 
 /** A row whose name picks what its cells hold. */
@@ -342,5 +344,313 @@ describe.each(["ltr", "rtl"] as const)("a pinned column, %s", (dir) => {
 
     expect(paint(cell(1, 0))).not.toBe(outer);
     expect(inner.map(paint)).toEqual(resting);
+  });
+});
+
+/** A word with nowhere to break, far wider than the column it is put in. */
+const LONG_WORD = "Pneumonoultramicroscopicsilicovolcanoconiosis";
+
+/** Four columns, the second holding the long word in its header and cells. */
+function widthColumns(nested = false): Parameters<typeof Table>[0]["columns"] {
+  const col = columns<Part>(collatorFor("en-US"));
+  return [
+    col.key("name", {
+      label: "Name",
+      renderCell: (name) => (nested && name === "Washer" ? <Nested /> : name),
+    }),
+    col.accessor("code", (part) => part.name, {
+      label: LONG_WORD,
+      renderCell: () => LONG_WORD,
+    }),
+    col.accessor("kind", (part) => part.name, { label: "Kind" }),
+    col.accessor("extra", (part) => part.name, { label: "Extra" }),
+  ];
+}
+
+const SHARES: readonly ColumnShare[] = [
+  { columnId: "name", share: 40 },
+  { columnId: "code", share: 10 },
+  { columnId: "kind", share: 30 },
+  { columnId: "extra", share: 20 },
+];
+
+/** The table under test at the given widths. */
+function Sized({
+  shares = SHARES,
+  state,
+  nested,
+  controls,
+}: {
+  shares?: readonly ColumnShare[];
+  state?: Partial<TableState<string>>;
+  nested?: boolean;
+  controls?: boolean;
+}) {
+  return (
+    <DataTable
+      rows={PARTS}
+      columns={widthColumns(nested)}
+      getRowId={(part) => part.name}
+      state={{ ...DEFAULT_TABLE_STATE, ...state }}
+      columnWidths={{ wide: shares, narrow: [] }}
+      onColumnWidthsChange={controls ? () => {} : undefined}
+      onSortChange={() => {}}
+      onPageChange={() => {}}
+      onPageSizeChange={() => {}}
+      loading={false}
+      datasetReady
+      errorMessage={null}
+      labels={englishTableLabels}
+    />
+  );
+}
+
+/** The outer table's header cells. */
+const headers = () => [
+  ...document.querySelector("table")!.tHead!.rows[0]!.cells,
+];
+
+/** Asserts each header cell is its percentage of the table, to half a pixel. */
+function expectShares(percents: readonly number[]): void {
+  const table = document.querySelector("table")!.getBoundingClientRect().width;
+  const cells = headers();
+
+  expect(cells).toHaveLength(percents.length);
+  percents.forEach((percent, position) => {
+    const width = cells[position]!.getBoundingClientRect().width;
+    expect(
+      Math.abs(width - (table * percent) / 100),
+      `column ${position}: ${width} of ${table}`,
+    ).toBeLessThanOrEqual(0.5);
+  });
+}
+
+describe.each(["ltr", "rtl"] as const)("column shares, %s", (dir) => {
+  beforeEach(async () => {
+    await page.viewport(1024, 800);
+  });
+
+  /** Renders in the reading direction, and returns a way to render again. */
+  const show = (table: ReactElement) => {
+    const { rerender } = render(<div dir={dir}>{table}</div>);
+    return (next: ReactElement) => rerender(<div dir={dir}>{next}</div>);
+  };
+
+  it("gives each header cell its share of the table", () => {
+    show(<Sized />);
+
+    expectShares([40, 10, 30, 20]);
+  });
+
+  it("draws a column with no share, and one given 0, wider than 0", () => {
+    show(
+      <Sized
+        shares={[
+          { columnId: "name", share: 50 },
+          { columnId: "code", share: 50 },
+          { columnId: "kind", share: 0 },
+        ]}
+      />,
+    );
+
+    for (const header of headers()) {
+      expect(header.getBoundingClientRect().width).toBeGreaterThan(0);
+    }
+  });
+
+  it("scales the rest while a column is hidden", () => {
+    const again = show(<Sized />);
+
+    again(<Sized state={{ hiddenColumnIds: ["extra"] }} />);
+    expectShares([50, 12.5, 37.5]);
+
+    again(<Sized />);
+    expectShares([40, 10, 30, 20]);
+  });
+
+  it("keeps a long word inside the narrowest column", () => {
+    show(<Sized />);
+
+    const body = document.querySelector("table")!.tBodies[0]!;
+    for (const holder of [headers()[1]!, body.rows[0]!.cells[1]!]) {
+      const range = document.createRange();
+      range.selectNodeContents(holder);
+      const box = holder.getBoundingClientRect();
+      const text = range.getBoundingClientRect();
+
+      expect(text.left).toBeGreaterThanOrEqual(box.left - 0.5);
+      expect(text.right).toBeLessThanOrEqual(box.right + 0.5);
+    }
+  });
+
+  it("shows a sorted narrow column's chevron at full size", () => {
+    show(<Sized state={{ sortColumnId: "code", sortDirection: "asc" }} />);
+
+    const chevron = headers()[1]!.querySelector("svg")!;
+    expect(chevron.getBoundingClientRect().width).toBeCloseTo(
+      parseFloat(getComputedStyle(chevron).fontSize),
+      0,
+    );
+  });
+
+  it("leaves a table nested in a cell its own content box", () => {
+    show(<Sized nested />);
+
+    const inner = document.querySelector("table table th")!;
+    expect(getComputedStyle(inner).boxSizing).toBe("content-box");
+  });
+
+  it("keeps each drag handle inside its cell, at the end of it", () => {
+    show(<Sized controls />);
+
+    const handles = headers().flatMap((header, position) => {
+      const style = getComputedStyle(header);
+      expect(style.position, `column ${position}`).toBe("relative");
+      expect(style.backgroundClip).toBe("padding-box");
+
+      const handle = header.querySelector(":scope > span[aria-hidden]");
+      if (!handle) return [];
+      const cell = header.getBoundingClientRect();
+      const box = handle.getBoundingClientRect();
+      const [inner, outer] =
+        dir === "rtl" ? [box.right, box.left] : [box.left, box.right];
+      const end = dir === "rtl" ? cell.left : cell.right;
+
+      expect(box.width).toBeGreaterThan(0);
+      expect(Math.abs(outer - end)).toBeLessThanOrEqual(0.5);
+      expect(inner).toBeGreaterThan(cell.left);
+      expect(inner).toBeLessThan(cell.right);
+      return [handle];
+    });
+
+    expect(handles).toHaveLength(3);
+  });
+});
+
+describe.each(["ltr", "rtl"] as const)("a narrow screen, %s", (dir) => {
+  beforeEach(async () => {
+    // Still the narrow layout, and wide enough that three columns fit.
+    await page.viewport(700, 800);
+  });
+
+  it("draws the columns the same with and without shares", () => {
+    const state = { hiddenColumnIds: ["extra"] };
+    const widths = () =>
+      headers().map((header) => header.getBoundingClientRect().width);
+    const { rerender } = render(
+      <div dir={dir}>
+        <Sized shares={[]} state={state} />
+      </div>,
+    );
+    const without = widths();
+
+    rerender(
+      <div dir={dir}>
+        <Sized state={state} />
+      </div>,
+    );
+
+    expect(without).toHaveLength(3);
+    expect(widths()).toEqual(without);
+  });
+});
+
+/** A pinned name, a number column and two wide ones, at saved sizes. */
+function Saved({ controls = false }: { readonly controls?: boolean }) {
+  const col = columns<Part>(collatorFor("en-US"));
+  const filler = (id: string) =>
+    col.accessor(id, (part) => part.name, {
+      label: id,
+      renderCell: () => <span style={WIDE}>x</span>,
+    });
+  return (
+    <DataTable
+      rows={PARTS}
+      columns={[
+        col.key("name", { label: "Name" }),
+        col.accessor("count", (part) => part.name.length, {
+          label: "Count",
+          numeric: true,
+        }),
+        filler("kind"),
+        filler("extra"),
+      ]}
+      getRowId={(part) => part.name}
+      state={DEFAULT_TABLE_STATE}
+      columnWidths={{
+        wide: [],
+        narrow: [
+          { columnId: "name", size: 300 },
+          { columnId: "count", size: 240 },
+        ],
+      }}
+      onColumnWidthsChange={controls ? () => {} : undefined}
+      pinFirstColumn
+      onSortChange={() => {}}
+      onPageChange={() => {}}
+      onPageSizeChange={() => {}}
+      loading={false}
+      datasetReady
+      errorMessage={null}
+      labels={englishTableLabels}
+    />
+  );
+}
+
+/** Where an element's text ends in the reading direction. */
+function textEnd(element: Element, rtl: boolean): number {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  const box = range.getBoundingClientRect();
+  return rtl ? box.left : box.right;
+}
+
+describe.each(["ltr", "rtl"] as const)("column sizes, %s", (dir) => {
+  beforeEach(async () => {
+    await page.viewport(390, 800);
+    render(
+      <div dir={dir}>
+        <Saved />
+      </div>,
+    );
+  });
+
+  it("draws a column at its size, and the table scrolls", () => {
+    const width = headers()[1]!.getBoundingClientRect().width;
+
+    expect(Math.abs(width - 240), `${width}`).toBeLessThanOrEqual(0.5);
+    expect(scroller().scrollWidth).toBeGreaterThan(scroller().clientWidth);
+  });
+
+  it("keeps the pinned column within its share of the scroller", () => {
+    expect(headers()[0]!.getBoundingClientRect().width).toBeLessThanOrEqual(
+      scroller().clientWidth * 0.45 + 0.5,
+    );
+  });
+
+  it("ends a widened number column's label where its figures end", () => {
+    const rtl = dir === "rtl";
+    const label = textEnd(headers()[1]!.querySelector("button")!, rtl);
+
+    expect(Math.abs(label - textEnd(cell(0, 1), rtl))).toBeLessThanOrEqual(0.5);
+  });
+});
+
+describe.each(["ltr", "rtl"] as const)("the width panel, %s", (dir) => {
+  it("leaves the table scrolled where it was while it measures", async () => {
+    await page.viewport(390, 800);
+    render(
+      <div dir={dir}>
+        <Saved controls />
+      </div>,
+    );
+    scroller().scrollLeft = dir === "rtl" ? -10000 : 10000;
+    const scrolled = scroller().scrollLeft;
+
+    await page.getByText("Column widths").click();
+    await screen.findByRole("slider", { name: "Width of Count" });
+
+    expect(scrolled).not.toBe(0);
+    expect(scroller().scrollLeft).toBe(scrolled);
   });
 });
