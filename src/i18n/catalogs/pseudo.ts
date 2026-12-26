@@ -4,6 +4,7 @@ import {
   type DatasetErrorText,
   type DomainCatalog,
   type DomainId,
+  type SortedColumn,
   type SortedDirection,
 } from "./en";
 
@@ -59,6 +60,17 @@ export const pseudo = {
     unsorted: pseudoize(en.common.unsorted),
     sortSummary: (columnLabel: string, direction: SortedDirection) =>
       pseudoize(en.common.sortSummary(columnLabel, direction)),
+    sortControl: pseudoize(en.common.sortControl),
+    sortColumn: (position: number) => pseudoize(en.common.sortColumn(position)),
+    sortDirection: (position: number) =>
+      pseudoize(en.common.sortDirection(position)),
+    sortNone: pseudoize(en.common.sortNone),
+    sortAscending: pseudoize(en.common.sortAscending),
+    sortDescending: pseudoize(en.common.sortDescending),
+    sortsAnnouncement: (sorts: readonly SortedColumn[]) =>
+      pseudoize(en.common.sortsAnnouncement(sorts)),
+    sortsSummary: (sorts: readonly SortedColumn[]) =>
+      pseudoize(en.common.sortsSummary(sorts)),
     pageSize: pseudoize(en.common.pageSize),
     paginationNavigation: pseudoize(en.common.paginationNavigation),
     firstPage: pseudoize(en.common.firstPage),

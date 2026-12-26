@@ -31,6 +31,16 @@ export function buildTableLabels(
     unsorted: common.unsorted,
     sortSummary: common.sortSummary,
     columnVisibility: common.columnVisibility,
+    sorts: {
+      control: common.sortControl,
+      column: common.sortColumn,
+      direction: common.sortDirection,
+      none: common.sortNone,
+      ascending: common.sortAscending,
+      descending: common.sortDescending,
+      announcement: common.sortsAnnouncement,
+      summary: common.sortsSummary,
+    },
     columnWidths: {
       control: common.columnWidths,
       width: common.columnWidth,

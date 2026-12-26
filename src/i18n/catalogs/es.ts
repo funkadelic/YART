@@ -8,6 +8,7 @@ import type {
   Catalog,
   DatasetErrorText,
   DomainCatalog,
+  SortedColumn,
   SortedDirection,
 } from "./en";
 
@@ -25,6 +26,16 @@ const DIRECCION: Readonly<Record<SortedDirection, string>> = {
   asc: "ascendente",
   desc: "descendente",
 };
+
+/** Varias ordenaciones en una sola frase, la primera delante. */
+function listaDeOrden(sorts: readonly SortedColumn[]): string {
+  return sorts
+    .map(
+      ({ columnLabel, direction }) =>
+        `${columnLabel} en orden ${DIRECCION[direction]}`,
+    )
+    .join(", luego por ");
+}
 
 /** Lo que se le dice a quien lee cuando los datos no se pueden cargar. */
 const ERROR_CIUDADES: DatasetErrorText = {
@@ -65,6 +76,16 @@ export const es = {
     unsorted: "sin ordenar",
     sortSummary: (columnLabel: string, direction: SortedDirection) =>
       `ordenada por ${columnLabel} en orden ${DIRECCION[direction]}`,
+    sortControl: "Ordenar",
+    sortColumn: (position: number) => `Columna de orden ${position}`,
+    sortDirection: (position: number) => `Dirección de orden ${position}`,
+    sortNone: "Ninguna",
+    sortAscending: "Ascendente",
+    sortDescending: "Descendente",
+    sortsAnnouncement: (sorts: readonly SortedColumn[]) =>
+      `Tabla ordenada por ${listaDeOrden(sorts)}`,
+    sortsSummary: (sorts: readonly SortedColumn[]) =>
+      `ordenada por ${listaDeOrden(sorts)}`,
     pageSize: "Por página:",
     paginationNavigation: "Navegación de páginas de la tabla",
     firstPage: "Ir a la primera página",

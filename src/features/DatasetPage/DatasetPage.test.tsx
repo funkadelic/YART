@@ -1438,6 +1438,115 @@ describe("DatasetPage", () => {
     });
   });
 
+  describe("Sorting by several columns", () => {
+    /** The Country and Population cells of every row on screen. */
+    const rowsOnScreen = () =>
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => {
+          const cells = within(row).getAllByRole("cell");
+          return `${cells[1]?.textContent} ${cells[0]?.textContent}`;
+        });
+
+    /** One Shift+click on a column's header. */
+    const shiftClick = async (
+      user: ReturnType<typeof userEvent.setup>,
+      name: string,
+    ) => {
+      await user.keyboard("{Shift>}");
+      await user.click(screen.getByRole("button", { name }));
+      await user.keyboard("{/Shift}");
+    };
+
+    const caption = () => document.querySelector("caption")?.textContent;
+
+    it("writes every sort to the address, from the header and the panel", async () => {
+      const user = userEvent.setup();
+      await renderPage();
+
+      await user.click(screen.getByRole("button", { name: "Country" }));
+      await shiftClick(user, "Population");
+      expect(window.location.search).toBe("?sort=country&sort=population");
+
+      await user.click(screen.getByText("Sort", { selector: "summary" }));
+      await user.selectOptions(
+        await screen.findByRole("combobox", { name: "Sort direction 2" }),
+        "desc",
+      );
+
+      expect(window.location.search).toBe("?sort=country&sort=-population");
+      expect(rowsOnScreen()).toEqual([
+        "India New Delhi",
+        "India Mumbai",
+        "Indonesia Jakarta",
+        "Japan Tokyo",
+        "Japan Osaka",
+      ]);
+      expect(caption()).toContain(
+        "currently sorted by Country ascending, then by Population descending",
+      );
+    });
+
+    it("holds the address until every sort has reached the screen", async () => {
+      const user = userEvent.setup();
+      let clock = 0;
+      vi.spyOn(performance, "now").mockImplementation(() => (clock += 10));
+      window.history.replaceState(null, "", "?sort=country");
+      await renderPage(pagedFixture(SYNC_SORT_ROWS + 1));
+      const busy = () => screen.getByRole("table").closest("[aria-busy]");
+
+      await shiftClick(user, "Population");
+
+      expect(busy()).toHaveAttribute("aria-busy", "true");
+      expect(window.location.search).toBe("?sort=country");
+      await waitFor(() =>
+        expect(window.location.search).toBe("?sort=country&sort=population"),
+      );
+      expect(busy()).toHaveAttribute("aria-busy", "false");
+    });
+
+    it("restores every sort on a traversal and goes on writing the address", async () => {
+      const user = userEvent.setup();
+      await renderPage();
+
+      act(() => {
+        window.history.replaceState(null, "", "?sort=country&sort=-population");
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      });
+
+      expect(caption()).toContain(
+        "sorted by Country ascending, then by Population descending",
+      );
+      expect(rowsOnScreen()[0]).toBe("India New Delhi");
+
+      // A later change still reaches the address, so nothing is left pending.
+      await user.selectOptions(screen.getByLabelText("Per page:"), "25");
+      expect(window.location.search).toBe(
+        "?sort=country&sort=-population&size=25",
+      );
+    });
+
+    it("sorts again by every key after a language switch", async () => {
+      window.history.replaceState(null, "", "?sort=country&sort=name");
+      await renderPage();
+
+      act(() => setLocaleChoice("fr"));
+
+      expect(rowsOnScreen()).toEqual([
+        "India Mumbai",
+        "India New Delhi",
+        "Indonesia Jakarta",
+        "Japan Osaka",
+        "Japan Tokyo",
+      ]);
+      expect(caption()).toContain(
+        "trié par Pays en ordre croissant, puis par Ville en ordre croissant",
+      );
+      expect(window.location.search).toBe("?sort=country&sort=name");
+    });
+  });
+
   describe("Column widths", () => {
     const KEY = "yart-column-widths-cities";
 

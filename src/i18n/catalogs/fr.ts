@@ -8,6 +8,7 @@ import type {
   Catalog,
   DatasetErrorText,
   DomainCatalog,
+  SortedColumn,
   SortedDirection,
 } from "./en";
 
@@ -25,6 +26,16 @@ const ORDRE: Readonly<Record<SortedDirection, string>> = {
 
 /** U+202F, as an escape: inline it is indistinguishable from a space. */
 const NARROW_NO_BREAK_SPACE = "\u202F";
+
+/** Plusieurs tris en une seule phrase, le premier en tête. */
+function listeDeTri(sorts: readonly SortedColumn[]): string {
+  return sorts
+    .map(
+      ({ columnLabel, direction }) =>
+        `${columnLabel} en ordre ${ORDRE[direction]}`,
+    )
+    .join(", puis par ");
+}
 
 /** Ce qui est annoncé au lecteur quand les données ne peuvent pas être chargées. */
 const ERREUR_VILLES: DatasetErrorText = {
@@ -65,6 +76,16 @@ export const fr = {
     unsorted: "non trié",
     sortSummary: (columnLabel: string, direction: SortedDirection) =>
       `trié par ${columnLabel} en ordre ${ORDRE[direction]}`,
+    sortControl: "Trier",
+    sortColumn: (position: number) => `Colonne de tri ${position}`,
+    sortDirection: (position: number) => `Sens du tri ${position}`,
+    sortNone: "Aucune",
+    sortAscending: "Croissant",
+    sortDescending: "Décroissant",
+    sortsAnnouncement: (sorts: readonly SortedColumn[]) =>
+      `Tableau trié par ${listeDeTri(sorts)}`,
+    sortsSummary: (sorts: readonly SortedColumn[]) =>
+      `trié par ${listeDeTri(sorts)}`,
     pageSize: `Par page${NARROW_NO_BREAK_SPACE}:`,
     paginationNavigation: "Navigation dans les pages du tableau",
     firstPage: "Aller à la première page",
