@@ -113,6 +113,15 @@ describe("the catalogs", () => {
         common.clearRange("en-US", "Population", 25, 500),
         `the ${id} catalog`,
       ).toMatch(/Population(?=.*25)(?=.*500)/s);
+      expect(common.columnWidth("Country"), `the ${id} catalog`).toContain(
+        "Country",
+      );
+      expect(common.widthShare("en-US", 25), `the ${id} catalog`).toContain(
+        "25",
+      );
+      expect(common.widthSize("en-US", 240), `the ${id} catalog`).toContain(
+        "240",
+      );
     }
   });
 
@@ -296,6 +305,14 @@ describe("the catalogs", () => {
 
       expect(
         catalog.common.pageStatus(tag, 1, GROUPED),
+        `the ${id} catalog`,
+      ).toContain(grouped);
+      expect(
+        catalog.common.widthShare(tag, GROUPED),
+        `the ${id} catalog`,
+      ).toContain(grouped);
+      expect(
+        catalog.common.widthSize(tag, GROUPED),
         `the ${id} catalog`,
       ).toContain(grouped);
 

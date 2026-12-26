@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { readColumnWidths } from "./columnWidthStore";
+import { readColumnWidths, saveColumnWidths } from "./columnWidthStore";
 
 const IDS = ["name", "country"] as const;
 
@@ -46,5 +46,27 @@ describe("readColumnWidths", () => {
     localStorage.setItem("yart-column-widths-cities", stored);
 
     expect(readColumnWidths("cities", IDS)).toEqual(NONE);
+  });
+});
+
+describe("saveColumnWidths", () => {
+  it("writes one value under the dataset's own key", () => {
+    saveColumnWidths("films", SAVED);
+
+    expect(localStorage).toHaveLength(1);
+    expect(localStorage.getItem("yart-column-widths-films")).toBe(
+      JSON.stringify(SAVED),
+    );
+  });
+
+  it("does not throw when the write is refused", () => {
+    const write = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new Error("the quota is full");
+      });
+
+    expect(() => saveColumnWidths("films", SAVED)).not.toThrow();
+    expect(write).toHaveBeenCalledOnce();
   });
 });

@@ -73,6 +73,14 @@ export const fr = {
     lastPage: "Aller à la dernière page",
     searchName: "Rechercher",
     columnVisibility: "Colonnes",
+    columnWidths: "Largeur des colonnes",
+    columnWidth: (columnLabel: string) =>
+      `Largeur de la colonne ${columnLabel}`,
+    widthShare: (tag: string, percent: number) =>
+      `${numberFormatFor(tag).format(percent)} pour cent`,
+    widthSize: (tag: string, pixels: number) =>
+      `${numberFormatFor(tag).format(pixels)} pixels`,
+    resetWidths: "Réinitialiser la largeur des colonnes",
     filterControl: (columnLabel: string) => `Filtrer par ${columnLabel}`,
     filterFind: "Rechercher une valeur",
     filterBlank: "(vide)",

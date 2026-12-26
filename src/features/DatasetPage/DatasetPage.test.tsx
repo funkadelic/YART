@@ -1,4 +1,11 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { City } from "../../api/getCities";
@@ -9,6 +16,8 @@ import { en } from "../../i18n/catalogs/en";
 import { fr } from "../../i18n/catalogs/fr";
 import { collatorFor, numberFormatFor } from "../../i18n/format";
 import { setLocaleChoice } from "../../i18n/localeStore";
+import { layOutHeader } from "../../test/headerCells";
+import { setNarrow } from "../../test/matchMediaStub";
 import { required } from "../../test/required";
 import { buildCityColumns, cityRowId } from "../cities/cityColumns";
 import { CITY_PAGE } from "../cities/cityPage";
@@ -1425,6 +1434,155 @@ describe("DatasetPage", () => {
       );
 
       expect(second).not.toBe(first);
+    });
+  });
+
+  describe("Column widths", () => {
+    const KEY = "yart-column-widths-cities";
+
+    /** Five even columns over a 1000px table, so each holds 20 percent. */
+    const EVEN = [200, 200, 200, 200, 200];
+
+    /** A width on every column, adding up to 100. */
+    const SHARES = [
+      { columnId: "name", share: 40 },
+      { columnId: "country", share: 15 },
+      { columnId: "capital", share: 15 },
+      { columnId: "countryIso3", share: 15 },
+      { columnId: "population", share: 15 },
+    ];
+
+    const header = (name: string) => screen.getByRole("columnheader", { name });
+
+    /** The size asked for on a header's sort button. */
+    const sizeOf = (name: string) =>
+      within(header(name)).getByRole("button").style.minInlineSize;
+
+    /** What the page's key holds. */
+    const saved = (): unknown =>
+      JSON.parse(localStorage.getItem(KEY) ?? "null");
+
+    /** Opens the width panel, once its sliders are up. */
+    async function openPanel() {
+      const user = userEvent.setup({ delay: null });
+      await user.click(screen.getByText("Column widths"));
+      await screen.findAllByRole("slider");
+      return user;
+    }
+
+    /** Moves a column's slider, as a drag or a key press would. */
+    const slide = (column: string, value: number) =>
+      fireEvent.change(
+        screen.getByRole("slider", { name: `Width of ${column}` }),
+        { target: { value: String(value) } },
+      );
+
+    it("opens at the widths saved for its dataset", async () => {
+      localStorage.setItem(KEY, JSON.stringify({ wide: SHARES, narrow: [] }));
+
+      await renderPage();
+
+      expect(header("City").style.width).toBe("40%");
+      expect(header("Country").style.width).toBe("15%");
+    });
+
+    it("ignores the other dataset's key", async () => {
+      localStorage.setItem(
+        "yart-column-widths-films",
+        JSON.stringify({ wide: SHARES, narrow: [] }),
+      );
+
+      await renderPage();
+
+      expect(header("City").style.width).toBe("");
+    });
+
+    it("saves a change, keeping it out of the address, search and columns", async () => {
+      const built = vi.fn(buildCityColumns);
+      const config = {
+        ...pageWith(pagedFixture(60)),
+        buildColumns: built,
+      };
+      setLocaleChoice("en");
+      layOutHeader(EVEN);
+      render(<DatasetPage config={config} />);
+      await screen.findByRole("table");
+
+      const user = await openPanel();
+      slide("City", 25);
+
+      expect(window.location.search).toBe("");
+
+      await user.click(screen.getByRole("button", { name: "Population" }));
+      await user.click(screen.getByRole("button", { name: "Go to next page" }));
+      const address = window.location.search;
+      const rowIndexes = renderedRowIndexes();
+
+      slide("City", 30);
+
+      expect(saved()).toMatchObject({
+        wide: [
+          { columnId: "name", share: 30 },
+          { columnId: "country", share: 10 },
+          {},
+          {},
+          {},
+        ],
+        narrow: [],
+      });
+      expect(header("City").style.width).toBe("30%");
+      expect(window.location.search).toBe(address);
+      expect(renderedRowIndexes()).toEqual(rowIndexes);
+      expect(header("Population")).toHaveAttribute("aria-sort", "ascending");
+      expect(config.search).toHaveBeenCalledOnce();
+      expect(built).toHaveBeenCalledOnce();
+    });
+
+    it("keeps both layouts under one key and restores them", async () => {
+      layOutHeader(EVEN);
+      const { unmount } = await renderPage();
+      await openPanel();
+      slide("City", 25);
+
+      act(() => setNarrow(true));
+      slide("Country", 248);
+
+      expect(window.location.search).toBe("");
+      expect(saved()).toMatchObject({
+        wide: [{ columnId: "name", share: 25 }, {}, {}, {}, {}],
+        narrow: [{ columnId: "country", size: 248 }],
+      });
+
+      unmount();
+      await renderPage();
+
+      expect(sizeOf("Country")).toContain("248px");
+      act(() => setNarrow(false));
+      expect(header("City").style.width).toBe("25%");
+    });
+
+    it("writes nothing on opening the page or the panel", async () => {
+      const write = vi.spyOn(Storage.prototype, "setItem");
+      layOutHeader(EVEN);
+
+      await renderPage();
+      await openPanel();
+
+      expect(write).not.toHaveBeenCalled();
+    });
+
+    it("changes the widths on screen when the write is refused", async () => {
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new Error("site data is blocked");
+      });
+      layOutHeader(EVEN);
+      await renderPage();
+      await openPanel();
+
+      slide("City", 25);
+
+      expect(header("City").style.width).toBe("25%");
+      expect(window.location.search).toBe("");
     });
   });
 });

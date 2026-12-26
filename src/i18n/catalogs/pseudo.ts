@@ -67,6 +67,14 @@ export const pseudo = {
     lastPage: pseudoize(en.common.lastPage),
     searchName: pseudoize(en.common.searchName),
     columnVisibility: pseudoize(en.common.columnVisibility),
+    columnWidths: pseudoize(en.common.columnWidths),
+    columnWidth: (columnLabel: string) =>
+      pseudoize(en.common.columnWidth(columnLabel)),
+    widthShare: (tag: string, percent: number) =>
+      pseudoize(en.common.widthShare(tag, percent)),
+    widthSize: (tag: string, pixels: number) =>
+      pseudoize(en.common.widthSize(tag, pixels)),
+    resetWidths: pseudoize(en.common.resetWidths),
     filterControl: (columnLabel: string) =>
       pseudoize(en.common.filterControl(columnLabel)),
     filterFind: pseudoize(en.common.filterFind),

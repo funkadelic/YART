@@ -104,6 +104,13 @@ export const en = {
     lastPage: "Go to last page",
     searchName: "Search",
     columnVisibility: "Columns",
+    columnWidths: "Column widths",
+    columnWidth: (columnLabel: string) => `Width of ${columnLabel}`,
+    widthShare: (tag: string, percent: number) =>
+      `${numberFormatFor(tag).format(percent)} percent`,
+    widthSize: (tag: string, pixels: number) =>
+      `${numberFormatFor(tag).format(pixels)} pixels`,
+    resetWidths: "Reset column widths",
     filterControl: (columnLabel: string) => `Filter by ${columnLabel}`,
     filterFind: "Find a value",
     filterBlank: "(blank)",
