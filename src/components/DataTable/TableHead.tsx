@@ -4,7 +4,7 @@ import type { Column } from "./column.js";
 import type { ColumnShare, ColumnSize } from "./columnWidths.js";
 import { ResizeHandle } from "./ResizeHandle.js";
 import styles from "./TableHead.module.scss";
-import type { SortDirection } from "./tableState.js";
+import type { ColumnSort, SortDirection } from "./tableState.js";
 
 interface TableHeadProps<T, Id extends string> {
   readonly columns: readonly Column<T, Id>[];
@@ -18,19 +18,18 @@ interface TableHeadProps<T, Id extends string> {
   /** Puts a drag handle on every visible column but the last. */
   readonly onResize?:
     ((shares: readonly ColumnShare<Id>[]) => void) | undefined;
-  readonly sortColumnId: Id | null;
-  readonly sortDirection: SortDirection | null;
+  /** The sorts in effect, first sort first. */
+  readonly sorts: readonly ColumnSort<Id>[];
   readonly onSortChange: (columnId: Id) => void;
+  /** Takes a Shift+click, where the table sorts by several columns. */
+  readonly onSortToggle?: ((columnId: Id) => void) | undefined;
 }
 
-/** Only the sorted column carries the attribute; an inactive one omits it. */
-function ariaSort(
-  direction: SortDirection | null,
-): "ascending" | "descending" | undefined {
-  if (direction === "asc") return "ascending";
-  if (direction === "desc") return "descending";
-  return undefined;
-}
+/** The attribute's word for a direction. */
+const ARIA_SORT: Readonly<Record<SortDirection, "ascending" | "descending">> = {
+  asc: "ascending",
+  desc: "descending",
+};
 
 /** The header row. A share, where there is one, replaces the column's own width. */
 export function TableHead<T, Id extends string>({
@@ -40,9 +39,9 @@ export function TableHead<T, Id extends string>({
   shares,
   sizes,
   onResize,
-  sortColumnId,
-  sortDirection,
+  sorts,
   onSortChange,
+  onSortToggle,
 }: TableHeadProps<T, Id>) {
   const visibleIds = columns
     .map(({ id }) => id)
@@ -56,8 +55,10 @@ export function TableHead<T, Id extends string>({
       <tr aria-rowindex={1}>
         {columns.map((column, position) => {
           if (hiddenIds.includes(column.id)) return null;
-          const isActive = sortColumnId === column.id;
-          const columnDirection = isActive ? sortDirection : null;
+          const rank = sorts.findIndex(
+            ({ columnId }) => columnId === column.id,
+          );
+          const direction = sorts[rank]?.direction;
           const share = shares.find(
             ({ columnId }) => columnId === column.id,
           )?.share;
@@ -74,7 +75,11 @@ export function TableHead<T, Id extends string>({
               style={{
                 width: share === undefined ? column.width : `${share}%`,
               }}
-              aria-sort={ariaSort(columnDirection)}
+              // a11y: the first sort only, as the specification asks. The
+              // caption and the live region state the whole order.
+              aria-sort={
+                rank === 0 && direction ? ARIA_SORT[direction] : undefined
+              }
             >
               {
                 // a11y: the accessible name is the column label alone, so the
@@ -99,11 +104,33 @@ export function TableHead<T, Id extends string>({
                           minInlineSize: `calc(${size}px - 2 * var(--yart-space-4))`,
                         }
                   }
-                  onClick={() => onSortChange(column.id)}
+                  onClick={(event) => {
+                    if (event.shiftKey && onSortToggle) onSortToggle(column.id);
+                    else onSortChange(column.id);
+                  }}
+                  // Shift+press extends a text selection. Stopping that also
+                  // stops the focus, which is given back.
+                  onMouseDown={
+                    onSortToggle
+                      ? (event) => {
+                          if (!event.shiftKey) return;
+                          event.preventDefault();
+                          event.currentTarget.focus();
+                        }
+                      : undefined
+                  }
                 >
                   {column.label}
-                  {columnDirection === "asc" && <ChevronUpIcon />}
-                  {columnDirection === "desc" && <ChevronDownIcon />}
+                  {direction === "asc" && <ChevronUpIcon />}
+                  {direction === "desc" && <ChevronDownIcon />}
+                  {
+                    // a11y: hidden, so the button keeps its column's name.
+                    sorts.length > 1 && rank !== -1 ? (
+                      <span aria-hidden="true" className={styles.sortPosition}>
+                        {rank + 1}
+                      </span>
+                    ) : null
+                  }
                 </button>
               }
               {onResize && column.id !== lastId ? (

@@ -6,6 +6,7 @@ export type {
   DataTableProps,
   FilterLabels,
   PaginationLabels,
+  SortLabels,
 } from "./components/DataTable/DataTable.js";
 export type {
   ColumnShare,

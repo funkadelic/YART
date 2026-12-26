@@ -13,6 +13,7 @@ import { activeFilters, filterRows } from "./filterRows.js";
 import {
   effectiveHiddenIds,
   effectiveSorts,
+  toggledSorts,
   type ColumnFilter,
   type ColumnSort,
   type TableState,
@@ -26,6 +27,7 @@ import {
   type ColumnWidthLabels,
 } from "./ColumnWidthPanel.js";
 import { ColumnFilters, type FilterLabels } from "./ColumnFilters.js";
+import type { SortedColumn, SortLabels } from "./SortPanel.js";
 import { Pagination, type PaginationLabels } from "./Pagination.js";
 import { useColumnWidths } from "./useColumnWidths.js";
 import { useInlineOverflow } from "../../hooks/useInlineOverflow.js";
@@ -33,7 +35,7 @@ import { useSortedRows } from "../../hooks/useSortedRows.js";
 import { paginate } from "../paginate.js";
 import styles from "./DataTable.module.scss";
 
-export type { ColumnWidthLabels, FilterLabels, PaginationLabels };
+export type { ColumnWidthLabels, FilterLabels, PaginationLabels, SortLabels };
 
 /**
  * The one header row this table renders. ARIA counts it in aria-rowcount and
@@ -77,6 +79,8 @@ export interface DataTableLabels {
   readonly filters?: FilterLabels | undefined;
   /** The width controls' strings, shown only with onColumnWidthsChange too. */
   readonly columnWidths?: ColumnWidthLabels | undefined;
+  /** Strings for several sorts, used only with onSortsChange too. */
+  readonly sorts?: SortLabels | undefined;
   /** Handed on whole to the page controls below the table. */
   readonly pagination: PaginationLabels;
 }
@@ -96,6 +100,9 @@ export interface DataTableProps<T, Id extends string> {
   // instead of failing at the line that holds it.
   readonly state: TableState<NoInfer<Id>>;
   readonly onSortChange: (columnId: NoInfer<Id>) => void;
+  /** Lets Shift+click sort by up to three columns, given a sorts label group too. */
+  readonly onSortsChange?:
+    ((sorts: readonly ColumnSort<NoInfer<Id>>[]) => void) | undefined;
   readonly onPageChange: (page: number) => void;
   readonly onPageSizeChange: (pageSize: number) => void;
   /** Shows the column control, given a columnVisibility label too. */
@@ -222,17 +229,17 @@ function firstVisibleId<T, Id extends string>(
 /** A link can carry a sort nobody pressed, so hasSorted gates the first. */
 function sortAnnouncement(
   labels: DataTableLabels,
-  sortDirection: SortDirection | null,
+  sorted: readonly SortedColumn[],
   hasSorted: boolean,
-  activeLabel: string,
 ): string {
   if (!hasSorted) return "";
-  if (sortDirection && activeLabel) {
-    // The direction travels as a value, because which word it becomes is a
-    // fact about a language.
-    return labels.sortedAnnouncement(activeLabel, sortDirection);
-  }
-  return labels.sortClearedAnnouncement;
+  const [first] = sorted;
+  if (!first?.columnLabel) return labels.sortClearedAnnouncement;
+  // More than one sort is only in effect with the labels for it.
+  if (sorted.length > 1) return labels.sorts!.announcement(sorted);
+  // The direction travels as a value, because which word it becomes is a
+  // fact about a language.
+  return labels.sortedAnnouncement(first.columnLabel, first.direction);
 }
 
 /**
@@ -253,11 +260,12 @@ function resultsAnnouncement(
 /** Describes the sort for the caption, whose words differ from the region's. */
 function sortSummary(
   labels: DataTableLabels,
-  sortDirection: SortDirection | null,
-  activeLabel: string,
+  sorted: readonly SortedColumn[],
 ): string {
-  if (!sortDirection) return labels.unsorted;
-  return labels.sortSummary(activeLabel, sortDirection);
+  const [first] = sorted;
+  if (!first) return labels.unsorted;
+  if (sorted.length > 1) return labels.sorts!.summary(sorted);
+  return labels.sortSummary(first.columnLabel, first.direction);
 }
 
 /**
@@ -271,6 +279,7 @@ export function DataTable<T, Id extends string>({
   getRowId,
   state,
   onSortChange,
+  onSortsChange,
   onPageChange,
   onPageSizeChange,
   onHiddenColumnsChange,
@@ -297,13 +306,16 @@ export function DataTable<T, Id extends string>({
   );
 
   const columnIds = useMemo(() => columns.map(({ id }) => id), [columns]);
-  // ponytail: the first sort alone, until the table can show and change the
-  // rest. thenSortBy joins here.
-  const sortKeys = effectiveSorts(columnIds, {
+  const sortLabels = onSortsChange ? labels.sorts : undefined;
+  // Without the labels for it, a second sort could not be described, so it is
+  // not applied either.
+  const sorts = effectiveSorts(columnIds, {
     sortColumnId: state.sortColumnId,
     sortDirection: state.sortDirection,
-  }).map(({ columnId, direction }) => ({
-    // Effective ids are all known.
+    thenSortBy: sortLabels ? state.thenSortBy : undefined,
+  });
+  // Effective ids are all known.
+  const sortKeys = sorts.map(({ columnId, direction }) => ({
     column: columns.find((column) => column.id === columnId)!,
     direction,
   }));
@@ -336,10 +348,20 @@ export function DataTable<T, Id extends string>({
   // A running sort reads as busy the same way a refetch does.
   const busy = loading || sorting;
 
-  // The announcements name the column label, not the descriptor's id. It falls
-  // back to the empty string, so the composers below always hand over a string.
-  const activeLabel =
-    columns.find((column) => column.id === state.sortColumnId)?.label ?? "";
+  // The announcements name the column labels, not the descriptors' ids.
+  const sorted = sortKeys.map(({ column, direction }) => ({
+    columnLabel: column.label,
+    direction,
+  }));
+
+  // A full list comes back as it was, and reporting it would reset the page.
+  const toggleSort =
+    onSortsChange && sortLabels
+      ? (columnId: Id) => {
+          const next = toggledSorts(sorts, columnId);
+          if (next !== sorts) onSortsChange(next);
+        }
+      : undefined;
 
   // Passed beside the full column array, never as a filtered copy, which would
   // lose a sort on a hidden column.
@@ -406,10 +428,7 @@ export function DataTable<T, Id extends string>({
             aria-colcount={hiddenIds.length > 0 ? columns.length : undefined}
           >
             <caption id={captionId} className={styles.srOnly}>
-              {labels.caption(
-                sortedRows.length,
-                sortSummary(labels, state.sortDirection, activeLabel),
-              )}
+              {labels.caption(sortedRows.length, sortSummary(labels, sorted))}
             </caption>
             <TableHead
               columns={columns}
@@ -418,9 +437,9 @@ export function DataTable<T, Id extends string>({
               shares={widths.shares}
               sizes={widths.sizes}
               onResize={widths.onResize}
-              sortColumnId={state.sortColumnId}
-              sortDirection={state.sortDirection}
+              sorts={sorts}
               onSortChange={onSortChange}
+              onSortToggle={toggleSort}
             />
             <TableBody
               rows={paginatedData}
@@ -452,14 +471,7 @@ export function DataTable<T, Id extends string>({
       {/* a11y: Live region for announcing sort changes */}
       <div aria-live="polite" aria-atomic="true" className={styles.srOnly}>
         {/* Announced once the new order is on screen. */}
-        {sorting
-          ? ""
-          : sortAnnouncement(
-              labels,
-              state.sortDirection,
-              state.hasSorted,
-              activeLabel,
-            )}
+        {sorting ? "" : sortAnnouncement(labels, sorted, state.hasSorted)}
       </div>
       {/* a11y: mounted unconditionally, outside the branch that renders the
           table. A live region created with its message already in it announces

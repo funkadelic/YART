@@ -27,3 +27,8 @@
 .sortButtonNumeric {
   margin-inline-start: auto;
 }
+
+// Which sort a column is, beside its arrow, while there are several.
+.sortPosition {
+  font-size: var(--yart-font-size-sm);
+}
