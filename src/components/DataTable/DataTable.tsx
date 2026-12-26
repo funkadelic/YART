@@ -12,9 +12,7 @@ import type { ColumnWidths } from "./columnWidths.js";
 import { activeFilters, filterRows } from "./filterRows.js";
 import {
   effectiveHiddenIds,
-  effectiveSorts,
   laterSortsKey,
-  toggledSorts,
   type ColumnFilter,
   type ColumnSort,
   type TableState,
@@ -30,6 +28,7 @@ import {
 import { ColumnFilters, type FilterLabels } from "./ColumnFilters.js";
 import { SortPanel, type SortedColumn, type SortLabels } from "./SortPanel.js";
 import { Pagination, type PaginationLabels } from "./Pagination.js";
+import { tableSorts } from "./tableSorts.js";
 import { useColumnWidths } from "./useColumnWidths.js";
 import { useInlineOverflow } from "../../hooks/useInlineOverflow.js";
 import { useSortedRows } from "../../hooks/useSortedRows.js";
@@ -310,24 +309,13 @@ export function DataTable<T, Id extends string>({
   );
 
   const columnIds = useMemo(() => columns.map(({ id }) => id), [columns]);
-  const sortLabels = onSortsChange ? labels.sorts : undefined;
-  // Without the labels for it, a second sort could not be described, so it is
-  // not applied either.
-  const sorts = effectiveSorts(columnIds, {
-    sortColumnId: state.sortColumnId,
-    sortDirection: state.sortDirection,
-    thenSortBy: sortLabels ? state.thenSortBy : undefined,
-  });
-  // Effective ids are all known.
-  const sortKeys = sorts.map(({ columnId, direction }) => ({
-    column: columns.find((column) => column.id === columnId)!,
-    direction,
-  }));
-  const { sortedRows, sorting } = useSortedRows(
-    filteredRows,
-    sortKeys,
-    getRowId,
+  const { sorts, keys, sorted, several } = tableSorts(
+    columns,
+    state,
+    onSortsChange,
+    labels.sorts,
   );
+  const { sortedRows, sorting } = useSortedRows(filteredRows, keys, getRowId);
 
   // The clamped page is for reading, never stored.
   const { paginatedData, totalPages, effectivePage } = useMemo(
@@ -349,21 +337,6 @@ export function DataTable<T, Id extends string>({
 
   // A running sort reads as busy the same way a refetch does.
   const busy = loading || sorting;
-
-  // The announcements name the column labels, not the descriptors' ids.
-  const sorted = sortKeys.map(({ column, direction }) => ({
-    columnLabel: column.label,
-    direction,
-  }));
-
-  // A full list comes back as it was, and reporting it would reset the page.
-  const toggleSort =
-    onSortsChange && sortLabels
-      ? (columnId: Id) => {
-          const next = toggledSorts(sorts, columnId);
-          if (next !== sorts) onSortsChange(next);
-        }
-      : undefined;
 
   // Passed beside the full column array, never as a filtered copy, which would
   // lose a sort on a hidden column.
@@ -441,7 +414,7 @@ export function DataTable<T, Id extends string>({
               onResize={widths.onResize}
               sorts={sorts}
               onSortChange={onSortChange}
-              onSortToggle={toggleSort}
+              onSortToggle={several?.toggle}
             />
             <TableBody
               rows={paginatedData}
@@ -500,14 +473,13 @@ export function DataTable<T, Id extends string>({
         datasetReady={datasetReady}
         label={labels.columnVisibility}
       />
-      {datasetReady && onSortsChange && sortLabels ? (
-        <SortPanel
-          columns={columns}
-          sorts={sorts}
-          onSortsChange={onSortsChange}
-          labels={sortLabels}
-        />
-      ) : null}
+      <SortPanel
+        columns={columns}
+        sorts={sorts}
+        onSortsChange={several?.change}
+        datasetReady={datasetReady}
+        labels={several?.labels}
+      />
       <ColumnFilters
         rows={rows}
         columns={columns}

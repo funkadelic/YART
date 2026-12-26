@@ -120,12 +120,35 @@ function SortFields<T, Id extends string>({
   );
 }
 
-/** A disclosure of native selects, which sorts without a Shift+click. */
-export function SortPanel<T, Id extends string>(props: SortPanelProps<T, Id>) {
+/**
+ * A disclosure of native selects, which sorts without a Shift+click. Nothing
+ * until the rows have arrived and both the handler and the labels are there.
+ */
+export function SortPanel<T, Id extends string>({
+  columns,
+  sorts,
+  onSortsChange,
+  datasetReady,
+  labels,
+}: Pick<SortPanelProps<T, Id>, "columns" | "sorts"> & {
+  readonly onSortsChange: SortPanelProps<T, Id>["onSortsChange"] | undefined;
+  readonly datasetReady: boolean;
+  readonly labels: SortLabels | undefined;
+}) {
+  if (!datasetReady || !onSortsChange || !labels) return null;
+
   return (
     <div className={styles.filters}>
-      <Disclosure label={props.labels.control}>
-        {(summaryId) => <SortFields {...props} labelledBy={summaryId} />}
+      <Disclosure label={labels.control}>
+        {(summaryId) => (
+          <SortFields
+            columns={columns}
+            sorts={sorts}
+            onSortsChange={onSortsChange}
+            labels={labels}
+            labelledBy={summaryId}
+          />
+        )}
       </Disclosure>
     </div>
   );
