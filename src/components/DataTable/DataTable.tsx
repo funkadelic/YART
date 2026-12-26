@@ -293,11 +293,12 @@ export function DataTable<T, Id extends string>({
     [rows, columns, filters],
   );
 
+  const sortColumn = columns.find((column) => column.id === state.sortColumnId);
   const { sortedRows, sorting } = useSortedRows(
     filteredRows,
-    columns,
-    state.sortColumnId,
-    state.sortDirection,
+    sortColumn && state.sortDirection
+      ? [{ column: sortColumn, direction: state.sortDirection }]
+      : [],
     getRowId,
   );
 
@@ -324,8 +325,7 @@ export function DataTable<T, Id extends string>({
 
   // The announcements name the column label, not the descriptor's id. It falls
   // back to the empty string, so the composers below always hand over a string.
-  const activeLabel =
-    columns.find((column) => column.id === state.sortColumnId)?.label ?? "";
+  const activeLabel = sortColumn?.label ?? "";
 
   const columnIds = useMemo(() => columns.map(({ id }) => id), [columns]);
   // Passed beside the full column array, never as a filtered copy, which would

@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 
-import type { Column } from "../components/DataTable/column.js";
+import { sameSorts, type SortKey } from "../components/DataTable/sortRows.js";
 import {
   cachedSortedRows,
   sortRowsCached,
   storeSortedRows,
 } from "../components/DataTable/sortRowsCached.js";
 import { sortRowsSliced } from "../components/DataTable/sortRowsSliced.js";
-import type { SortDirection } from "../components/DataTable/tableState.js";
 
 /**
  * The largest set sorted inside the render. At 4x slowdown, 5,000 rows sort in
@@ -18,8 +17,7 @@ export const SYNC_SORT_ROWS = 5_000;
 /** An order put on screen and the inputs it was sorted from. */
 interface Settled<T, Id extends string> {
   readonly rows: readonly T[] | undefined;
-  readonly column: Column<T, Id> | undefined;
-  readonly direction: SortDirection | null;
+  readonly sorts: readonly SortKey<T, Id>[];
   readonly getRowId: ((row: T) => string) | undefined;
   readonly sorted: readonly T[];
 }
@@ -30,21 +28,22 @@ interface Settled<T, Id extends string> {
  */
 export function useSortedRows<T, Id extends string>(
   rows: readonly T[],
-  columns: readonly Column<T, Id>[],
-  columnId: Id | null,
-  direction: SortDirection | null,
+  sorts: readonly SortKey<T, Id>[],
   getRowId: (row: T) => string,
 ): { sortedRows: readonly T[]; sorting: boolean } {
-  const column = columns.find((candidate) => candidate.id === columnId);
+  // The first list with these keys, so an equal new one restarts nothing.
+  const [held, setHeld] = useState(sorts);
+  const keys = sameSorts(held, sorts) ? held : sorts;
+  if (keys !== held) setHeld(keys);
 
   // The order when it is available inside the render, else null.
   const ready = useMemo(() => {
-    if (!column || !direction) return rows;
+    if (keys.length === 0) return rows;
     if (rows.length <= SYNC_SORT_ROWS) {
-      return sortRowsCached(rows, column, direction, getRowId);
+      return sortRowsCached(rows, keys, getRowId);
     }
-    return cachedSortedRows(rows, column, direction, getRowId) ?? null;
-  }, [rows, column, direction, getRowId]);
+    return cachedSortedRows(rows, keys, getRowId) ?? null;
+  }, [rows, keys, getRowId]);
 
   // A failed pass is rethrown during render, so the nearest error boundary catches it.
   const [failure, setFailure] = useState<Error | null>(null);
@@ -53,18 +52,16 @@ export function useSortedRows<T, Id extends string>(
     ready === null
       ? {
           rows: undefined,
-          column: undefined,
-          direction: null,
+          sorts: [],
           getRowId: undefined,
           sorted: [],
         }
-      : { rows, column, direction, getRowId, sorted: ready },
+      : { rows, sorts: keys, getRowId, sorted: ready },
   );
 
   const matches =
     settled.rows === rows &&
-    settled.column === column &&
-    settled.direction === direction &&
+    sameSorts(settled.sorts, keys) &&
     settled.getRowId === getRowId;
   const current = ready ?? (matches ? settled.sorted : null);
 
@@ -75,26 +72,19 @@ export function useSortedRows<T, Id extends string>(
     ready.length > 0 &&
     (ready !== settled.sorted || !matches)
   ) {
-    setSettled({ rows, column, direction, getRowId, sorted: ready });
+    setSettled({ rows, sorts: keys, getRowId, sorted: ready });
   }
 
   useEffect(() => {
-    // Column and direction are always set when ready is null; checked to narrow.
-    if (ready !== null || !column || !direction) return;
+    if (ready !== null) return;
 
     let cancelled = false;
-    void sortRowsSliced(
-      rows,
-      column,
-      direction,
-      getRowId,
-      () => cancelled,
-    ).then(
+    void sortRowsSliced(rows, keys, getRowId, () => cancelled).then(
       (sorted) => {
         // A pass that never yielded can finish after its cleanup ran.
         if (!sorted || cancelled) return;
-        storeSortedRows(rows, column, direction, getRowId, sorted);
-        setSettled({ rows, column, direction, getRowId, sorted });
+        storeSortedRows(rows, keys, getRowId, sorted);
+        setSettled({ rows, sorts: keys, getRowId, sorted });
       },
       (error: unknown) => {
         setFailure(new Error("The sort failed.", { cause: error }));
@@ -103,7 +93,7 @@ export function useSortedRows<T, Id extends string>(
     return () => {
       cancelled = true;
     };
-  }, [ready, rows, column, direction, getRowId]);
+  }, [ready, rows, keys, getRowId]);
 
   if (failure) throw failure;
 

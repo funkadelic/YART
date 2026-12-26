@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { collatorFor } from "../../i18n/format";
 import { columns } from "./column";
 import { rowComparator, sortRows } from "./sortRows";
+import { by } from "../../test/sortKeys";
 
 /**
  * A row type this module could plausibly be handed and the application never
@@ -61,7 +62,7 @@ describe("sortRows", () => {
   it("returns an empty set without consulting the column", () => {
     const { column, calls } = recordingColumn();
 
-    expect(sortRows([], column, "asc", partId)).toEqual([]);
+    expect(sortRows([], by(column, "asc"), partId)).toEqual([]);
     expect(calls).toEqual([]);
   });
 
@@ -69,27 +70,21 @@ describe("sortRows", () => {
     const { column, calls } = recordingColumn();
     const rows = [part("a", "north", 1)];
 
-    expect(sortRows(rows, column, "asc", partId)).toEqual(rows);
+    expect(sortRows(rows, by(column, "asc"), partId)).toEqual(rows);
     expect(calls).toEqual([]);
   });
 
-  it("hands back the same array when there is no direction", () => {
+  it("hands back the same array when there is no key", () => {
     const rows = [part("b", "south", 2), part("a", "north", 1)];
 
     // Identity, not equality: an unsorted table should not pay for a copy.
-    expect(sortRows(rows, REGION, null, partId)).toBe(rows);
-  });
-
-  it("hands back the same array when there is no column", () => {
-    const rows = [part("b", "south", 2), part("a", "north", 1)];
-
-    expect(sortRows(rows, undefined, "asc", partId)).toBe(rows);
+    expect(sortRows(rows, [], partId)).toBe(rows);
   });
 
   it("leaves the array it was given in its original order", () => {
     const rows = [part("b", "south", 2), part("a", "north", 1)];
 
-    const sorted = sortRows(rows, REGION, "asc", partId);
+    const sorted = sortRows(rows, by(REGION, "asc"), partId);
 
     expect(sorted).not.toBe(rows);
     expect(rows.map(partId)).toEqual(["b", "a"]);
@@ -105,12 +100,12 @@ describe("sortRows", () => {
       part("b", "north", 2),
     ];
 
-    expect(sortRows(rows, REGION, "asc", partId).map(partId)).toEqual([
+    expect(sortRows(rows, by(REGION, "asc"), partId).map(partId)).toEqual([
       "a",
       "b",
       "c",
     ]);
-    expect(sortRows(rows, REGION, "desc", partId).map(partId)).toEqual([
+    expect(sortRows(rows, by(REGION, "desc"), partId).map(partId)).toEqual([
       "a",
       "b",
       "c",
@@ -123,11 +118,11 @@ describe("sortRows", () => {
     const light = part("a", "north", 1);
     const heavy = part("a", "north", 2);
 
-    expect(sortRows([light, heavy], REGION, "asc", partId)).toEqual([
+    expect(sortRows([light, heavy], by(REGION, "asc"), partId)).toEqual([
       light,
       heavy,
     ]);
-    expect(sortRows([heavy, light], REGION, "asc", partId)).toEqual([
+    expect(sortRows([heavy, light], by(REGION, "asc"), partId)).toEqual([
       heavy,
       light,
     ]);
@@ -138,7 +133,7 @@ describe("sortRows", () => {
   it("reports rows sharing a column value and an identity as equal", () => {
     const light = part("a", "north", 1);
     const heavy = part("a", "north", 2);
-    const compare = rowComparator(REGION, "asc", partId);
+    const compare = rowComparator(by(REGION, "asc"), partId);
 
     expect(compare(light, heavy)).toBe(0);
     expect(compare(heavy, light)).toBe(0);
@@ -154,11 +149,11 @@ describe("sortRows", () => {
 
     const expected = ["c", "a", "b"];
 
-    expect(sortRows([north, south, east], REGION, "asc", partId)).toEqual(
-      sortRows([east, north, south], REGION, "asc", partId),
+    expect(sortRows([north, south, east], by(REGION, "asc"), partId)).toEqual(
+      sortRows([east, north, south], by(REGION, "asc"), partId),
     );
     expect(
-      sortRows([south, east, north], REGION, "asc", partId).map(partId),
+      sortRows([south, east, north], by(REGION, "asc"), partId).map(partId),
     ).toEqual(expected);
   });
 
@@ -166,7 +161,7 @@ describe("sortRows", () => {
     const { column, calls } = recordingColumn();
     const rows = [part("a", "north", 1), part("b", "south", 2)];
 
-    const sorted = sortRows(rows, column, "asc", partId);
+    const sorted = sortRows(rows, by(column, "asc"), partId);
 
     expect(calls.length).toBeGreaterThan(0);
     // The default would order north before south ascending. The supplied
@@ -178,7 +173,7 @@ describe("sortRows", () => {
     const { column, calls } = recordingColumn();
     const rows = [part("a", "north", 1), part("b", "south", 2)];
 
-    sortRows(rows, column, "desc", partId);
+    sortRows(rows, by(column, "desc"), partId);
 
     // Which row the engine passes first is the engine's own business, so the
     // case asserts only that both reached the comparator and that the direction
@@ -199,12 +194,12 @@ describe("sortRows", () => {
       part("c", "south", 3),
     ];
 
-    expect(sortRows(rows, REGION, "asc", partId).map(partId)).toEqual([
+    expect(sortRows(rows, by(REGION, "asc"), partId).map(partId)).toEqual([
       "b",
       "c",
       "a",
     ]);
-    expect(sortRows(rows, REGION, "desc", partId).map(partId)).toEqual([
+    expect(sortRows(rows, by(REGION, "desc"), partId).map(partId)).toEqual([
       "c",
       "b",
       "a",
@@ -217,13 +212,31 @@ describe("sortRows", () => {
     // in.
     const rows = [part("a", "north", 10), part("b", "south", 9)];
 
-    expect(sortRows(rows, WEIGHT, "asc", partId).map(partId)).toEqual([
+    expect(sortRows(rows, by(WEIGHT, "asc"), partId).map(partId)).toEqual([
       "b",
       "a",
     ]);
-    expect(sortRows(rows, WEIGHT, "desc", partId).map(partId)).toEqual([
+    expect(sortRows(rows, by(WEIGHT, "desc"), partId).map(partId)).toEqual([
       "a",
       "b",
     ]);
+  });
+
+  it("breaks a tie on the first key by the second, in its own direction", () => {
+    const rows = [
+      part("a", "south", 1),
+      part("b", "north", 1),
+      part("c", "north", 3),
+      part("d", "", 2),
+      part("e", "north", 1),
+    ];
+    const sorted = sortRows(
+      rows,
+      [...by(REGION, "asc"), ...by(WEIGHT, "desc")],
+      partId,
+    );
+
+    // The blank region stays last, and the two full ties fall to identity.
+    expect(sorted.map(partId)).toEqual(["c", "b", "e", "a", "d"]);
   });
 });

@@ -5,6 +5,7 @@ import { collatorFor } from "../../i18n/format";
 import { columns } from "./column";
 import { sortRows } from "./sortRows";
 import { sortRowsCached } from "./sortRowsCached";
+import { by } from "../../test/sortKeys";
 
 // Fixed seed, so a failure names an input that can be run again and the gate
 // cannot flake. Change it to search elsewhere.
@@ -39,6 +40,11 @@ const parts = fc.uniqueArray(
   { selector: (part) => part.sku },
 );
 
+const sorts = fc.array(fc.record({ column, direction }), {
+  minLength: 1,
+  maxLength: 3,
+});
+
 // A set paired with any shuffled subarray of it, as a search result would be.
 const withSubset = parts.chain((rows) =>
   fc.tuple(fc.constant(rows), fc.shuffledSubarray(rows)),
@@ -52,16 +58,34 @@ describe("sortRowsCached", () => {
         column,
         direction,
         ([rows, subset], sortBy, sortDirection) => {
-          sortRowsCached(rows, sortBy, "asc", partId);
-          sortRowsCached(rows, sortBy, "desc", partId);
+          sortRowsCached(rows, by(sortBy, "asc"), partId);
+          sortRowsCached(rows, by(sortBy, "desc"), partId);
 
           expect(
-            sortRowsCached(subset, sortBy, sortDirection, partId).map(partId),
+            sortRowsCached(subset, by(sortBy, sortDirection), partId).map(
+              partId,
+            ),
           ).toEqual(
-            sortRows(subset, sortBy, sortDirection, partId).map(partId),
+            sortRows(subset, by(sortBy, sortDirection), partId).map(partId),
           );
         },
       ),
+      RUNS,
+    );
+  });
+
+  it("matches a fresh sort over one to three keys, warm or cold", () => {
+    fc.assert(
+      fc.property(withSubset, sorts, sorts, ([rows, subset], warmed, keys) => {
+        // Another key list first, which must not answer for this one.
+        sortRowsCached(rows, warmed, partId);
+
+        for (const set of [subset, rows, subset]) {
+          expect(sortRowsCached(set, keys, partId).map(partId)).toEqual(
+            sortRows(set, keys, partId).map(partId),
+          );
+        }
+      }),
       RUNS,
     );
   });

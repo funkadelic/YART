@@ -5,6 +5,7 @@ import { collatorFor } from "../../i18n/format";
 import { columns } from "./column";
 import { sortRows } from "./sortRows";
 import type { SortDirection } from "./tableState";
+import { by } from "../../test/sortKeys";
 
 // Fixed seed, so a failure names an input that can be run again and the gate
 // cannot flake. Change it to search elsewhere.
@@ -37,6 +38,12 @@ const sortable = fc.constantFrom(
 
 const direction = fc.constantFrom("asc" as const, "desc" as const);
 
+// One to three keys, a column possibly named twice.
+const sorts = fc.array(fc.record({ column, direction }), {
+  minLength: 1,
+  maxLength: 3,
+});
+
 const partId = (part: Part) => part.sku;
 
 // Both sortable fields come from a handful of values, so most generated sets
@@ -67,7 +74,7 @@ describe("sortRows", () => {
   it("hands back the rows it was given and no others", () => {
     fc.assert(
       fc.property(parts, column, direction, (rows, sortBy, sortDirection) => {
-        const sorted = sortRows(rows, sortBy, sortDirection, partId);
+        const sorted = sortRows(rows, by(sortBy, sortDirection), partId);
 
         expect(sorted).toHaveLength(rows.length);
         expect(sorted.map(partId).toSorted()).toEqual(
@@ -86,8 +93,10 @@ describe("sortRows", () => {
         direction,
         ([rows, shuffled], sortBy, sortDirection) => {
           expect(
-            sortRows(shuffled, sortBy, sortDirection, partId).map(partId),
-          ).toEqual(sortRows(rows, sortBy, sortDirection, partId).map(partId));
+            sortRows(shuffled, by(sortBy, sortDirection), partId).map(partId),
+          ).toEqual(
+            sortRows(rows, by(sortBy, sortDirection), partId).map(partId),
+          );
         },
       ),
       RUNS,
@@ -102,7 +111,7 @@ describe("sortRows", () => {
     fc.assert(
       fc.property(parts, sortable, (rows, { column: sortBy, keyOf }) => {
         const present = (direction: SortDirection) =>
-          sortRows(rows, sortBy, direction, partId)
+          sortRows(rows, by(sortBy, direction), partId)
             .map(keyOf)
             .filter((key) => key !== "");
 
@@ -115,11 +124,30 @@ describe("sortRows", () => {
   it("leaves an order it already produced alone", () => {
     fc.assert(
       fc.property(parts, column, direction, (rows, sortBy, sortDirection) => {
-        const sorted = sortRows(rows, sortBy, sortDirection, partId);
+        const sorted = sortRows(rows, by(sortBy, sortDirection), partId);
 
         expect(
-          sortRows(sorted, sortBy, sortDirection, partId).map(partId),
+          sortRows(sorted, by(sortBy, sortDirection), partId).map(partId),
         ).toEqual(sorted.map(partId));
+      }),
+      RUNS,
+    );
+  });
+
+  it("chains keys as stable sorts applied from the last to the first", () => {
+    fc.assert(
+      fc.property(parts, sorts, (rows, keys) => {
+        // Identity order first, which every later stable sort preserves in ties.
+        let expected = rows.toSorted((a, b) => (a.sku < b.sku ? -1 : 1));
+        for (const { column: sortBy, direction } of keys.toReversed()) {
+          expected = expected.toSorted((a, b) =>
+            sortBy.compare(a, b, direction),
+          );
+        }
+
+        expect(sortRows(rows, keys, partId).map(partId)).toEqual(
+          expected.map(partId),
+        );
       }),
       RUNS,
     );

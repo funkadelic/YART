@@ -1,29 +1,49 @@
 import type { Column } from "./column.js";
 import type { SortDirection } from "./tableState.js";
 
+/** One key of a sort: a column and which way it runs. */
+export interface SortKey<T, Id extends string> {
+  readonly column: Column<T, Id>;
+  readonly direction: SortDirection;
+}
+
+/** Whether two key lists name the same columns and directions, in order. */
+export function sameSorts<T, Id extends string>(
+  a: readonly SortKey<T, Id>[],
+  b: readonly SortKey<T, Id>[],
+): boolean {
+  return (
+    a.length === b.length &&
+    a.every(
+      ({ column, direction }, at) =>
+        column === b[at]?.column && direction === b[at].direction,
+    )
+  );
+}
+
 /** Row identity is a table-level prop, so the tiebreak lives here. */
 export function sortRows<T, Id extends string>(
   rows: readonly T[],
-  column: Column<T, Id> | undefined,
-  direction: SortDirection | null,
+  sorts: readonly SortKey<T, Id>[],
   getRowId: (row: T) => string,
 ): readonly T[] {
-  if (!column || !direction) return rows;
+  if (sorts.length === 0) return rows;
 
   // The resolved collection is module-cached and shared, so it is treated as
   // immutable and the sort runs over a copy.
-  return rows.toSorted(rowComparator(column, direction, getRowId));
+  return rows.toSorted(rowComparator(sorts, getRowId));
 }
 
-/** The column's comparison, then the identity tiebreak: a strict total order. */
+/** Each key's comparison in turn, then the identity tiebreak: a strict total order. */
 export function rowComparator<T, Id extends string>(
-  column: Column<T, Id>,
-  direction: SortDirection,
+  sorts: readonly SortKey<T, Id>[],
   getRowId: (row: T) => string,
 ): (a: T, b: T) => number {
   return (a, b) => {
-    const comparison = column.compare(a, b, direction);
-    if (comparison !== 0) return comparison;
+    for (const { column, direction } of sorts) {
+      const comparison = column.compare(a, b, direction);
+      if (comparison !== 0) return comparison;
+    }
 
     return compareIdentities(getRowId(a), getRowId(b));
   };

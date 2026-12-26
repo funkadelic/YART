@@ -5,6 +5,7 @@ import { collatorFor } from "../../i18n/format";
 import { columns } from "./column";
 import { sortRows } from "./sortRows";
 import { sortRowsSliced } from "./sortRowsSliced";
+import { by } from "../../test/sortKeys";
 
 // Fixed seed, so a failure names an input that can be run again and the gate
 // cannot flake. Change it to search elsewhere.
@@ -39,6 +40,11 @@ const parts = fc.uniqueArray(
   { selector: (part) => part.sku },
 );
 
+const sorts = fc.array(fc.record({ column, direction }), {
+  minLength: 1,
+  maxLength: 3,
+});
+
 // Short runs, so small sets still reach several merge passes.
 const runLength = fc.integer({ min: 1, max: 4 });
 
@@ -53,18 +59,36 @@ describe("sortRowsSliced", () => {
         async (rows, sortBy, sortDirection, run) => {
           const sliced = await sortRowsSliced(
             rows,
-            sortBy,
-            sortDirection,
+            by(sortBy, sortDirection),
             partId,
             () => false,
             run,
           );
 
           expect(sliced?.map(partId)).toEqual(
-            sortRows(rows, sortBy, sortDirection, partId).map(partId),
+            sortRows(rows, by(sortBy, sortDirection), partId).map(partId),
           );
         },
       ),
+      RUNS,
+    );
+  });
+
+  it("produces the order sortRows does over one to three keys", async () => {
+    await fc.assert(
+      fc.asyncProperty(parts, sorts, runLength, async (rows, keys, run) => {
+        const sliced = await sortRowsSliced(
+          rows,
+          keys,
+          partId,
+          () => false,
+          run,
+        );
+
+        expect(sliced?.map(partId)).toEqual(
+          sortRows(rows, keys, partId).map(partId),
+        );
+      }),
       RUNS,
     );
   });

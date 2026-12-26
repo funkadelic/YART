@@ -23,6 +23,7 @@ import { buildCityColumns, cityRowId } from "../cities/cityColumns";
 import { CITY_PAGE } from "../cities/cityPage";
 import { buildTableLabels } from "../tableLabels";
 import { DatasetPage } from "./DatasetPage";
+import { by } from "../../test/sortKeys";
 
 // A spy that delegates to the real builder, so every case in this file goes on
 // exercising the shipping labels. The table holds the object it returns across
@@ -319,7 +320,7 @@ describe("DatasetPage", () => {
         "the name column",
       );
       const sortedFirst = required(
-        sortRows(rows, name, "asc", cityRowId)[0],
+        sortRows(rows, by(name, "asc"), cityRowId)[0],
         "the first sorted city",
       );
       const { container } = await renderPage(rows);
@@ -362,7 +363,7 @@ describe("DatasetPage", () => {
         "the name column",
       );
       const sortedFirst = required(
-        sortRows(rows, name, "asc", cityRowId)[0],
+        sortRows(rows, by(name, "asc"), cityRowId)[0],
         "the first sorted city",
       );
       const { container } = render(<DatasetPage config={pageWith(rows)} />);

@@ -1,6 +1,4 @@
-import type { Column } from "./column.js";
-import { rowComparator } from "./sortRows.js";
-import type { SortDirection } from "./tableState.js";
+import { rowComparator, type SortKey } from "./sortRows.js";
 
 /** Rows per run sorted natively before the merge passes begin. */
 const RUN_LENGTH = 1024;
@@ -90,17 +88,12 @@ function yieldToMain(): Promise<void> {
  */
 export async function sortRowsSliced<T, Id extends string>(
   rows: readonly T[],
-  column: Column<T, Id>,
-  direction: SortDirection,
+  sorts: readonly SortKey<T, Id>[],
   getRowId: (row: T) => string,
   isCancelled: () => boolean,
   runLength = RUN_LENGTH,
 ): Promise<readonly T[] | undefined> {
-  const steps = mergeSort(
-    rows,
-    rowComparator(column, direction, getRowId),
-    runLength,
-  );
+  const steps = mergeSort(rows, rowComparator(sorts, getRowId), runLength);
   let deadline = performance.now() + SLICE_MS;
 
   for (;;) {

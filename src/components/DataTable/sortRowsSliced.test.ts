@@ -4,6 +4,7 @@ import { collatorFor } from "../../i18n/format";
 import { columns } from "./column";
 import { sortRows } from "./sortRows";
 import { sortRowsSliced } from "./sortRowsSliced";
+import { by } from "../../test/sortKeys";
 
 /** The same generic row shape the sortRows suite uses. */
 interface Part {
@@ -50,15 +51,14 @@ describe("sortRowsSliced", () => {
     for (const direction of ["asc", "desc"] as const) {
       const sliced = await sortRowsSliced(
         MIXED,
-        region,
-        direction,
+        by(region, direction),
         partId,
         running,
         2,
       );
 
       expect(sliced?.map(partId)).toEqual(
-        sortRows(MIXED, region, direction, partId).map(partId),
+        sortRows(MIXED, by(region, direction), partId).map(partId),
       );
     }
   });
@@ -71,15 +71,14 @@ describe("sortRowsSliced", () => {
 
     const sliced = await sortRowsSliced(
       MIXED,
-      region,
-      "asc",
+      by(region, "asc"),
       partId,
       running,
       2,
     );
 
     expect(sliced?.map(partId)).toEqual(
-      sortRows(MIXED, region, "asc", partId).map(partId),
+      sortRows(MIXED, by(region, "asc"), partId).map(partId),
     );
     expect(sliced?.map(partId)).toEqual(["e", "a", "b", "c", "g", "d", "f"]);
   });
@@ -90,10 +89,15 @@ describe("sortRowsSliced", () => {
       part(String((at * 7) % 2100).padStart(4, "0"), "", at % 13),
     );
 
-    const sliced = await sortRowsSliced(rows, weight, "desc", partId, running);
+    const sliced = await sortRowsSliced(
+      rows,
+      by(weight, "desc"),
+      partId,
+      running,
+    );
 
     expect(sliced?.map(partId)).toEqual(
-      sortRows(rows, weight, "desc", partId).map(partId),
+      sortRows(rows, by(weight, "desc"), partId).map(partId),
     );
   });
 
@@ -102,7 +106,7 @@ describe("sortRowsSliced", () => {
     const region = col().key("region", { label: "Region" });
 
     await expect(
-      sortRowsSliced(MIXED, region, "asc", partId, () => true, 2),
+      sortRowsSliced(MIXED, by(region, "asc"), partId, () => true, 2),
     ).resolves.toBeUndefined();
   });
 
@@ -114,15 +118,14 @@ describe("sortRowsSliced", () => {
 
     const sliced = await sortRowsSliced(
       MIXED,
-      region,
-      "asc",
+      by(region, "asc"),
       partId,
       running,
       2,
     );
 
     expect(sliced?.map(partId)).toEqual(
-      sortRows(MIXED, region, "asc", partId).map(partId),
+      sortRows(MIXED, by(region, "asc"), partId).map(partId),
     );
     expect(yieldToMain).toHaveBeenCalled();
   });
@@ -134,15 +137,14 @@ describe("sortRowsSliced", () => {
 
     const sliced = await sortRowsSliced(
       MIXED,
-      region,
-      "asc",
+      by(region, "asc"),
       partId,
       running,
       2,
     );
 
     expect(sliced?.map(partId)).toEqual(
-      sortRows(MIXED, region, "asc", partId).map(partId),
+      sortRows(MIXED, by(region, "asc"), partId).map(partId),
     );
   });
 });
