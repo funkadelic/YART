@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_TABLE_STATE,
   PAGE_SIZE_OPTIONS,
+  applyTableAction,
+  effectiveSorts,
   type TableState,
 } from "./tableState";
 import { parseTableState, serializeTableState } from "./tableStateUrl";
@@ -24,6 +26,7 @@ const OWNED_FIELDS = [
   "query",
   "sortColumnId",
   "sortDirection",
+  "thenSortBy",
   "page",
   "pageSize",
   "hiddenColumnIds",
@@ -175,6 +178,14 @@ describe("parseTableState", () => {
           expect(WIDGET_COLUMN_IDS).toContain(restored.sortColumnId);
           expect(["asc", "desc"]).toContain(restored.sortDirection);
         }
+        if (restored.thenSortBy !== undefined) {
+          const named = [
+            restored.sortColumnId,
+            ...restored.thenSortBy.map(({ columnId }) => columnId),
+          ];
+          expect(WIDGET_COLUMN_IDS).toEqual(expect.arrayContaining(named));
+          expect(new Set(named).size).toBe(named.length);
+        }
         if (restored.hiddenColumnIds !== undefined) {
           const hidden = restored.hiddenColumnIds;
           expect(WIDGET_COLUMN_IDS).toEqual(
@@ -271,6 +282,56 @@ describe("the filter round trip", () => {
         expect(write(filters.toReversed())).toBe(written);
         // Without the columns the keys are foreign, so they are carried whole.
         expect(serializeTableState(DEFAULT_TABLE_STATE, written)).toBe(written);
+      }),
+      RUNS,
+    );
+  });
+});
+
+// An id opening with the descending prefix can read as another id, so none does.
+const sortId = text.filter((id) => !id.startsWith("-"));
+
+/** One to three sorts over ids among others that nothing sorts by. */
+const sortSet = fc
+  .uniqueArray(sortId, { minLength: 1, maxLength: 5 })
+  .chain((ids) =>
+    fc.tuple(
+      fc.constant(ids),
+      fc
+        .tuple(
+          fc.shuffledSubarray(ids, {
+            minLength: 1,
+            maxLength: Math.min(3, ids.length),
+          }),
+          fc.array(fc.constantFrom("asc" as const, "desc" as const), {
+            minLength: 3,
+            maxLength: 3,
+          }),
+        )
+        .map(([sorted, directions]) =>
+          sorted.map((columnId, at) => ({
+            columnId,
+            direction: directions[at] ?? "asc",
+          })),
+        ),
+    ),
+  );
+
+describe("the sort round trip", () => {
+  it("reproduces any one to three sorts over any column ids, at one address", () => {
+    fc.assert(
+      fc.property(sortSet, ([ids, sorts]) => {
+        const written = serializeTableState(
+          applyTableAction(DEFAULT_TABLE_STATE, { type: "sorts", sorts }),
+          "",
+        );
+        const restored = {
+          ...DEFAULT_TABLE_STATE,
+          ...parseTableState(written, ids),
+        };
+
+        expect(effectiveSorts(ids, restored)).toEqual(sorts);
+        expect(serializeTableState(restored, "")).toBe(written);
       }),
       RUNS,
     );

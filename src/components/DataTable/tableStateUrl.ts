@@ -3,7 +3,10 @@ import {
   DEFAULT_TABLE_STATE,
   PAGE_SIZE_OPTIONS,
   effectiveHiddenIds,
+  effectiveSorts,
   type ColumnFilter,
+  type ColumnSort,
+  type SortDirection,
   type TableState,
 } from "./tableState.js";
 
@@ -37,27 +40,46 @@ function parseQuery<Id extends string>(
 }
 
 /**
- * Tries the whole token before the prefix, because an id may begin with it and
- * stripping first would leave such an id unreachable ascending.
+ * One token as a sort. Tries it whole before the prefix, because an id may
+ * begin with it and stripping first would leave such an id unreachable ascending.
  */
-function parseSort<Id extends string>(
-  raw: string | null,
+function parseSortToken<Id extends string>(
+  raw: string,
   validColumnIds: readonly Id[],
-): Partial<TableState<Id>> {
-  if (raw === null) return {};
-
+): ColumnSort<Id> | undefined {
   const ascending = validColumnIds.find((candidate) => candidate === raw);
   if (ascending !== undefined) {
-    return { sortColumnId: ascending, sortDirection: "asc" };
+    return { columnId: ascending, direction: "asc" };
   }
 
-  if (!raw.startsWith(SORT_DESCENDING_PREFIX)) return {};
+  if (!raw.startsWith(SORT_DESCENDING_PREFIX)) return undefined;
 
   const id = raw.slice(SORT_DESCENDING_PREFIX.length);
   const descending = validColumnIds.find((candidate) => candidate === id);
   return descending === undefined
-    ? {}
-    : { sortColumnId: descending, sortDirection: "desc" };
+    ? undefined
+    : { columnId: descending, direction: "desc" };
+}
+
+/** One key per sort, in order; a token that reads as nothing is passed over. */
+function parseSorts<Id extends string>(
+  raw: readonly string[],
+  validColumnIds: readonly Id[],
+): Partial<TableState<Id>> {
+  const [first, ...rest] = raw.flatMap(
+    (token) => parseSortToken(token, validColumnIds) ?? [],
+  );
+  if (first === undefined) return {};
+
+  const sortState = {
+    sortColumnId: first.columnId,
+    sortDirection: first.direction,
+  };
+  const thenSortBy = effectiveSorts(validColumnIds, {
+    ...sortState,
+    thenSortBy: rest,
+  }).slice(1);
+  return thenSortBy.length === 0 ? sortState : { ...sortState, thenSortBy };
 }
 
 /**
@@ -144,18 +166,40 @@ export function parseTableState<Id extends string>(
   validColumnIds: readonly Id[],
   filterColumns: readonly FilterableColumn<NoInfer<Id>>[] = [],
 ): Partial<TableState<Id>> {
-  // A repeated key reads as its first occurrence, except the hidden columns and
-  // the filters.
+  // A repeated key reads as its first occurrence, except the sorts, the hidden
+  // columns and the filters.
   const params = new URLSearchParams(search);
 
   return {
     ...parseQuery<Id>(params.get(URL_KEYS.query)),
-    ...parseSort(params.get(URL_KEYS.sort), validColumnIds),
+    ...parseSorts(params.getAll(URL_KEYS.sort), validColumnIds),
     ...parsePage<Id>(params.get(URL_KEYS.page)),
     ...parsePageSize<Id>(params.get(URL_KEYS.size)),
     ...parseHidden(params.getAll(URL_KEYS.hidden), validColumnIds),
     ...parseFilters<Id>(params, filterColumns),
   };
+}
+
+/** A sort as its address value. */
+function sortToken(columnId: string, direction: SortDirection | null): string {
+  return (direction === "desc" ? SORT_DESCENDING_PREFIX : "") + columnId;
+}
+
+/** Appends one pair per sort, the first one first. */
+function appendSorts<Id extends string>(
+  next: URLSearchParams,
+  state: TableState<Id>,
+): void {
+  const { sortColumnId, sortDirection, thenSortBy = [] } = state;
+  if (sortColumnId === null) return;
+  // Written even with no direction, which reads back ascending.
+  next.append(URL_KEYS.sort, sortToken(sortColumnId, sortDirection));
+
+  // No column list here, so every id the state names counts as known.
+  const named = [sortColumnId, ...thenSortBy.map(({ columnId }) => columnId)];
+  for (const { columnId, direction } of effectiveSorts(named, state).slice(1)) {
+    next.append(URL_KEYS.sort, sortToken(columnId, direction));
+  }
 }
 
 /** Appends one pair per filter value or bound, in column order. */
@@ -202,10 +246,7 @@ export function serializeTableState<Id extends string>(
   const term = state.query.trim();
   if (term !== DEFAULT_TABLE_STATE.query) next.set(URL_KEYS.query, term);
 
-  if (state.sortColumnId !== null) {
-    const prefix = state.sortDirection === "desc" ? SORT_DESCENDING_PREFIX : "";
-    next.set(URL_KEYS.sort, prefix + state.sortColumnId);
-  }
+  appendSorts(next, state);
 
   if (state.page !== DEFAULT_TABLE_STATE.page) {
     next.set(URL_KEYS.page, String(state.page));

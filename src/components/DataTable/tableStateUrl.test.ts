@@ -586,3 +586,77 @@ describe("filters in the address, with the columns", () => {
     ).toBe("?utm_source=x");
   });
 });
+
+describe("several sorts in the address", () => {
+  const ids = ["name", "size", "-odd", "extra"] as const;
+  const stateOf = (search: string) => parseTableState(search, ids);
+  const write = (state: Partial<TableState<(typeof ids)[number]>>) =>
+    serializeTableState({ ...DEFAULT_TABLE_STATE, ...state }, "");
+
+  it("reads a repeated sort key in order", () => {
+    expect(stateOf("?sort=size&sort=-name")).toEqual({
+      sortColumnId: "size",
+      sortDirection: "asc",
+      thenSortBy: [{ columnId: "name", direction: "desc" }],
+    });
+  });
+
+  it("drops invalid tokens and repeats, then keeps three", () => {
+    expect(
+      stateOf(
+        "?sort=nope&sort=-size&sort=&sort=size&sort=--odd&sort=name&sort=extra",
+      ),
+    ).toEqual({
+      sortColumnId: "size",
+      sortDirection: "desc",
+      thenSortBy: [
+        { columnId: "-odd", direction: "desc" },
+        { columnId: "name", direction: "asc" },
+      ],
+    });
+  });
+
+  it("leaves a single sort with no list", () => {
+    expect(stateOf("?sort=name&sort=name&sort=nope")).toStrictEqual({
+      sortColumnId: "name",
+      sortDirection: "asc",
+    });
+  });
+
+  it("writes one key per sort, first to last", () => {
+    expect(
+      write({
+        sortColumnId: "size",
+        sortDirection: "asc",
+        thenSortBy: [
+          { columnId: "name", direction: "desc" },
+          { columnId: "extra", direction: "asc" },
+        ],
+      }),
+    ).toBe("?sort=size&sort=-name&sort=extra");
+  });
+
+  it("writes each column once, at most three", () => {
+    const asc = (columnId: (typeof ids)[number]) => ({
+      columnId,
+      direction: "asc" as const,
+    });
+
+    expect(
+      write({
+        sortColumnId: "size",
+        sortDirection: "desc",
+        thenSortBy: ["size", "name", "name", "extra", "-odd"].map((id) =>
+          asc(id as (typeof ids)[number]),
+        ),
+      }),
+    ).toBe("?sort=-size&sort=name&sort=extra");
+  });
+
+  it("writes nothing for later sorts while nothing sorts first", () => {
+    const thenSortBy = [{ columnId: "name", direction: "asc" }] as const;
+
+    expect(write({ thenSortBy })).toBe("");
+    expect(write({ sortColumnId: "size", thenSortBy })).toBe("?sort=size");
+  });
+});
