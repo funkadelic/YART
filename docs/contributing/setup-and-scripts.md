@@ -1,6 +1,6 @@
 # Setup and scripts
 
-The [README](../../README.md#running-the-demo) covers installing and starting the dev server.
+The [README](https://github.com/funkadelic/YART#running-the-demo) covers installing and starting the dev server.
 
 The history contains a one-time commit that reformatted every file. Run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once in your clone so `git blame` skips it and keeps pointing at the commit that wrote each line.
 
@@ -39,11 +39,23 @@ Both are optional for ordinary development. `npm test` needs nothing extra, and 
 
 The three suites CI runs each write a JUnit report into `junit/`, which is gitignored. Nothing local reads them; they exist for the upload.
 
+## Previewing the docs site
+
+The pages under `docs/` are also published at [funkadelic.github.io/YART/docs](https://funkadelic.github.io/YART/docs/), built with [Zensical](https://zensical.org/). Previewing the site needs Python 3.11 or later. Nothing else here does.
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-docs.txt
+.venv/bin/zensical serve
+```
+
+CI builds the site on every pull request and fails on a broken link. A new page also needs a line in the `nav` list in `zensical.toml`, except a decision record, which the index in `docs/adr/README.md` links.
+
 ## Browser targets
 
 `BUILD_TARGET` in `vite.shared.ts` is the one place these versions live, shared by the app build and the library build. It names them explicitly instead of taking the bundler default, so a Vite upgrade cannot change which browsers the output targets. Lightning CSS minifies the stylesheet against the same targets, so the array decides both which syntax is lowered and which vendor prefixes the stylesheet gets.
 
-To raise the floor, edit that array and the list in the [README](../../README.md#browser-support).
+To raise the floor, edit that array and the list in the [README](https://github.com/funkadelic/YART#browser-support).
 
 ## Stack
 

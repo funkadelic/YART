@@ -12,7 +12,7 @@ flowchart LR
     action -->|"next state"| container
 ```
 
-Start from the [minimal table](../../README.md#a-minimal-table) in the README, which has the install command and the stylesheet import. The shorter examples in the other guide pages spread its props as `tableProps`.
+Start from the [minimal table](https://github.com/funkadelic/YART#a-minimal-table) in the README, which has the install command and the stylesheet import. The shorter examples in the other guide pages spread its props as `tableProps`.
 
 ## Package format
 

@@ -82,6 +82,16 @@ updates:
         update-types:
           - version-update:semver-major
 
+  # The docs site generator, the one Python dependency.
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 5
+    commit-message:
+      prefix: ci
+
   # Third-party actions used by the workflow are pinned to commit SHAs. A SHA pin is
   # only a live mitigation while something keeps it current, so the action references
   # are watched on the same weekly cadence and refreshed together.

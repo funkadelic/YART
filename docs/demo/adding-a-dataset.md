@@ -18,7 +18,7 @@ createRoot(container).render(
 );
 ```
 
-A config is declared at module scope because the identities of its functions key the page's memos and its fetch. `DatasetPage` adds what the [minimal table](../../README.md#a-minimal-table) leaves out: the fetch and its retry, the address sync, the search debounce, and the translated labels.
+A config is declared at module scope because the identities of its functions key the page's memos and its fetch. `DatasetPage` adds what the [minimal table](https://github.com/funkadelic/YART#a-minimal-table) leaves out: the fetch and its retry, the address sync, the search debounce, and the translated labels.
 
 A third dataset takes these steps, with the films page as the model for each:
 

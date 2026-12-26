@@ -106,7 +106,7 @@ Hold the state with `useState` and turn each callback into the next state with `
 
 ## Documentation
 
-The [documentation index](docs/README.md) lists every page.
+Read it at [funkadelic.github.io/YART/docs](https://funkadelic.github.io/YART/docs/), or here:
 
 - **Using the package:** [getting started](docs/guide/getting-started.md), [columns](docs/guide/columns.md), [search and filters](docs/guide/search-and-filters.md), [sorting](docs/guide/sorting.md), [pagination](docs/guide/pagination.md), [shareable links](docs/guide/shareable-links.md), [styling](docs/guide/styling.md), [labels](docs/guide/labels.md), [props](docs/guide/props.md)
 - **The demo:** [features](docs/demo/features.md), [accessibility](docs/demo/accessibility.md), [internationalization](docs/demo/internationalization.md), [adding a dataset](docs/demo/adding-a-dataset.md)
