@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.2.0](https://github.com/funkadelic/YART/compare/v0.1.4...v0.2.0) (2026-12-26)
+
+### What's new
+
+* Readers can show and hide columns. Pass `onHiddenColumnsChange` to `DataTable` to add the control.
+* Columns can filter by a list of values or by a numeric range. Set `filter: "values"` or `filter: "range"` on a column and pass `onFiltersChange`. To keep filters in links, pass your columns as the last argument to both `parseTableState` and `serializeTableState`.
+* `stickyHeader` keeps the header row in view as the page scrolls, on screens wider than 768px. `pinFirstColumn` keeps the first visible column in view as the table scrolls sideways.
+* The column and filter controls need the new `columnVisibility` and `filters` labels. `englishTableLabels` includes both, so add them if you write your own labels.
+* **Check this when upgrading:** `parseTableState` and `serializeTableState` now use the `hide` address key, even if you don't show the column control. If your page has its own `hide` parameter, the next address write removes it. A link with `?hide=` can also hide a column, so if your page has no way to show it again, drop `hiddenColumnIds` from the parsed state.
+
+
+### Added
+
+* add an option to keep the table header in view ([#207](https://github.com/funkadelic/YART/issues/207)) ([77235a9](https://github.com/funkadelic/YART/commit/77235a9cfb67ef38ddec11ab5e8b2cbfbebda904))
+* add an option to pin the first visible column ([#208](https://github.com/funkadelic/YART/issues/208)) ([feb0947](https://github.com/funkadelic/YART/commit/feb0947bb837c1a2e3a1dcd8cc16f1153cc30420))
+* filter columns by value or range ([#209](https://github.com/funkadelic/YART/issues/209)) ([5d7d3bd](https://github.com/funkadelic/YART/commit/5d7d3bd19ce813cd9175733c00ad13c4a2d4f4b8))
+* show and hide table columns ([#206](https://github.com/funkadelic/YART/issues/206)) ([0a4cf54](https://github.com/funkadelic/YART/commit/0a4cf54b2ceeee25c68779762fab8f83856745b4))
+
+
+### Documentation
+
+* record that nothing reports from production ([#185](https://github.com/funkadelic/YART/issues/185)) ([481f193](https://github.com/funkadelic/YART/commit/481f19304c7c639ddfced1cb46fee4bb67cec941))
+
+
+### Dependencies
+
+* bump glob and style-dictionary ([#197](https://github.com/funkadelic/YART/issues/197)) ([2c43816](https://github.com/funkadelic/YART/commit/2c43816df9e50d034ffee9e0066d103e130fbb9c))
+
 ## [0.1.4](https://github.com/funkadelic/YART/compare/v0.1.3...v0.1.4) (2026-11-27)
 
 
