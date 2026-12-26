@@ -3,7 +3,7 @@ import {
   useEffectEvent,
   useId,
   useMemo,
-  useRef,
+  useState,
   type FocusEvent,
   type ReactNode,
 } from "react";
@@ -345,7 +345,8 @@ export function DataTable<T, Id extends string>({
     pinnedId,
     onChange: onColumnWidthsChange,
   });
-  const tableRef = useRef<HTMLTableElement>(null);
+  // Set only for the width panel, so a table without it renders no extra time.
+  const [table, setTable] = useState<HTMLTableElement | null>(null);
 
   const captionId = useId();
   const [scrollerRef, scrollsInline] = useInlineOverflow();
@@ -378,7 +379,7 @@ export function DataTable<T, Id extends string>({
             columns={visibleColumns}
             widths={widths}
             pinnedId={pinnedId}
-            tableRef={tableRef}
+            table={table}
             labels={widthLabels}
           />
         ) : null}
@@ -394,7 +395,7 @@ export function DataTable<T, Id extends string>({
           {...scrollRegion}
         >
           <table
-            ref={tableRef}
+            ref={widthLabels ? setTable : undefined}
             className={styles.table}
             aria-rowcount={sortedRows.length + HEADER_ROW_COUNT}
             onFocus={pinFirstColumn ? revealFocused : undefined}

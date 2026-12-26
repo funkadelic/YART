@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Activity } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { englishTableLabels } from "../../englishLabels";
@@ -280,6 +281,24 @@ describe("ColumnWidthPanel", () => {
 
     layOutHeader([500, 300, 200]);
     resize(screen.getAllByRole("columnheader")[2]!);
+
+    expect(values()).toEqual(["50", "30", "20"]);
+  });
+
+  it("measures again after the table is hidden and shown", async () => {
+    layOutHeader([400, 300, 300]);
+    const props = propsWith();
+    const view = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <DataTable {...props} />
+      </Activity>
+    );
+    const { rerender } = render(view("visible"));
+
+    await open();
+    rerender(view("hidden"));
+    layOutHeader([500, 300, 200]);
+    rerender(view("visible"));
 
     expect(values()).toEqual(["50", "30", "20"]);
   });

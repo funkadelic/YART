@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type RefObject } from "react";
+import { useLayoutEffect, useState } from "react";
 import type { Column } from "./column.js";
 import { Disclosure } from "./ColumnFilters.js";
 import {
@@ -46,32 +46,39 @@ function ownWidth(cell: Element): number {
   return width;
 }
 
+/** Every header cell's own width, with the table left scrolled where it was. */
+function ownWidths(
+  table: HTMLTableElement,
+  cells: readonly Element[],
+): readonly number[] {
+  // The table sits straight inside its scroller.
+  const scroller = table.parentElement!;
+  // Reading a width narrows the table for a moment, which clamps the scroll.
+  const { scrollLeft } = scroller;
+  // One cell at a time, so each is measured beside the others' sizes.
+  const widths = cells.map(ownWidth);
+  scroller.scrollLeft = scrollLeft;
+  return widths;
+}
+
 /** The header cells' widths in pixels, measured again when one resizes. */
 function useHeaderWidths(
-  tableRef: RefObject<HTMLTableElement | null>,
+  table: HTMLTableElement | null,
   key: string,
 ): readonly number[] {
   const [measured, setMeasured] = useState<readonly number[]>([]);
   useLayoutEffect(() => {
-    // The panel opens only once the table is mounted beside it.
-    const table = tableRef.current!;
+    // State, not a ref: a re-shown table is handed back after this effect runs.
+    if (!table) return;
     const cells = [...table.querySelectorAll(":scope > thead > tr > th")];
-    // The table sits straight inside its scroller.
-    const scroller = table.parentElement!;
-    const measure = () => {
-      // Reading a width narrows the table for a moment, which clamps the scroll.
-      const { scrollLeft } = scroller;
-      // One cell at a time, so each is measured beside the others' sizes.
-      setMeasured(cells.map(ownWidth));
-      scroller.scrollLeft = scrollLeft;
-    };
+    const measure = () => setMeasured(ownWidths(table, cells));
     measure();
     if (typeof ResizeObserver === "undefined") return;
     // The cells, since a reset moves them while the table keeps its width.
     const observer = new ResizeObserver(measure);
     for (const cell of cells) observer.observe(cell);
     return () => observer.disconnect();
-  }, [tableRef, key]);
+  }, [table, key]);
   return measured;
 }
 
@@ -107,7 +114,8 @@ interface ColumnWidthPanelProps<T, Id extends string> {
   readonly widths: DrawnWidths<Id>;
   /** Gets no narrow slider, since its cap wins over any size. */
   readonly pinnedId: Id | undefined;
-  readonly tableRef: RefObject<HTMLTableElement | null>;
+  /** The table being measured, null while none is mounted. */
+  readonly table: HTMLTableElement | null;
   readonly labels: ColumnWidthLabels;
 }
 
@@ -116,15 +124,12 @@ function WidthFields<T, Id extends string>({
   columns,
   widths,
   pinnedId,
-  tableRef,
+  table,
   labels,
   labelledBy,
 }: ColumnWidthPanelProps<T, Id> & { readonly labelledBy: string }) {
   const ids = columns.map(({ id }) => id);
-  const measured = useHeaderWidths(
-    tableRef,
-    JSON.stringify([widths.narrow, ids]),
-  );
+  const measured = useHeaderWidths(table, JSON.stringify([widths.narrow, ids]));
   const total = measured.reduce((sum, width) => sum + width, 0);
   // No slider over a table with no layout, or one measured for other columns.
   const laidOut = total > 0 && measured.length === columns.length;
