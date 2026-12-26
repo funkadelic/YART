@@ -599,6 +599,7 @@ describe("ColumnFilters ranges", () => {
     fireEvent.pointerDown(button);
     pause(150);
     expect(report).not.toHaveBeenCalled();
+    fireEvent.pointerUp(button);
     fireEvent.click(button);
     pause(150);
     closeRange();
@@ -608,6 +609,36 @@ describe("ColumnFilters ranges", () => {
     expect(report.mock.lastCall?.[0]).not.toContainEqual(
       expect.objectContaining({ min: 4 }),
     );
+  });
+
+  it.each([
+    ["released elsewhere", "pointerup"],
+    ["canceled", "pointercancel"],
+    ["taken by a context menu", "contextmenu"],
+  ])("applies a pending bound after a press on clear is %s", (_label, type) => {
+    vi.useFakeTimers();
+    const report = vi.fn();
+    const { container } = render(
+      <Controlled initial={[bins("south"), QTY]} report={report} />,
+    );
+    // A host may stop the event on its way up.
+    container.addEventListener(type, (event) => event.stopPropagation());
+    openRange();
+    enter("Minimum", "4");
+
+    fireEvent.pointerDown(
+      screen.getByRole("button", { name: "Clear all filters" }),
+    );
+    pause(150);
+    expect(report).not.toHaveBeenCalled();
+    fireEvent(container, new Event(type, { bubbles: true }));
+    pause(150);
+
+    expect(report).toHaveBeenCalledExactlyOnceWith([
+      bins("south"),
+      { ...QTY, min: 4 },
+    ]);
+    expect(box("Minimum")).toHaveValue(4);
   });
 
   it("drops a pending bound when a clear button is pressed by keyboard", () => {

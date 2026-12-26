@@ -40,6 +40,9 @@
   font-family: inherit;
   line-height: inherit;
   text-align: start;
+
+  // No double-tap wait, so a tap's click lands before a held bound applies.
+  touch-action: manipulation;
 }
 
 // The browser's default minimum stops a fieldset shrinking on a phone.
