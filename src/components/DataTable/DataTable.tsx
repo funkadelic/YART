@@ -493,6 +493,7 @@ export function DataTable<T, Id extends string>({
           columns={visibleColumns}
           widths={widths}
           pinnedId={pinnedId}
+          rows={paginatedData}
           table={table}
           labels={widthLabels}
         />

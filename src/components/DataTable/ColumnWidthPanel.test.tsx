@@ -445,6 +445,24 @@ describe("ColumnWidthPanel on a narrow screen", () => {
     });
   });
 
+  it("measures again when other rows come on screen", async () => {
+    layOutHeader([120, 280, 140], { grows: true });
+    const props = pinnedProps({
+      wide: [],
+      narrow: [{ columnId: "bin", size: 300 }],
+    });
+    const { rerender } = render(<DataTable {...props} />);
+
+    await open();
+    expect(slider("Bin")).toHaveAttribute("min", "280");
+
+    // The size holds the cell, so shorter rows resize nothing.
+    layOutHeader([120, 100, 140], { grows: true });
+    rerender(<DataTable {...props} rows={[{ sku: "b", bin: "s", qty: 2 }]} />);
+
+    expect(slider("Bin")).toHaveAttribute("min", "100");
+  });
+
   it("gives the first column a slider when nothing is pinned", async () => {
     setNarrow(true);
     layOutHeader([120, 90, 140]);

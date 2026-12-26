@@ -61,10 +61,14 @@ function ownWidths(
   return widths;
 }
 
-/** The header cells' widths in pixels, measured again when one resizes. */
+/**
+ * The header cells' widths in pixels, measured again when one resizes or other
+ * rows come on screen, since a saved size can hold a cell while they change.
+ */
 function useHeaderWidths(
   table: HTMLTableElement | null,
   key: string,
+  rows: readonly unknown[],
 ): readonly number[] {
   const [measured, setMeasured] = useState<readonly number[]>([]);
   useLayoutEffect(() => {
@@ -78,7 +82,7 @@ function useHeaderWidths(
     const observer = new ResizeObserver(measure);
     for (const cell of cells) observer.observe(cell);
     return () => observer.disconnect();
-  }, [table, key]);
+  }, [table, key, rows]);
   return measured;
 }
 
@@ -114,6 +118,8 @@ interface ColumnWidthPanelProps<T, Id extends string> {
   readonly widths: DrawnWidths<Id>;
   /** Gets no narrow slider, since its cap wins over any size. */
   readonly pinnedId: Id | undefined;
+  /** The rows on screen, whose content sets how narrow a column can go. */
+  readonly rows: readonly T[];
   /** The table being measured, null while none is mounted. */
   readonly table: HTMLTableElement | null;
   readonly labels: ColumnWidthLabels;
@@ -124,12 +130,17 @@ function WidthFields<T, Id extends string>({
   columns,
   widths,
   pinnedId,
+  rows,
   table,
   labels,
   labelledBy,
 }: ColumnWidthPanelProps<T, Id> & { readonly labelledBy: string }) {
   const ids = columns.map(({ id }) => id);
-  const measured = useHeaderWidths(table, JSON.stringify([widths.narrow, ids]));
+  const measured = useHeaderWidths(
+    table,
+    JSON.stringify([widths.narrow, ids]),
+    rows,
+  );
   const total = measured.reduce((sum, width) => sum + width, 0);
   // No slider without a table, without layout, or measured for other columns.
   const laidOut =
