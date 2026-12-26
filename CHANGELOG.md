@@ -2,6 +2,14 @@
 
 ## [0.2.0](https://github.com/funkadelic/YART/compare/v0.1.4...v0.2.0) (2026-12-26)
 
+### What's new
+
+* Readers can show and hide columns. Pass `onHiddenColumnsChange` to `DataTable` to add the control.
+* Columns can filter by a list of values or by a numeric range. Set `filter: "values"` or `filter: "range"` on a column and pass `onFiltersChange`. To keep filters in links, pass your columns as the last argument to both `parseTableState` and `serializeTableState`.
+* `stickyHeader` keeps the header row in view as the page scrolls, on screens wider than 768px. `pinFirstColumn` keeps the first visible column in view as the table scrolls sideways.
+* The column and filter controls need the new `columnVisibility` and `filters` labels. `englishTableLabels` includes both, so add them if you write your own labels.
+* **Check this when upgrading:** `parseTableState` and `serializeTableState` now use the `hide` address key, even if you don't show the column control. If your page has its own `hide` parameter, the next address write removes it. A link with `?hide=` can also hide a column, so if your page has no way to show it again, drop `hiddenColumnIds` from the parsed state.
+
 
 ### Added
 
