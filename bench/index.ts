@@ -5,6 +5,7 @@
 export {};
 
 await import("./sortRows.bench");
+await import("./filterRows.bench");
 await import("./paginate.bench");
 await import("./tableState.bench");
 await import("./columns.bench");
