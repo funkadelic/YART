@@ -77,6 +77,12 @@ export const englishTableLabels: DataTableLabels = {
   sortSummary: (columnLabel, direction) =>
     `sorted by ${columnLabel}, ${DIRECTION[direction]}`,
   sorts: {
+    control: "Sort",
+    column: (position) => `Sort column ${position}`,
+    direction: (position) => `Sort direction ${position}`,
+    none: "None",
+    ascending: "Ascending",
+    descending: "Descending",
     announcement: (sorts) => `Sorted by ${sortList(sorts)}`,
     summary: (sorts) => `sorted by ${sortList(sorts)}`,
   },

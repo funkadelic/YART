@@ -27,7 +27,7 @@ import {
   type ColumnWidthLabels,
 } from "./ColumnWidthPanel.js";
 import { ColumnFilters, type FilterLabels } from "./ColumnFilters.js";
-import type { SortedColumn, SortLabels } from "./SortPanel.js";
+import { SortPanel, type SortedColumn, type SortLabels } from "./SortPanel.js";
 import { Pagination, type PaginationLabels } from "./Pagination.js";
 import { useColumnWidths } from "./useColumnWidths.js";
 import { useInlineOverflow } from "../../hooks/useInlineOverflow.js";
@@ -100,7 +100,10 @@ export interface DataTableProps<T, Id extends string> {
   // instead of failing at the line that holds it.
   readonly state: TableState<NoInfer<Id>>;
   readonly onSortChange: (columnId: NoInfer<Id>) => void;
-  /** Lets Shift+click sort by up to three columns, given a sorts label group too. */
+  /**
+   * Lets the reader sort by up to three columns, with Shift+click or the sort
+   * panel, given a sorts label group too.
+   */
   readonly onSortsChange?:
     ((sorts: readonly ColumnSort<NoInfer<Id>>[]) => void) | undefined;
   readonly onPageChange: (page: number) => void;
@@ -498,6 +501,14 @@ export function DataTable<T, Id extends string>({
         datasetReady={datasetReady}
         label={labels.columnVisibility}
       />
+      {datasetReady && onSortsChange && sortLabels ? (
+        <SortPanel
+          columns={columns}
+          sorts={sorts}
+          onSortsChange={onSortsChange}
+          labels={sortLabels}
+        />
+      ) : null}
       <ColumnFilters
         rows={rows}
         columns={columns}
