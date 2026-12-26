@@ -466,16 +466,13 @@ export function DataTable<T, Id extends string>({
 
       {/* a11y: outside the view below, so an empty result neither closes the
           control nor drops focus from it. */}
-      {datasetReady &&
-      onHiddenColumnsChange &&
-      labels.columnVisibility !== undefined ? (
-        <ColumnVisibility
-          columns={columns}
-          hiddenIds={hiddenIds}
-          onHiddenColumnsChange={onHiddenColumnsChange}
-          label={labels.columnVisibility}
-        />
-      ) : null}
+      <ColumnVisibility
+        columns={columns}
+        hiddenIds={hiddenIds}
+        onHiddenColumnsChange={onHiddenColumnsChange}
+        datasetReady={datasetReady}
+        label={labels.columnVisibility}
+      />
       <ColumnFilters
         rows={rows}
         columns={columns}

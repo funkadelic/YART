@@ -5,18 +5,27 @@ import styles from "./ColumnVisibility.module.scss";
 interface ColumnVisibilityProps<T, Id extends string> {
   readonly columns: readonly Column<T, Id>[];
   readonly hiddenIds: readonly Id[];
-  readonly onHiddenColumnsChange: (hiddenColumnIds: readonly Id[]) => void;
-  readonly label: string;
+  readonly onHiddenColumnsChange:
+    ((hiddenColumnIds: readonly Id[]) => void) | undefined;
+  readonly datasetReady: boolean;
+  readonly label: string | undefined;
 }
 
-/** A disclosure of one checkbox per column; the browser owns whether it is open. */
+/**
+ * A disclosure of one checkbox per column; the browser owns whether it is open.
+ * Nothing until the rows have arrived and both the handler and the label are there.
+ */
 export function ColumnVisibility<T, Id extends string>({
   columns,
   hiddenIds,
   onHiddenColumnsChange,
+  datasetReady,
   label,
 }: ColumnVisibilityProps<T, Id>) {
   const summaryId = useId();
+  if (!datasetReady || !onHiddenColumnsChange || label === undefined) {
+    return null;
+  }
   const oneLeft = columns.length - hiddenIds.length === 1;
 
   return (
