@@ -37,7 +37,7 @@ The history contains a one-time commit that reformatted every file. Run `git con
 
 Both are optional for ordinary development. `npm test` needs nothing extra, and the accessibility sweep runs only under `npm run test:browser`.
 
-The three suites CI runs each write a JUnit report into `junit/`, which is gitignored. Nothing local reads them; they exist for the upload.
+The three suites CI runs each write a JUnit report into `junit/`, which is gitignored. Only the Codecov upload reads them.
 
 ## Previewing the docs site
 
@@ -53,7 +53,7 @@ CI builds the site on every pull request and fails on a broken link. A new page 
 
 ## Browser targets
 
-`BUILD_TARGET` in `vite.shared.ts` is the one place these versions live, shared by the app build and the library build. It names them explicitly instead of taking the bundler default, so a Vite upgrade cannot change which browsers the output targets. Lightning CSS minifies the stylesheet against the same targets, so the array decides both which syntax is lowered and which vendor prefixes the stylesheet gets.
+`BUILD_TARGET` in `vite.shared.ts` is the one place the supported browser versions live, shared by the app build and the library build. It names them explicitly instead of taking the bundler default, so a Vite upgrade cannot change which browsers the output targets. Lightning CSS minifies the stylesheet against the same targets, so the array decides both which syntax is lowered and which vendor prefixes the stylesheet gets.
 
 To raise the floor, edit that array and the list in the [README](https://github.com/funkadelic/YART#browser-support).
 

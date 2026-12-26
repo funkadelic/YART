@@ -15,4 +15,13 @@
 - The theme control is three native radios, so the arrow keys move between them and the whole group is a single tab stop
 - Text and background colors are held to the WCAG contrast ratio in both themes. Most pairs are computed from the shipped stylesheet, and the browser sweep below measures the other four
 
-CI sweeps the running app in a real browser on code changes, failing on any violation of a set of automated rules in the loading, failed, empty, sorted and paged views, with the column control open, with the width control open, with a filter on and its controls open, with two sorts and the sort control open, both themes, a right-to-left reading direction, and a narrow screen, where the contrast rule is off. It runs in a real browser because measuring contrast needs a layout engine. Automated rules cannot establish conformance, so the sweep catches regressions rather than proving the list above.
+On code changes, CI checks the running app against a set of automated rules in a real browser, because measuring contrast needs a layout engine. Any violation fails the build. The sweep covers:
+
+- the loading, failed, empty, sorted and paged views
+- the column control and the width control open
+- a filter on, with its controls open
+- two sorts, with the sort control open
+- both themes and a right-to-left reading direction
+- a narrow screen, where the contrast rule is off
+
+Automated rules cannot establish conformance, so the sweep catches regressions but does not prove the list above.
