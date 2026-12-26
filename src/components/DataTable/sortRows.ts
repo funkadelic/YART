@@ -39,14 +39,13 @@ export function rowComparator<T, Id extends string>(
   sorts: readonly SortKey<T, Id>[],
   getRowId: (row: T) => string,
 ): (a: T, b: T) => number {
-  return (a, b) => {
-    for (const { column, direction } of sorts) {
-      const comparison = column.compare(a, b, direction);
-      if (comparison !== 0) return comparison;
-    }
-
-    return compareIdentities(getRowId(a), getRowId(b));
-  };
+  // Chained from the last key, because a loop in here slows every single sort.
+  return sorts.reduceRight<(a: T, b: T) => number>(
+    (next, { column, direction }) =>
+      (a, b) =>
+        column.compare(a, b, direction) || next(a, b),
+    (a, b) => compareIdentities(getRowId(a), getRowId(b)),
+  );
 }
 
 /** An identity is not a visible value, so it is never flipped or collated. */

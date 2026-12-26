@@ -143,6 +143,16 @@ function pressedSort<Id extends string>(
   return { sortColumnId: columnId, sortDirection: "asc" };
 }
 
+/** The state with no thenSortBy key, as one sort leaves it. */
+function withoutLaterSorts<Id extends string>(
+  state: TableState<Id>,
+): TableState<Id> {
+  if (!("thenSortBy" in state)) return state;
+  const kept = { ...state };
+  delete kept.thenSortBy;
+  return kept;
+}
+
 /** The fields a whole new list of sorts changes. */
 function listedSorts<Id extends string>(
   sorts: readonly ColumnSort<Id>[],
@@ -151,7 +161,7 @@ function listedSorts<Id extends string>(
   return {
     sortColumnId: first?.columnId ?? null,
     sortDirection: first?.direction ?? null,
-    thenSortBy: rest.length > 0 ? rest : undefined,
+    ...(rest.length > 0 && { thenSortBy: rest }),
   };
 }
 
@@ -171,7 +181,6 @@ function changedBy<Id extends string>(
     case "sort":
       return {
         ...pressedSort(state, action.columnId),
-        thenSortBy: undefined,
         hasSorted: true,
       };
     case "sorts":
@@ -205,8 +214,7 @@ export function applyTableAction<Id extends string>(
 
   // Sort, sorts, size, search and filters replace rows, so those return to page
   // 1. Hidden columns already returned above; an eighth action has to decide.
-  const next = { ...state, ...changedBy(state, action), page: 1 };
-  // One sort leaves no key behind, so the state is shaped as it always was.
-  if (next.thenSortBy === undefined) Reflect.deleteProperty(next, "thenSortBy");
-  return next;
+  const resorts = action.type === "sort" || action.type === "sorts";
+  const kept = resorts ? withoutLaterSorts(state) : state;
+  return { ...kept, ...changedBy(state, action), page: 1 };
 }

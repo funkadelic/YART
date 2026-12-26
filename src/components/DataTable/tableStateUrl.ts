@@ -75,6 +75,8 @@ function parseSorts<Id extends string>(
     sortColumnId: first.columnId,
     sortDirection: first.direction,
   };
+  if (rest.length === 0) return sortState;
+
   const thenSortBy = effectiveSorts(validColumnIds, {
     ...sortState,
     thenSortBy: rest,
@@ -194,6 +196,8 @@ function appendSorts<Id extends string>(
   if (sortColumnId === null) return;
   // Written even with no direction, which reads back ascending.
   next.append(URL_KEYS.sort, sortToken(sortColumnId, sortDirection));
+
+  if (thenSortBy.length === 0) return;
 
   // No column list here, so every id the state names counts as known.
   const named = [sortColumnId, ...thenSortBy.map(({ columnId }) => columnId)];

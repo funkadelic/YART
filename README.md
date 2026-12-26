@@ -411,11 +411,9 @@ export function SearchablePartsTable({ parts }: { parts: readonly Part[] }) {
 
 ### Sorting by several columns
 
-Pass `onSortsChange`, turn it into a `sorts` action, and give `labels` a `sorts` group, which `englishTableLabels` already has. Without both, a Shift+click is a plain click, no Sort control renders, and `state.thenSortBy` is ignored.
+Pass `onSortsChange`, turn it into a `sorts` action, and give `labels` a `sorts` group, which `englishTableLabels` already has. `ColumnSort` is a type the package exports. Without both props, a Shift+click is a plain click, no Sort control renders, and `state.thenSortBy` is ignored.
 
 ```tsx
-import type { ColumnSort } from "yet-another-react-table";
-
 const onSortsChange = useCallback(
   (sorts: readonly ColumnSort<PartColumnId>[]) => {
     setState((s) => applyTableAction(s, { type: "sorts", sorts }));
