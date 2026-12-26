@@ -12,7 +12,9 @@ import type { ColumnWidths } from "./columnWidths.js";
 import { activeFilters, filterRows } from "./filterRows.js";
 import {
   effectiveHiddenIds,
+  effectiveSorts,
   type ColumnFilter,
+  type ColumnSort,
   type TableState,
   type SortDirection,
 } from "./tableState.js";
@@ -118,11 +120,12 @@ export interface DataTableProps<T, Id extends string> {
   readonly errorMessage: string | null;
   // Optional so the table stays usable without a container behind it.
   readonly onRetry?: (() => void) | undefined;
-  /** Called whenever the sort in state becomes the order on screen. */
+  /** Called whenever the sorts in state become the order on screen. */
   readonly onSortSettled?:
     | ((
         sortColumnId: NoInfer<Id> | null,
         sortDirection: SortDirection | null,
+        thenSortBy?: readonly ColumnSort<NoInfer<Id>>[],
       ) => void)
     | undefined;
   readonly labels: DataTableLabels;
@@ -293,12 +296,20 @@ export function DataTable<T, Id extends string>({
     [rows, columns, filters],
   );
 
-  const sortColumn = columns.find((column) => column.id === state.sortColumnId);
+  const columnIds = useMemo(() => columns.map(({ id }) => id), [columns]);
+  // ponytail: the first sort alone, until the table can show and change the
+  // rest. thenSortBy joins here.
+  const sortKeys = effectiveSorts(columnIds, {
+    sortColumnId: state.sortColumnId,
+    sortDirection: state.sortDirection,
+  }).map(({ columnId, direction }) => ({
+    // Effective ids are all known.
+    column: columns.find((column) => column.id === columnId)!,
+    direction,
+  }));
   const { sortedRows, sorting } = useSortedRows(
     filteredRows,
-    sortColumn && state.sortDirection
-      ? [{ column: sortColumn, direction: state.sortDirection }]
-      : [],
+    sortKeys,
     getRowId,
   );
 
@@ -311,23 +322,25 @@ export function DataTable<T, Id extends string>({
   // An effect event, so an inline callback is called when the sort settles and
   // not on every render.
   const reportSortSettled = useEffectEvent(
-    (sortColumnId: Id | null, sortDirection: SortDirection | null) => {
-      onSortSettled?.(sortColumnId, sortDirection);
+    (...sort: Parameters<NonNullable<typeof onSortSettled>>) => {
+      onSortSettled?.(...sort);
     },
   );
-  const { sortColumnId, sortDirection } = state;
+  const { sortColumnId, sortDirection, thenSortBy } = state;
   useEffect(() => {
-    if (!sorting) reportSortSettled(sortColumnId, sortDirection);
-  }, [sorting, sortColumnId, sortDirection]);
+    if (!sorting) {
+      reportSortSettled(sortColumnId, sortDirection, thenSortBy);
+    }
+  }, [sorting, sortColumnId, sortDirection, thenSortBy]);
 
   // A running sort reads as busy the same way a refetch does.
   const busy = loading || sorting;
 
   // The announcements name the column label, not the descriptor's id. It falls
   // back to the empty string, so the composers below always hand over a string.
-  const activeLabel = sortColumn?.label ?? "";
+  const activeLabel =
+    columns.find((column) => column.id === state.sortColumnId)?.label ?? "";
 
-  const columnIds = useMemo(() => columns.map(({ id }) => id), [columns]);
   // Passed beside the full column array, never as a filtered copy, which would
   // lose a sort on a hidden column.
   const hiddenIds = effectiveHiddenIds(columnIds, state.hiddenColumnIds ?? []);
