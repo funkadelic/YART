@@ -996,14 +996,48 @@ describe("toolchain baseline", () => {
     }
   });
 
-  // The token names are a published contract, so the README list cannot drift from the generator.
-  it("lists exactly the generated tokens in the README styling table", () => {
-    const readme = readFileSync(join(projectRoot, "README.md"), "utf8");
-    const section = /\n### Styling\n([\s\S]*?)\n#{2,3} /.exec(readme)?.[1];
+  /** Heading anchors as GitHub derives them, for a page that repeats none. */
+  const anchorsOf = (markdown: string) =>
+    [...markdown.matchAll(/^#+ (.+)$/gm)].map((match) =>
+      (match[1] ?? "")
+        .toLowerCase()
+        .replaceAll(/[^\p{L}\p{N}_\- ]/gu, "")
+        .replaceAll(" ", "-"),
+    );
 
-    expect(section, "the README has no Styling section").toBeDefined();
+  it("resolves every relative link and anchor in the documentation", () => {
+    const pages = [
+      "README.md",
+      ...globSync("docs/**/*.md", { cwd: projectRoot }),
+    ];
+    const prose = (path: string) =>
+      readFileSync(path, "utf8").replaceAll(/^```[\s\S]*?^```/gm, "");
 
-    const documented = (section ?? "")
+    const links = pages.flatMap((page) =>
+      [...prose(join(projectRoot, page)).matchAll(/\]\(([^)\s]+)\)/g)]
+        .map((match) => match[1] ?? "")
+        .filter((target) => !/^[a-z]+:/.test(target))
+        .map((target) => ({ page, target })),
+    );
+    const broken = links.filter(({ page, target }) => {
+      const [path = "", anchor] = target.split("#");
+      const source = join(projectRoot, page);
+      const file = path === "" ? source : join(source, "..", path);
+      if (!existsSync(file)) return true;
+      return anchor !== undefined && !anchorsOf(prose(file)).includes(anchor);
+    });
+
+    expect(links.length).toBeGreaterThan(0);
+    expect(broken).toEqual([]);
+  });
+
+  // The token names are a published contract, so the styling guide cannot drift from the generator.
+  it("lists exactly the generated tokens in the styling guide", () => {
+    const guide = readFileSync(
+      join(projectRoot, "docs/guide/styling.md"),
+      "utf8",
+    );
+    const documented = guide
       .split("\n")
       .filter((line) => line.startsWith("|"))
       .flatMap((line) => line.match(/--yart-[a-z0-9-]+/g) ?? [])
@@ -1019,11 +1053,11 @@ describe("toolchain baseline", () => {
 
     expect(
       {
-        onlyInReadme: documented.filter((name) => !generated.includes(name)),
+        onlyInGuide: documented.filter((name) => !generated.includes(name)),
         onlyInTokens: generated.filter((name) => !documented.includes(name)),
       },
-      "the README styling table and src/styles/tokens.css name different tokens",
-    ).toEqual({ onlyInReadme: [], onlyInTokens: [] });
+      "the styling guide and src/styles/tokens.css name different tokens",
+    ).toEqual({ onlyInGuide: [], onlyInTokens: [] });
     expect(documented).toEqual(generated);
   });
   // Asked of constructs: whether anything but the one page component mutates
