@@ -1,6 +1,15 @@
 /** Which way a sorted column runs. */
 export type SortDirection = "asc" | "desc";
 
+/** A column and which way it sorts. */
+export interface ColumnSort<Id extends string> {
+  readonly columnId: Id;
+  readonly direction: SortDirection;
+}
+
+/** The most columns a table sorts by at once. */
+export const MAX_SORTS = 3;
+
 /** A filter on one column: any of the listed values, or a number within bounds. */
 export type ColumnFilter<Id extends string> =
   | {
@@ -19,6 +28,8 @@ export type ColumnFilter<Id extends string> =
 export interface TableState<Id extends string> {
   readonly sortColumnId: Id | null;
   readonly sortDirection: SortDirection | null;
+  /** The sorts that break the first one's ties; absent means none. */
+  readonly thenSortBy?: readonly ColumnSort<Id>[] | undefined;
   readonly page: number;
   readonly pageSize: number;
   readonly query: string;
@@ -32,6 +43,7 @@ export interface TableState<Id extends string> {
 
 export type TableAction<Id extends string> =
   | { readonly type: "sort"; readonly columnId: Id }
+  | { readonly type: "sorts"; readonly sorts: readonly ColumnSort<Id>[] }
   | { readonly type: "page"; readonly page: number }
   | { readonly type: "pageSize"; readonly pageSize: number }
   | { readonly type: "query"; readonly query: string }
@@ -69,6 +81,73 @@ export function effectiveHiddenIds<Id extends string>(
   return hidden.length < columnIds.length ? hidden : [];
 }
 
+/**
+ * The sorts in effect: known columns, once each, at most MAX_SORTS. None
+ * without a first sort, whatever thenSortBy holds.
+ */
+export function effectiveSorts<Id extends string>(
+  columnIds: readonly Id[],
+  {
+    sortColumnId,
+    sortDirection,
+    thenSortBy = [],
+  }: Pick<TableState<Id>, "sortColumnId" | "sortDirection" | "thenSortBy">,
+): readonly ColumnSort<Id>[] {
+  if (sortColumnId === null || sortDirection === null) return [];
+
+  // Delete, not has: each column is taken at most once.
+  const unused = new Set(columnIds);
+  return [{ columnId: sortColumnId, direction: sortDirection }, ...thenSortBy]
+    .filter(({ columnId }) => unused.delete(columnId))
+    .slice(0, MAX_SORTS);
+}
+
+/**
+ * The list after Shift+click on a column: added ascending, then descending,
+ * then removed. A full list is returned as it is.
+ */
+export function toggledSorts<Id extends string>(
+  sorts: readonly ColumnSort<Id>[],
+  columnId: Id,
+): readonly ColumnSort<Id>[] {
+  const at = sorts.findIndex((sort) => sort.columnId === columnId);
+  if (at === -1) {
+    return sorts.length < MAX_SORTS
+      ? [...sorts, { columnId, direction: "asc" }]
+      : sorts;
+  }
+  return sorts[at]?.direction === "asc"
+    ? sorts.with(at, { columnId, direction: "desc" })
+    : sorts.toSpliced(at, 1);
+}
+
+/** The fields a sort press changes. It always leaves a single sort. */
+function pressedSort<Id extends string>(
+  state: TableState<Id>,
+  columnId: Id,
+): Partial<TableState<Id>> {
+  // Sorting cycles through ascending, descending, unsorted, then over.
+  if (state.sortColumnId === columnId) {
+    if (state.sortDirection === "asc") return { sortDirection: "desc" };
+    if (state.sortDirection === "desc") {
+      return { sortColumnId: null, sortDirection: null };
+    }
+  }
+  return { sortColumnId: columnId, sortDirection: "asc" };
+}
+
+/** The fields a whole new list of sorts changes. */
+function listedSorts<Id extends string>(
+  sorts: readonly ColumnSort<Id>[],
+): Partial<TableState<Id>> {
+  const [first, ...rest] = sorts;
+  return {
+    sortColumnId: first?.columnId ?? null,
+    sortDirection: first?.direction ?? null,
+    thenSortBy: rest.length > 0 ? rest : undefined,
+  };
+}
+
 /** The fields an action changes, before the shared page reset lands on top. */
 function changedBy<Id extends string>(
   state: TableState<Id>,
@@ -81,25 +160,15 @@ function changedBy<Id extends string>(
       return { pageSize: action.pageSize };
     case "query":
       return { query: action.query };
-    case "sort": {
-      const { columnId } = action;
-      // Sorting cycles through ascending, descending, unsorted, then over.
-      // Every branch reports a sort, the one that clears included.
-      if (state.sortColumnId !== columnId) {
-        return {
-          sortColumnId: columnId,
-          sortDirection: "asc",
-          hasSorted: true,
-        };
-      }
-      if (state.sortDirection === "asc") {
-        return { sortDirection: "desc", hasSorted: true };
-      }
-      if (state.sortDirection === "desc") {
-        return { sortColumnId: null, sortDirection: null, hasSorted: true };
-      }
-      return { sortColumnId: columnId, sortDirection: "asc", hasSorted: true };
-    }
+    // Every sort action reports a sort, the one that clears included.
+    case "sort":
+      return {
+        ...pressedSort(state, action.columnId),
+        thenSortBy: undefined,
+        hasSorted: true,
+      };
+    case "sorts":
+      return { ...listedSorts(action.sorts), hasSorted: true };
   }
 }
 
@@ -127,7 +196,10 @@ export function applyTableAction<Id extends string>(
     return state;
   }
 
-  // Sort, size, search and filters replace rows, so those four return to page 1.
-  // Hidden columns already returned above; a seventh action has to decide.
-  return { ...state, ...changedBy(state, action), page: 1 };
+  // Sort, sorts, size, search and filters replace rows, so those return to page
+  // 1. Hidden columns already returned above; an eighth action has to decide.
+  const next = { ...state, ...changedBy(state, action), page: 1 };
+  // One sort leaves no key behind, so the state is shaped as it always was.
+  if (next.thenSortBy === undefined) Reflect.deleteProperty(next, "thenSortBy");
+  return next;
 }

@@ -23,6 +23,7 @@ export {
 } from "./components/DataTable/tableState.js";
 export type {
   ColumnFilter,
+  ColumnSort,
   SortDirection,
   TableAction,
   TableState,
