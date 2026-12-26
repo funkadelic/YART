@@ -215,19 +215,35 @@ function writeBounds(
   maxBox.value = String(max ?? "");
 }
 
-/** Every open range panel's way to drop a bound that has not applied yet. */
-type Drops = RefObject<Set<() => void>>;
+/** What a clear button does to a bound that has not applied yet. */
+interface PendingBounds {
+  /** Keeps it from applying until the pointer is released. */
+  readonly hold: () => void;
+  /** Puts back the bounds that apply. */
+  readonly drop: () => void;
+}
+
+/** One entry per open range panel. */
+type Panels = RefObject<Set<PendingBounds>>;
+
+/** Holds whatever is pending in any open range panel. */
+function holdPending(panels: Panels): void {
+  panels.current.forEach(({ hold }) => hold());
+}
 
 /** Drops whatever is pending in any open range panel. */
-function dropPending(drops: Drops): void {
-  drops.current.forEach((drop) => drop());
+function dropPending(panels: Panels): void {
+  panels.current.forEach(({ drop }) => drop());
 }
+
+/** What ends a press. A context menu can swallow the pointerup. */
+const RELEASES = ["pointerup", "pointercancel", "contextmenu"] as const;
 
 interface RangeFieldsProps extends Bounds {
   readonly onChange: (bounds: Bounds) => void;
   readonly labelledBy: string;
   readonly labels: FilterLabels;
-  readonly drops: Drops;
+  readonly panels: Panels;
 }
 
 /**
@@ -240,7 +256,7 @@ function RangeFields({
   onChange,
   labelledBy,
   labels,
-  drops,
+  panels,
 }: RangeFieldsProps) {
   const minRef = useRef<HTMLInputElement>(null);
   const maxRef = useRef<HTMLInputElement>(null);
@@ -268,18 +284,34 @@ function RangeFields({
 
   // A traversal or a clear leaves the view a pending bound was typed for.
   useEffect(() => {
+    let held = false;
+    const hold = () => {
+      held = true;
+      cancel();
+    };
     const drop = () => {
       cancel();
       writeBounds(minRef.current!, maxRef.current!, known.current);
     };
-    const open = drops.current;
-    open.add(drop);
-    window.addEventListener("popstate", drop);
-    return () => {
-      open.delete(drop);
-      window.removeEventListener("popstate", drop);
+    // Starts the pause over, so the click that may follow can still drop it.
+    const release = () => {
+      if (held) schedule();
+      held = false;
     };
-  }, [cancel, drops]);
+    const open = panels.current;
+    const pending = { hold, drop };
+    open.add(pending);
+    window.addEventListener("popstate", drop);
+    // Capture, so a host that stops propagation cannot strand a held bound.
+    RELEASES.forEach((type) => window.addEventListener(type, release, true));
+    return () => {
+      open.delete(pending);
+      window.removeEventListener("popstate", drop);
+      RELEASES.forEach((type) =>
+        window.removeEventListener(type, release, true),
+      );
+    };
+  }, [cancel, schedule, panels]);
 
   // Rewrites the boxes only for bounds that came from outside. Comparing with
   // their text would drop a key typed between a commit and its render.
@@ -340,7 +372,7 @@ interface FilterPartProps<T, Id extends string> {
   /** Replaces this column's filter with one that may be empty. */
   readonly onChange: (filter: ColumnFilter<Id>) => void;
   readonly onClear: (event: MouseEvent<HTMLButtonElement>) => void;
-  readonly drops: Drops;
+  readonly panels: Panels;
   readonly labels: FilterLabels;
 }
 
@@ -351,7 +383,7 @@ function FilterPart<T, Id extends string>({
   filter,
   onChange,
   onClear,
-  drops,
+  panels,
   labels,
 }: FilterPartProps<T, Id>) {
   const bounds = filter?.type === "range" ? filter : undefined;
@@ -379,7 +411,7 @@ function FilterPart<T, Id extends string>({
               }
               labelledBy={summaryId}
               labels={labels}
-              drops={drops}
+              panels={panels}
             />
           )}
         </Disclosure>
@@ -388,8 +420,8 @@ function FilterPart<T, Id extends string>({
         <button
           type="button"
           className={styles.clear}
-          // On the press too, so no pending bound moves the button under it.
-          onPointerDown={() => dropPending(drops)}
+          // Held through the press, so no pending bound moves the button.
+          onPointerDown={() => holdPending(panels)}
           onClick={onClear}
         >
           {clearLabel(labels, column.label, filter)}
@@ -423,7 +455,7 @@ export function ColumnFilters<T, Id extends string>({
   datasetReady,
   labels,
 }: ColumnFiltersProps<T, Id>) {
-  const drops = useRef(new Set<() => void>());
+  const panels = useRef(new Set<PendingBounds>());
   const filterable = columns.filter((column) => column.filter !== undefined);
   if (!datasetReady || !onFiltersChange || !labels || filterable.length === 0) {
     return null;
@@ -440,8 +472,7 @@ export function ColumnFilters<T, Id extends string>({
     event: MouseEvent<HTMLButtonElement>,
     next: readonly ColumnFilter<Id>[],
   ) => {
-    // A press by keyboard has no pointerdown to drop them.
-    dropPending(drops);
+    dropPending(panels);
     // The button's parent is its column's part, or the whole row for all.
     focusSummary(event.currentTarget.parentElement);
     report(next);
@@ -457,7 +488,7 @@ export function ColumnFilters<T, Id extends string>({
           filter={filters.find(({ columnId }) => columnId === column.id)}
           onChange={(filter) => report([...without(column.id), filter])}
           onClear={(event) => clear(event, without(column.id))}
-          drops={drops}
+          panels={panels}
           labels={labels}
         />
       ))}
@@ -465,7 +496,7 @@ export function ColumnFilters<T, Id extends string>({
         <button
           type="button"
           className={styles.clear}
-          onPointerDown={() => dropPending(drops)}
+          onPointerDown={() => holdPending(panels)}
           onClick={(event) => clear(event, [])}
         >
           {labels.clearAll}
