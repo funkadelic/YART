@@ -56,6 +56,12 @@ export const englishTableLabels: DataTableLabels = {
     maximum: "Maximum",
     clearAll: "Clear all filters",
   },
+  columnWidths: {
+    control: "Column widths",
+    width: (columnLabel) => `Width of ${columnLabel}`,
+    share: (percent) => `${count(percent)} percent`,
+    reset: "Reset column widths",
+  },
   sortSummary: (columnLabel, direction) =>
     `sorted by ${columnLabel}, ${DIRECTION[direction]}`,
   pagination: {

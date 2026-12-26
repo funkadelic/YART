@@ -94,3 +94,80 @@ export function effectiveShares<Id extends string>(
     share: ((given[position] ?? average) * 100) / total,
   }));
 }
+
+/**
+ * The narrowest a resize takes a column, since header words break mid-letter
+ * below it. It stops a resize and is not a floor for rendering.
+ */
+export const MIN_COLUMN_REM = 6;
+
+/**
+ * Which column trades width with the one at `at`, and how far that one can go.
+ * The last column trades with the one before it, the others with the next.
+ */
+export function shareLimits<Id extends string>(
+  shares: readonly ColumnShare<Id>[],
+  at: number,
+  minimum: number,
+) {
+  const partner = at === shares.length - 1 ? at - 1 : at + 1;
+  const own = shares[at]!.share;
+
+  return {
+    partner,
+    low: Math.min(own, minimum),
+    high: own + Math.max(shares[partner]!.share - minimum, 0),
+  };
+}
+
+/** Sets one column's share within its limits, at its partner's expense. */
+export function withShare<Id extends string>(
+  shares: readonly ColumnShare<Id>[],
+  at: number,
+  share: number,
+  minimum: number,
+): readonly ColumnShare<Id>[] {
+  const { partner, low, high } = shareLimits(shares, at, minimum);
+  const difference = Math.min(Math.max(share, low), high) - shares[at]!.share;
+
+  return shares.map((entry, position) => {
+    if (position === at) {
+      return { ...entry, share: entry.share + difference };
+    }
+    if (position === partner) {
+      return { ...entry, share: entry.share - difference };
+    }
+    return entry;
+  });
+}
+
+/** The list with `next` in place of its entries for the same columns. */
+export function replaceEntries<Entry extends { readonly columnId: string }>(
+  list: readonly Entry[],
+  next: readonly Entry[],
+): readonly Entry[] {
+  const replaced = new Set(next.map(({ columnId }) => columnId));
+
+  return [...list.filter(({ columnId }) => !replaced.has(columnId)), ...next];
+}
+
+/** The minimum width as a percentage of a table this many pixels wide. */
+export function minimumShare(tableWidth: number): number {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+
+  return (MIN_COLUMN_REM * rem * 100) / tableWidth;
+}
+
+/** Measured pixel widths, in column order, as shares adding up to 100. */
+export function measuredShares<Id extends string>(
+  visibleIds: readonly Id[],
+  widths: readonly number[],
+): readonly ColumnShare<Id>[] {
+  return effectiveShares(
+    visibleIds,
+    visibleIds.map((columnId, position) => ({
+      columnId,
+      share: widths[position]!,
+    })),
+  );
+}

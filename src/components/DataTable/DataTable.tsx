@@ -3,6 +3,7 @@ import {
   useEffectEvent,
   useId,
   useMemo,
+  useRef,
   type FocusEvent,
   type ReactNode,
 } from "react";
@@ -18,6 +19,10 @@ import {
 import { TableHead } from "./TableHead.js";
 import { TableBody } from "./TableBody.js";
 import { ColumnVisibility } from "./ColumnVisibility.js";
+import {
+  ColumnWidthPanel,
+  type ColumnWidthLabels,
+} from "./ColumnWidthPanel.js";
 import { ColumnFilters, type FilterLabels } from "./ColumnFilters.js";
 import { Pagination, type PaginationLabels } from "./Pagination.js";
 import { useColumnWidths } from "./useColumnWidths.js";
@@ -26,7 +31,7 @@ import { useSortedRows } from "../../hooks/useSortedRows.js";
 import { paginate } from "../paginate.js";
 import styles from "./DataTable.module.scss";
 
-export type { FilterLabels, PaginationLabels };
+export type { ColumnWidthLabels, FilterLabels, PaginationLabels };
 
 /**
  * The one header row this table renders. ARIA counts it in aria-rowcount and
@@ -68,6 +73,8 @@ export interface DataTableLabels {
   readonly columnVisibility?: string | undefined;
   /** The filter controls' strings, shown only with onFiltersChange too. */
   readonly filters?: FilterLabels | undefined;
+  /** The width controls' strings, shown only with onColumnWidthsChange too. */
+  readonly columnWidths?: ColumnWidthLabels | undefined;
   /** Handed on whole to the page controls below the table. */
   readonly pagination: PaginationLabels;
 }
@@ -98,6 +105,9 @@ export interface DataTableProps<T, Id extends string> {
   readonly pinFirstColumn?: boolean | undefined;
   /** Widths to draw the columns at, checked on every change. */
   readonly columnWidths?: ColumnWidths<NoInfer<Id>> | undefined;
+  /** Shows the width controls, given a columnWidths label group too. */
+  readonly onColumnWidthsChange?:
+    ((widths: ColumnWidths<NoInfer<Id>>) => void) | undefined;
   /** Shows the filter controls, given a filters label group too. */
   readonly onFiltersChange?:
     ((filters: readonly ColumnFilter<NoInfer<Id>>[]) => void) | undefined;
@@ -264,6 +274,7 @@ export function DataTable<T, Id extends string>({
   stickyHeader,
   pinFirstColumn,
   columnWidths,
+  onColumnWidthsChange,
   onFiltersChange,
   loading,
   datasetReady,
@@ -323,14 +334,18 @@ export function DataTable<T, Id extends string>({
   const pinnedId = pinFirstColumn
     ? firstVisibleId(columns, hiddenIds)
     : undefined;
-  const sized = columnWidths !== undefined;
-  const { shares, sizes } = useColumnWidths({
+  const visibleColumns = columns.filter(({ id }) => !hiddenIds.includes(id));
+  const widthLabels = onColumnWidthsChange ? labels.columnWidths : undefined;
+  const sized = columnWidths !== undefined || widthLabels !== undefined;
+  const widths = useColumnWidths({
     enabled: sized,
     columnIds,
-    visibleIds: columnIds.filter((id) => !hiddenIds.includes(id)),
+    visibleIds: visibleColumns.map(({ id }) => id),
     columnWidths,
     pinnedId,
+    onChange: onColumnWidthsChange,
   });
+  const tableRef = useRef<HTMLTableElement>(null);
 
   const captionId = useId();
   const [scrollerRef, scrollsInline] = useInlineOverflow();
@@ -358,6 +373,14 @@ export function DataTable<T, Id extends string>({
   } else {
     body = (
       <>
+        {widthLabels ? (
+          <ColumnWidthPanel
+            columns={visibleColumns}
+            widths={widths}
+            tableRef={tableRef}
+            labels={widthLabels}
+          />
+        ) : null}
         <div
           className={containerClassName(
             busy,
@@ -370,6 +393,7 @@ export function DataTable<T, Id extends string>({
           {...scrollRegion}
         >
           <table
+            ref={tableRef}
             className={styles.table}
             aria-rowcount={sortedRows.length + HEADER_ROW_COUNT}
             onFocus={pinFirstColumn ? revealFocused : undefined}
@@ -386,8 +410,8 @@ export function DataTable<T, Id extends string>({
               columns={columns}
               hiddenIds={hiddenIds}
               pinnedId={pinnedId}
-              shares={shares}
-              sizes={sizes}
+              shares={widths.shares}
+              sizes={widths.sizes}
               sortColumnId={state.sortColumnId}
               sortDirection={state.sortDirection}
               onSortChange={onSortChange}

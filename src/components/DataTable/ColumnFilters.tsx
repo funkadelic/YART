@@ -73,7 +73,7 @@ interface DisclosureProps {
 }
 
 /** A native disclosure whose panel mounts only while it is open. */
-function Disclosure({ label, children }: DisclosureProps) {
+export function Disclosure({ label, children }: DisclosureProps) {
   const summaryId = useId();
   const [open, setOpen] = useState(false);
 

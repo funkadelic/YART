@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useNarrowLayout } from "../../hooks/useNarrowLayout.js";
 import {
   effectiveShares,
+  replaceEntries,
   validWidths,
   type ColumnShare,
   type ColumnSize,
@@ -15,6 +16,10 @@ export interface DrawnWidths<Id extends string> {
   readonly shares: readonly ColumnShare<Id>[];
   /** Saved pixel sizes, never one for the pinned column. */
   readonly sizes: readonly ColumnSize<Id>[];
+  /** Reports new wide shares, keeping the entries of columns not among them. */
+  readonly changeShares: (shares: readonly ColumnShare<Id>[]) => void;
+  /** Reports the widths without those of the layout on screen. */
+  readonly reset: () => void;
 }
 
 /** Turns the widths prop into what is drawn: shares when wide, sizes when not. */
@@ -24,6 +29,7 @@ export function useColumnWidths<Id extends string>({
   visibleIds,
   columnWidths,
   pinnedId,
+  onChange,
 }: {
   readonly enabled: boolean;
   readonly columnIds: readonly Id[];
@@ -31,6 +37,7 @@ export function useColumnWidths<Id extends string>({
   readonly columnWidths: ColumnWidths<Id> | undefined;
   /** Takes no size, since its own cap decides how wide it gets. */
   readonly pinnedId: Id | undefined;
+  readonly onChange: ((widths: ColumnWidths<Id>) => void) | undefined;
 }): DrawnWidths<Id> {
   const narrow = useNarrowLayout(enabled);
   const widths = useMemo(
@@ -44,5 +51,9 @@ export function useColumnWidths<Id extends string>({
     sizes: narrow
       ? widths.narrow.filter(({ columnId }) => columnId !== pinnedId)
       : [],
+    // Only the panel calls these, and it needs the callback to render.
+    changeShares: (shares) =>
+      onChange!({ ...widths, wide: replaceEntries(widths.wide, shares) }),
+    reset: () => onChange!({ ...widths, [narrow ? "narrow" : "wide"]: [] }),
   };
 }

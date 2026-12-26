@@ -68,10 +68,10 @@ const SHELL_DATASET: Readonly<Record<string, string>> = {
 // that follows each regression has stopped being a gate.
 const JS_CHUNK_SIZE_CEILING_BYTES = 512000;
 
-// Limits on the total gzipped size of each file type. On 2026-12-14 the build
-// emitted 80,690 bytes of JavaScript and 2,254 of CSS. Raise a limit only in
+// Limits on the total gzipped size of each file type. On 2026-12-26 the build
+// emitted 85,077 bytes of JavaScript and 3,005 of CSS. Raise a limit only in
 // the change that needs it.
-const GZIP_BUDGET_BYTES = { ".js": 90_000, ".css": 3_000 };
+const GZIP_BUDGET_BYTES = { ".js": 90_000, ".css": 3_300 };
 
 // Each emitted dataset carries a content hash in its name, so a corrected
 // dataset reaches a returning visitor instead of their cache.

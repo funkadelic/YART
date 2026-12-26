@@ -185,6 +185,14 @@ export type AssertColumnWidthsAreOptional = Expect<
   Not<IsRequired<WidgetTableProps, "columnWidths">>
 >;
 
+export type AssertColumnWidthsHandlerIsOptional = Expect<
+  Not<IsRequired<WidgetTableProps, "onColumnWidthsChange">>
+>;
+
+export type AssertColumnWidthLabelsAreOptional = Expect<
+  Not<IsRequired<DataTableLabels, "columnWidths">>
+>;
+
 export type AssertWideWidthsAreRequired = Expect<
   IsRequired<ColumnWidths, "wide">
 >;

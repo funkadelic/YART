@@ -1,6 +1,7 @@
 /** The package root, and the one barrel outside src/features/<Feature>/index.ts. */
 export { DataTable } from "./components/DataTable/DataTable.js";
 export type {
+  ColumnWidthLabels,
   DataTableLabels,
   DataTableProps,
   FilterLabels,
