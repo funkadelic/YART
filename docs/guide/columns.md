@@ -1,0 +1,92 @@
+# Columns
+
+## Building columns
+
+Columns are built with `columns<T>()`, which returns two methods. `key` names a field on the row and reads it; `accessor` computes a value the row does not carry:
+
+```tsx
+const col = columns<Part>(new Intl.Collator("en-US"));
+
+col.key("name", { label: "Part" });
+col.accessor("total", (row) => row.qty * row.unitPrice, { label: "Total" });
+```
+
+`key` is constrained to the row type's own string keys, so a misspelled field is a compile error rather than a column of `undefined`. `accessor` takes any id, because its value is computed and answers to no field.
+
+Ids have to be unique. A builder throws on an id it has already issued, so use one builder per column array.
+
+| Option       | Type                          | Default                                                                                                                                                         |
+| ------------ | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`      | `string`                      | Required. The header text and the column's name in sort announcements                                                                                           |
+| `numeric`    | `boolean`                     | `false`. When true, cells align to the end and use tabular figures                                                                                              |
+| `renderCell` | `(value, row) => ReactNode`   | The value as a string, or an empty cell when it is `null` or `undefined`                                                                                        |
+| `filter`     | `"values" \| "range"`         | None. Lists the column's values, or, for numbers, takes a minimum and maximum. See [Filtering columns](search-and-filters.md#filtering-columns)                 |
+| `compare`    | `(a, b, direction) => number` | The [shared comparator](sorting.md#sort-comparison)                                                                                                             |
+| `width`      | `string`                      | None. A CSS width for the header cell. Above 768px, once any shown column has a share from `columnWidths`, every column takes one and `width` no longer applies |
+
+`renderCell` and `compare` receive the column's value already read, so neither has to know where it came from:
+
+```tsx
+const COUNT = new Intl.NumberFormat("en-US");
+
+col.key("qty", {
+  label: "Quantity",
+  numeric: true,
+  renderCell: (value) => COUNT.format(value),
+  compare: (a, b, direction) => (direction === "asc" ? a - b : b - a),
+});
+```
+
+A custom `compare` gets the direction and returns the order for that direction, so it decides where blank values go. Rows it calls equal are still ordered by `getRowId` afterward.
+
+The header and the cells both come from the column array, so adding or reordering a column is one edit.
+
+## Hiding columns
+
+Pass `onHiddenColumnsChange`, turn it into a `hiddenColumns` action, and give `labels` a `columnVisibility` entry, which `englishTableLabels` already has. Without both the handler and the label, no control renders.
+
+The table applies `state.hiddenColumnIds` with or without the control. `parseTableState` reads `hide` from the address, so if your page has no way to show a column again, leave `hiddenColumnIds` out of the parsed state.
+
+```tsx
+const onHiddenColumnsChange = useCallback(
+  (hiddenColumnIds: readonly PartColumnId[]) => {
+    setState((s) =>
+      applyTableAction(s, { type: "hiddenColumns", hiddenColumnIds }),
+    );
+  },
+  [],
+);
+
+<DataTable
+  {...tableProps}
+  state={state}
+  onHiddenColumnsChange={onHiddenColumnsChange}
+  labels={englishTableLabels}
+/>;
+```
+
+Keep passing the full `columns` array. The table leaves out the columns listed in `state.hiddenColumnIds`, and filtering out the sorted column yourself drops the sort.
+
+## Resizing columns
+
+Pass `onColumnWidthsChange` and give `labels` a `columnWidths` group, which `englishTableLabels` already has. Without both, no width control or drag handle renders. Hold the value with `useState` and pass the setter as the callback, which receives the whole next value. The package root exports its type, `ColumnWidths`, with `ColumnShare` and `ColumnSize` for the entries.
+
+```tsx
+const [columnWidths, setColumnWidths] = useState<ColumnWidths<PartColumnId>>({
+  wide: [],
+  narrow: [],
+});
+
+<DataTable
+  {...tableProps}
+  columnWidths={columnWidths}
+  onColumnWidthsChange={setColumnWidths}
+  labels={englishTableLabels}
+/>;
+```
+
+Both lists are required, and neither applies to the other's layout. `wide` holds a `share` per column, a percentage of the table from 0 to 100, drawn above 768px. `narrow` holds a `size` per column in CSS pixels, drawn at 768px and below.
+
+The table ignores an entry for a column it does not have, a second entry for the same column, and a number it cannot use. A share of 0, like any value outside the range, counts as no share, and a size has to be finite and above 0. Once one shown column has a share, the table gives each column without one the average and scales them all to add up to 100. A column pinned with `pinFirstColumn` takes no size.
+
+The table draws `columnWidths` with or without the controls and stores nothing, so saving it is your job. The callback runs on every step of a slider, and once when a drag is released.

@@ -17,7 +17,7 @@ A React table that searches, sorts, filters and paginates large datasets in the 
 - Light, dark and forced colors, themed through CSS custom properties
 - Every string passed in as a prop, with right-to-left layouts supported
 
-The [feature reference](docs/features.md) describes how each one behaves in the demo.
+The [demo's feature list](docs/demo/features.md) describes how each one behaves in the demo.
 
 ## Installing
 
@@ -32,7 +32,7 @@ import { DataTable, columns } from "yet-another-react-table";
 import "yet-another-react-table/styles.css";
 ```
 
-The package is ESM only. The [usage guide](docs/usage.md#package-format) covers React Server Components and TypeScript setup.
+The package is ESM only. [Getting started](docs/guide/getting-started.md#package-format) covers React Server Components and TypeScript setup.
 
 ## A minimal table
 
@@ -106,12 +106,12 @@ Hold the state with `useState` and turn each callback into the next state with `
 
 ## Documentation
 
-- [Usage guide](docs/usage.md): styling, search, sorting, filters, column widths, labels, and every prop
-- [Feature reference](docs/features.md): what the demo does, including accessibility and languages
-- [Contributing](docs/contributing.md): scripts, tests, benchmarks, and adding a dataset
-- [Design notes](docs/design-notes.md): short answers to why the code is shaped this way
-- [Decision records](docs/adr/README.md): one file per decision, with what it costs
-- [Front-end practices](docs/frontend-practices.md): what this repo adopted, and what it weighed and skipped
+The [documentation index](docs/README.md) lists every page.
+
+- **Using the package:** [getting started](docs/guide/getting-started.md), [columns](docs/guide/columns.md), [search and filters](docs/guide/search-and-filters.md), [sorting](docs/guide/sorting.md), [pagination](docs/guide/pagination.md), [shareable links](docs/guide/shareable-links.md), [styling](docs/guide/styling.md), [labels](docs/guide/labels.md), [props](docs/guide/props.md)
+- **The demo:** [features](docs/demo/features.md), [accessibility](docs/demo/accessibility.md), [internationalization](docs/demo/internationalization.md), [adding a dataset](docs/demo/adding-a-dataset.md)
+- **Working on this repo:** [setup and scripts](docs/contributing/setup-and-scripts.md), [testing](docs/contributing/testing.md), [benchmarks](docs/contributing/benchmarks.md)
+- **Why it is built this way:** [design notes](docs/design-notes.md), [decision records](docs/adr/README.md), [front-end practices](docs/frontend-practices.md)
 
 ## Browser support
 

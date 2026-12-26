@@ -375,18 +375,19 @@ function assertArtifacts() {
   }
 }
 
-/** README and usage guide examples that import the package, each typechecked as its own module. */
+/** README and guide examples that import the package, each typechecked as its own module. */
 function docSnippets() {
-  const docs = ["README.md", "docs/usage.md"]
+  const guide = readdirSync(join(root, "docs/guide")).sort();
+  const docs = ["README.md", ...guide.map((name) => `docs/guide/${name}`)]
     .map((file) => readFileSync(join(root, file), "utf8"))
     .join("\n");
   const snippets = [...docs.matchAll(/```tsx\n([\s\S]*?)```/g)]
     .map((match) => match[1])
     .filter((code) => code.includes('from "yet-another-react-table"'));
   // A broken match would otherwise check nothing and pass.
-  if (snippets.length < 4) {
+  if (snippets.length < 5) {
     throw new Error(
-      `found ${snippets.length} documentation snippets, expected 4+`,
+      `found ${snippets.length} documentation snippets, expected 5+`,
     );
   }
   return snippets;
