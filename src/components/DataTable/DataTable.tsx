@@ -374,15 +374,6 @@ export function DataTable<T, Id extends string>({
   } else {
     body = (
       <>
-        {widthLabels ? (
-          <ColumnWidthPanel
-            columns={visibleColumns}
-            widths={widths}
-            pinnedId={pinnedId}
-            table={table}
-            labels={widthLabels}
-          />
-        ) : null}
         <div
           className={containerClassName(
             busy,
@@ -497,6 +488,15 @@ export function DataTable<T, Id extends string>({
         datasetReady={datasetReady}
         labels={labels.filters}
       />
+      {datasetReady && widthLabels ? (
+        <ColumnWidthPanel
+          columns={visibleColumns}
+          widths={widths}
+          pinnedId={pinnedId}
+          table={table}
+          labels={widthLabels}
+        />
+      ) : null}
 
       {body}
     </>

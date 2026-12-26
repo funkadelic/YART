@@ -303,6 +303,39 @@ describe("ColumnWidthPanel", () => {
     expect(values()).toEqual(["50", "30", "20"]);
   });
 
+  it("stays open and keeps focus through an empty result, a refetch and a failure", async () => {
+    layOutHeader([400, 300, 300]);
+    const props = propsWith();
+    const { rerender } = render(<DataTable {...props} />);
+
+    await open();
+    const reset = resetButton();
+    act(() => reset.focus());
+
+    for (const view of [
+      { rows: [] },
+      { rows: [], loading: true },
+      { errorMessage: "The part data could not be downloaded." },
+    ]) {
+      rerender(<DataTable {...props} {...view} />);
+      expect(reset).toBeVisible();
+      expect(reset).toHaveFocus();
+      expect(screen.queryByRole("slider")).toBeNull();
+    }
+
+    layOutHeader([500, 300, 200]);
+    rerender(<DataTable {...props} />);
+
+    expect(reset).toHaveFocus();
+    expect(values()).toEqual(["50", "30", "20"]);
+  });
+
+  it("is not there before the dataset arrives", () => {
+    render(<DataTable {...propsWith()} datasetReady={false} />);
+
+    expect(screen.queryByText("Column widths")).toBeNull();
+  });
+
   it("measures once without ResizeObserver", async () => {
     vi.stubGlobal("ResizeObserver", undefined);
     layOutHeader([400, 300, 300]);

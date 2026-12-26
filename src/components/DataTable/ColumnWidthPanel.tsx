@@ -131,8 +131,9 @@ function WidthFields<T, Id extends string>({
   const ids = columns.map(({ id }) => id);
   const measured = useHeaderWidths(table, JSON.stringify([widths.narrow, ids]));
   const total = measured.reduce((sum, width) => sum + width, 0);
-  // No slider over a table with no layout, or one measured for other columns.
-  const laidOut = total > 0 && measured.length === columns.length;
+  // No slider without a table, without layout, or measured for other columns.
+  const laidOut =
+    table !== null && total > 0 && measured.length === columns.length;
 
   /** A share slider per column, given a neighbor to trade with. */
   const shareSliders = () => {
