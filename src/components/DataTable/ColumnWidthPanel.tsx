@@ -144,7 +144,11 @@ function WidthFields<T, Id extends string>({
   const ids = columns.map(({ id }) => id);
   const measured = useHeaderWidths(
     table,
-    JSON.stringify([widths.narrow, ids]),
+    // The labels too, since a language switch changes what a header holds.
+    JSON.stringify([
+      widths.narrow,
+      columns.map(({ id, label }) => [id, label]),
+    ]),
     rows,
   );
   const total = measured.reduce((sum, width) => sum + width, 0);

@@ -465,6 +465,24 @@ describe("ColumnWidthPanel on a narrow screen", () => {
     expect(slider("Bin")).toHaveAttribute("min", "100");
   });
 
+  it("measures again when a header changes language", async () => {
+    layOutHeader([120, 280, 140], { grows: true });
+    const props = pinnedProps({
+      wide: [],
+      narrow: [{ columnId: "bin", size: 300 }],
+    });
+    const { rerender } = render(<DataTable {...props} />);
+    await open();
+
+    layOutHeader([120, 100, 140], { grows: true });
+    const relabeled = COLUMNS.map((column) =>
+      column.id === "bin" ? { ...column, label: "Bac" } : column,
+    );
+    rerender(<DataTable {...props} columns={relabeled} />);
+
+    expect(slider("Bac")).toHaveAttribute("min", "100");
+  });
+
   it("gives the first column a slider when nothing is pinned", async () => {
     setNarrow(true);
     layOutHeader([120, 90, 140]);
