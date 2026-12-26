@@ -64,6 +64,14 @@ bench
       () => false,
     );
   })
+  // Many rows share a country, so the second key settles most of them.
+  .add(`sort ${CITY_ROWS} cities by country, then population`, () => {
+    sortRows(
+      cities,
+      [cityKey("country", "asc"), cityKey("population", "desc")],
+      cityRowId,
+    );
+  })
   // Numeric, so the collator is never reached.
   .add(`sort ${CITY_ROWS} cities by population, descending`, () => {
     sortRows(cities, [cityKey("population", "desc")], cityRowId);
