@@ -3,6 +3,7 @@ import { useNarrowLayout } from "../../hooks/useNarrowLayout.js";
 import {
   effectiveShares,
   replaceEntries,
+  resizedShares,
   validWidths,
   type ColumnShare,
   type ColumnSize,
@@ -16,7 +17,7 @@ export interface DrawnWidths<Id extends string> {
   readonly shares: readonly ColumnShare<Id>[];
   /** Saved pixel sizes, never one for the pinned column. */
   readonly sizes: readonly ColumnSize<Id>[];
-  /** Reports new wide shares, keeping the entries of columns not among them. */
+  /** Reports new wide shares. A column not among them keeps its share. */
   readonly changeShares: (shares: readonly ColumnShare<Id>[]) => void;
   /** Reports one new narrow size, keeping every other entry. */
   readonly changeSize: (size: ColumnSize<Id>) => void;
@@ -55,7 +56,10 @@ export function useColumnWidths<Id extends string>({
       : [],
     // Only the panel calls these, and it needs the callback to render.
     changeShares: (shares) =>
-      onChange!({ ...widths, wide: replaceEntries(widths.wide, shares) }),
+      onChange!({
+        ...widths,
+        wide: resizedShares(columnIds, widths.wide, shares),
+      }),
     changeSize: (size) =>
       onChange!({ ...widths, narrow: replaceEntries(widths.narrow, [size]) }),
     reset: () => onChange!({ ...widths, [narrow ? "narrow" : "wide"]: [] }),

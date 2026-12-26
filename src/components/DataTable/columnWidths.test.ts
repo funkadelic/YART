@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { effectiveShares, validWidths } from "./columnWidths";
+import { effectiveShares, resizedShares, validWidths } from "./columnWidths";
 
 const IDS = ["sku", "qty", "total"] as const;
 
@@ -120,5 +120,29 @@ describe("effectiveShares", () => {
       { columnId: "sku", share: 75 },
       { columnId: "qty", share: 25 },
     ]);
+  });
+});
+
+describe("resizedShares", () => {
+  const RESIZED = [
+    { columnId: "sku", share: 10 },
+    { columnId: "qty", share: 20 },
+    { columnId: "total", share: 70 },
+  ] as const;
+
+  it.each([
+    ["nothing stored", [], RESIZED.slice(0, 2)],
+    [
+      "nothing hidden",
+      // Shares whose scaled sum is a rounding step off 100.
+      [
+        { columnId: "sku", share: 1 },
+        { columnId: "qty", share: 4 },
+        { columnId: "total", share: 1 },
+      ],
+      RESIZED,
+    ],
+  ])("keeps the new shares as they are with %s", (_label, stored, resized) => {
+    expect(resizedShares(IDS, stored, resized)).toEqual(resized);
   });
 });

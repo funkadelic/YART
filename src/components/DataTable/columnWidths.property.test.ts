@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import {
   effectiveShares,
   replaceEntries,
+  resizedShares,
+  validWidths,
   withShare,
   type ColumnShare,
 } from "./columnWidths";
@@ -64,6 +66,58 @@ describe("column width rules", () => {
           });
         },
       ),
+      RUNS,
+    );
+  });
+
+  it("leaves a hidden column its share of the table through a resize", () => {
+    // Per column: its stored share if it has one, whether it is hidden, and the
+    // weight a resize gives it while shown.
+    const table = fc
+      .array(
+        fc.record({
+          stored: fc.option(fc.integer({ min: 1, max: 100 }), {
+            nil: undefined,
+          }),
+          hidden: fc.boolean(),
+          weight: fc.integer({ min: 1, max: 1000 }),
+        }),
+        { minLength: 2, maxLength: 8 },
+      )
+      .filter((list) => list.some(({ hidden }) => !hidden));
+
+    fc.assert(
+      fc.property(table, (list) => {
+        const ids = list.map((_column, position) => `c${position}`);
+        const stored = list.flatMap(({ stored: share }, position) =>
+          share === undefined ? [] : [{ columnId: ids[position]!, share }],
+        );
+        const shown = ids.filter((_id, position) => !list[position]!.hidden);
+        const resized = effectiveShares(
+          shown,
+          shown.map((columnId) => ({
+            columnId,
+            share: list[ids.indexOf(columnId)]!.weight,
+          })),
+        );
+        const next = resizedShares(ids, stored, resized);
+
+        // With nothing stored, the table draws its columns even.
+        const drawn = (from: readonly ColumnShare[], position: number) =>
+          effectiveShares(ids, from)[position]?.share ?? 100 / ids.length;
+        list.forEach(({ hidden }, position) => {
+          if (hidden) {
+            expect(drawn(next, position)).toBeCloseTo(
+              drawn(stored, position),
+              6,
+            );
+          }
+        });
+        // Every entry stays one the table accepts.
+        expect(validWidths(ids, { wide: next, narrow: [] }).wide).toHaveLength(
+          next.length,
+        );
+      }),
       RUNS,
     );
   });

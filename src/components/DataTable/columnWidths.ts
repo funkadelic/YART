@@ -151,6 +151,33 @@ export function replaceEntries<Entry extends { readonly columnId: string }>(
   return [...list.filter(({ columnId }) => !replaced.has(columnId)), ...next];
 }
 
+/**
+ * The shares to store after the shown columns are resized. With others hidden,
+ * every column goes on one scale of 100, so a hidden one keeps its share.
+ */
+export function resizedShares<Id extends string>(
+  columnIds: readonly Id[],
+  stored: readonly ColumnShare<Id>[],
+  resized: readonly ColumnShare<Id>[],
+): readonly ColumnShare<Id>[] {
+  const all = effectiveShares(columnIds, stored);
+  if (all.length === 0 || resized.length === columnIds.length) {
+    return replaceEntries(stored, resized);
+  }
+
+  const shown = new Set(resized.map(({ columnId }) => columnId));
+  // What the shown columns hold of the whole table, which they keep.
+  const held = all.reduce(
+    (sum, { columnId, share }) => (shown.has(columnId) ? sum + share : sum),
+    0,
+  );
+
+  return replaceEntries(
+    all,
+    resized.map((entry) => ({ ...entry, share: (entry.share * held) / 100 })),
+  );
+}
+
 /** The minimum width as a percentage of a table this many pixels wide. */
 export function minimumShare(tableWidth: number): number {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);

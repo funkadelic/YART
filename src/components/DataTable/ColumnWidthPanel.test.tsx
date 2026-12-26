@@ -198,13 +198,13 @@ describe("ColumnWidthPanel", () => {
     expect(resetButton()).toBeEnabled();
   });
 
-  it("keeps a hidden column's stored entry in the report", async () => {
+  it("reports a resize on the scale a hidden column's share is kept in", async () => {
     layOutHeader([400, 300]);
     const props = propsWith(
       {
         wide: [
           { columnId: "sku", share: 40 },
-          { columnId: "bin", share: 30 },
+          { columnId: "bin", share: 20 },
           { columnId: "qty", share: 40 },
         ],
         narrow: [],
@@ -218,9 +218,9 @@ describe("ColumnWidthPanel", () => {
 
     expect(props.onColumnWidthsChange).toHaveBeenCalledExactlyOnceWith({
       wide: [
-        { columnId: "bin", share: 30 },
-        { columnId: "sku", share: 60 },
-        { columnId: "qty", share: 40 },
+        { columnId: "bin", share: 20 },
+        { columnId: "sku", share: 48 },
+        { columnId: "qty", share: 32 },
       ],
       narrow: [],
     });
