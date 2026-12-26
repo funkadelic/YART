@@ -246,6 +246,8 @@ The table draws no focus ring of its own and cancels none, so the browser's or t
 
 With the `stickyHeader` prop, on screens wider than 768px the header row sticks to the top of the window. A host with a fixed header or a dropdown that overlaps the table gives it a `z-index` of 1 or more. A host with a fixed header also sets `--yart-sticky-offset` to that header's height, such as `4rem`. Unset, it is zero. Inside a wrapper with `overflow: hidden`, `auto` or `scroll`, the header follows that wrapper instead of the window, so reset the offset on the wrapper with `--yart-sticky-offset: 0px`. Write zero with its unit, because a unitless `0` removes the room that keeps a focused control clear of the header. [Decision record 21](docs/adr/0021-sticky-header-on-wide-screens.md) has the reasoning.
 
+With the `pinFirstColumn` prop, at 768px and below the first visible column stays in view while the others scroll sideways. A host dropdown that overlaps the table needs a `z-index` of 1 or more there too. Content in another column with a `z-index` of 1 or more paints over the pinned cell in its row, and a menu that also covers the rows below needs 2 or more. When a control that overlaps the pinned column takes keyboard focus, even on purpose as in a menu that opens backward, the table scrolls back to move it clear. The column takes at most 45% of the table's visible width, and a single word wider than that breaks mid-word.
+
 ### A minimal table
 
 ```tsx
