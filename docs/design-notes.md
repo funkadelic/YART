@@ -4,7 +4,7 @@ Short answers to why the code is shaped the way it is. The larger decisions have
 
 ## Why `columns<T>()` is curried
 
-`columns<T>()` is curried because TypeScript infers all of a call's type arguments or none of them: the row type is the one thing you know and the compiler cannot guess, so you supply it once and the column id and value type are inferred per call.
+TypeScript infers all of a call's type arguments or none of them. The compiler cannot guess the row type, so you supply it once, and the column id and value type are inferred per call.
 
 ## Why the column builders follow the locale
 
@@ -39,7 +39,7 @@ Call the builder from a component body, never bare during render, and key the me
 
 ## Why label entries take values
 
-An entry that weaves a value takes that value rather than an already-composed phrase. A caller handing over a finished word has made a grammatical decision one layer too early, which is what made the old sort summary untranslatable.
+An entry that weaves a value takes that value rather than an already-composed phrase. A caller that hands over a finished word fixes its grammar before the catalog can, which made the old sort summary untranslatable.
 
 ## Why every column is sortable
 
@@ -47,9 +47,9 @@ There is no per-column opt out, because the previous one existed to keep a hand-
 
 ## Why the container debounces
 
-`SearchInput` calls `onChange` on every keystroke and `DataTable` renders whatever `rows` it is given. Neither of them knows what a pause in typing means. The container between them does: `DatasetView` holds what is in the box, and the one term that typing settles on drives the page reset, the address write, and the request behind it. Swapping the 150ms delay for 300ms, or replacing the simulated API with a real endpoint, touches no table code.
+`SearchInput` calls `onChange` on every keystroke and `DataTable` renders whatever `rows` it is given. The container between them handles the pause in typing. `DatasetView` holds what is in the box, and the one term that typing settles on drives the page reset, the address write, and the request behind it. Swapping the 150ms delay for 300ms, or replacing the simulated API with a real endpoint, touches no table code.
 
-`useDebouncedCallback` debounces the call rather than a value, so it stays usable straight from an event handler. It hands back a scheduler and a cancel:
+`useDebouncedCallback` debounces the call rather than a value, so it stays usable straight from an event handler. It returns a scheduler and a cancel:
 
 ```tsx
 const { schedule, cancel } = useDebouncedCallback(
@@ -64,19 +64,19 @@ Running the commit and its result as React transitions was measured against this
 
 ## Why the comparator takes the direction
 
-The shared comparator takes the direction rather than being flipped by its caller, which is what lets blanks sort last in both directions. Negating a direction-free comparator instead puts every blank first on descending, and on real data that is a first page of empty cells.
+The shared comparator takes the direction rather than being flipped by its caller, so blanks sort last in both directions. Negating a direction-free comparator instead puts every blank first on descending, and on real data that is a first page of empty cells.
 
 ## Why the page is clamped where it is read
 
-The page position is clamped where it is read, not where it is stored. A result set that narrows renders the last available page; one that widens again restores the user to where they were. Nothing writes a corrected page back into state, which is what lets a position arrive from outside, from a click or from a restored address.
+Nothing writes a corrected page back into state. A result set that narrows renders the last available page, and one that widens again restores the user to where they were. A position can also arrive from outside, from a click or from a restored address.
 
 ## Why nothing reports from production
 
-The demo sends nothing anywhere: no error reporting, no Web Vitals beacon. A failure shows only to the reader who hit it, and performance is measured in CI by the benchmarks, the latency spec and Lighthouse. A static page with no server has nowhere to send a report of its own, and a hosted service would add a dependency and a privacy notice to a page that collects nothing. [Decision record 19](adr/0019-nothing-reports-from-production.md) has the trade-off. A host using the package reports through its own error boundary.
+The demo sends no error reports and no Web Vitals. A failure shows only to the reader who hit it, and performance is measured in CI by the benchmarks, the latency spec and Lighthouse. A static page with no server has nowhere to send a report of its own, and a hosted service would add a dependency and a privacy notice to a page that collects nothing. [Decision record 19](adr/0019-nothing-reports-from-production.md) has the trade-off. A host using the package reports through its own error boundary.
 
 ## What a real backend would change
 
-There is no server. `getCities` and `getFilms` search an array held in memory, so everything below is what a real backend would change. Worth doing before it ships:
+There is no server, so `getCities` and `getFilms` search an array held in memory. Two limits are worth lifting before a real backend ships:
 
-- The dataset arrives as a separate content-hashed JSON asset rather than being compiled into the bundle, but filtering and sorting still run over the whole result set on the main thread. That is fine at this size. Past it, the work belongs behind a paginated, sorted API rather than in the browser.
+- The dataset arrives as a separate content-hashed JSON asset rather than being compiled into the bundle, but filtering and sorting still run over the whole result set on the main thread. That is fine at this size. A larger dataset belongs behind a paginated, sorted API.
 - Every row renders, so a page size of 100 is 100 rows in the DOM and there is no way to ask for every row. Virtualization would fix both.

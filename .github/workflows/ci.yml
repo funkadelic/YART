@@ -222,6 +222,18 @@ jobs:
           --upload-token=${{ secrets.CODECOV_TOKEN }}
           --normalize-assets-pattern="[name]-[hash].js"
 
+      # After everything that measures dist/, since the docs are written into it.
+      # Runs on every pull request, so a broken link fails there.
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Build the docs site
+        run: |
+          pip install --require-hashes --only-binary :all: -r requirements-docs.txt
+          zensical build
+
       # Last, so the deploy gets a bundle that cleared every gate. The `if` carries
       # no status function, which keeps the implicit success(). Pushes to main only,
       # so a pull request builds and publishes nothing.

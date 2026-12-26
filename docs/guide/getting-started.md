@@ -12,7 +12,7 @@ flowchart LR
     action -->|"next state"| container
 ```
 
-Start from the [minimal table](../../README.md#a-minimal-table) in the README, which has the install command and the stylesheet import. The shorter examples in the other guide pages spread its props as `tableProps`.
+Start from the [minimal table](https://github.com/funkadelic/YART#a-minimal-table) in the README, which has the install command and the stylesheet import. The shorter examples in the other guide pages spread its props as `tableProps`.
 
 ## Package format
 
@@ -38,8 +38,8 @@ Start from `DEFAULT_TABLE_STATE` and move it only through `applyTableAction`, wh
 
 ## What `getRowId` has to guarantee
 
-It does two jobs: it keys the rows for reconciliation, and it breaks ties between equal values in the sort. So no two rows may share an id. If two do, React can reuse one row's DOM for the other, and the tiebreak cannot order the pair.
+`getRowId` keys the rows for reconciliation and breaks ties between equal values in the sort, so no two rows may share an id. If two do, React can reuse one row's DOM for the other, and the tiebreak cannot order the pair.
 
-It returns a string, and the tiebreak compares that string as text, so an id that is really a number has to be padded to sort as one. Unpadded, `"2"` sorts after `"1934976309"`, so the city with id 2 comes after every city it ties with. `cityRowId` pads to ten digits for that reason.
+It returns a string, and the tiebreak compares that string as text, so a numeric id has to be padded to sort as a number. Unpadded, `"2"` sorts after `"1934976309"`, so the city with id 2 comes after every city it ties with. `cityRowId` pads to ten digits for that reason.
 
 The function itself has to keep one identity across renders, which is why `cityRowId` is declared at module scope. The sort cache and the background sort both key on it, so passing a new function on every render re-sorts the rows each time, and above 5,000 rows it restarts a sort that is still running.

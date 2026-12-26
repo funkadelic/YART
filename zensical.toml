@@ -1,0 +1,80 @@
+# Builds docs/ into the hosted documentation, inside the folder CI publishes.
+# Run `npm run build` first, because it empties dist/.
+[project]
+site_name = "Yet Another React Table"
+site_description = "How to use the yet-another-react-table package, and how its demo is built"
+site_url = "https://funkadelic.github.io/YART/docs/"
+repo_url = "https://github.com/funkadelic/YART"
+repo_name = "funkadelic/YART"
+edit_uri = "edit/main/docs/"
+docs_dir = "docs"
+site_dir = "dist/docs"
+strict = true
+extra_css = ["assets/site.css"]
+
+nav = [
+  { "Overview" = "README.md" },
+  { "Using the package" = [
+    { "Getting started" = "guide/getting-started.md" },
+    { "Columns" = "guide/columns.md" },
+    { "Search and filters" = "guide/search-and-filters.md" },
+    { "Sorting" = "guide/sorting.md" },
+    { "Pagination" = "guide/pagination.md" },
+    { "Shareable links" = "guide/shareable-links.md" },
+    { "Styling" = "guide/styling.md" },
+    { "Labels" = "guide/labels.md" },
+    { "Props" = "guide/props.md" },
+  ] },
+  { "The demo" = [
+    { "Features" = "demo/features.md" },
+    { "Accessibility" = "demo/accessibility.md" },
+    { "Internationalization" = "demo/internationalization.md" },
+    { "Adding a dataset" = "demo/adding-a-dataset.md" },
+  ] },
+  { "Working on this repo" = [
+    { "Setup and scripts" = "contributing/setup-and-scripts.md" },
+    { "Testing" = "contributing/testing.md" },
+    { "Benchmarks" = "contributing/benchmarks.md" },
+  ] },
+  { "Why it is built this way" = [
+    { "Design notes" = "design-notes.md" },
+    { "Decision records" = "adr/README.md" },
+    { "Front-end practices" = "frontend-practices.md" },
+  ] },
+]
+
+[project.theme]
+# System fonts, so no page loads anything from Google Fonts.
+font = false
+features = [
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.sections",
+  "navigation.top",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[project.markdown_extensions]
+tables = {}
+toc.permalink = true
+pymdownx.highlight.anchor_linenums = true
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]

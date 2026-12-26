@@ -1,0 +1,4 @@
+/* Keeps a prop or script name whole in the first column of a table. */
+.md-typeset td:first-child code {
+  white-space: nowrap;
+}

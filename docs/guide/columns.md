@@ -11,7 +11,7 @@ col.key("name", { label: "Part" });
 col.accessor("total", (row) => row.qty * row.unitPrice, { label: "Total" });
 ```
 
-`key` is constrained to the row type's own string keys, so a misspelled field is a compile error rather than a column of `undefined`. `accessor` takes any id, because its value is computed and answers to no field.
+`key` is constrained to the row type's own string keys, so a misspelled field is a compile error rather than a column of `undefined`. `accessor` takes any id, because its value is computed.
 
 Ids have to be unique. A builder throws on an id it has already issued, so use one builder per column array.
 

@@ -25,7 +25,7 @@ The package handles forced colors mode. Its remap sits outside the layer on `:ro
 
 ## Focus ring
 
-The table draws no focus ring of its own and cancels none, so the browser's or the host's focus style applies. `--yart-color-focus-ring` is there for a host that wants the ring in the table's palette.
+The table draws no focus ring of its own and cancels none, so the browser's or the host's focus style applies. To draw the ring in the table's palette, use `--yart-color-focus-ring`.
 
 ## Sticky header
 

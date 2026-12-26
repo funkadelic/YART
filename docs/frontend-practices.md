@@ -22,24 +22,24 @@ The per-decision records are in [decision records](adr/README.md).
 
 ## Weighed and deferred
 
-Each has a cost, and each has a trigger that would change the answer.
+Each entry says what adopting it would cost and what would change the answer.
 
 ### Sorting and filtering in a worker
 
-Sorting the full dataset is roughly 800,000 comparisons on the main thread. A worker is the honest answer at scale, and it is the first thing a reviewer looks for.
+Sorting the full dataset is roughly 800,000 comparisons on the main thread. At scale that work belongs in a worker, and a reviewer looks for one first.
 
-It is deferred because the boundary is not free. Copying the 50,250 rows to a worker measured 180 ms at fourfold slowdown, and the column comparators are closures that cannot cross it, so [record 9](adr/0009-cold-sort-across-frames.md) keeps the sort on the main thread and runs a cold one across frames instead.
+It is deferred because copying the 50,250 rows to a worker measured 180 ms at fourfold slowdown, and the column comparators are closures that cannot be copied at all, so [record 9](adr/0009-cold-sort-across-frames.md) keeps the sort on the main thread and runs a cold one across frames instead.
 
 Revisit by measuring a worker that owns the dataset and returns row ids, which avoids the copy.
 
 ### Row virtualization
 
-Covered in [record 8](adr/0008-no-row-virtualization.md). Pagination bounds the DOM, so the case for it here is about what a reviewer expects to see rather than about a problem the app has.
+Covered in [record 8](adr/0008-no-row-virtualization.md). Pagination bounds the DOM, so a reviewer may look for virtualization, but the app does not need it at this page size.
 
 ### Running the end-to-end suite on more than one engine
 
-The suite runs in Chromium. Safari is where a client-only app breaks, and `light-dark()` plus logical properties are exactly the surface where engines disagree.
+The suite runs in Chromium. Safari is where a client-only app breaks, and `light-dark()` plus logical properties are where engines disagree.
 
-It is deferred on cost and on a constraint: CI installs one browser binary on purpose, and every spec pulls a multi-megabyte dataset with a single worker, so the wall clock grows with each engine added. Adding an engine means rewriting that constraint rather than quietly breaking it.
+It is deferred on cost and on a constraint: CI installs one browser binary on purpose, and every spec pulls a multi-megabyte dataset with a single worker, so the wall clock grows with each engine added. Adding an engine means rewriting that constraint.
 
 Revisit when a bug reaches a reader through an engine the suite never runs.

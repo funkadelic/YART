@@ -24,6 +24,8 @@ yarn-error.log*
 
 # build output
 /dist
+/.cache
+/.venv
 /lib
 
 # local editor and tooling directories, never committed

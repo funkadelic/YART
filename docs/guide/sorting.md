@@ -6,7 +6,7 @@ Every column is sortable. A click on a header calls `onSortChange`, and a `sort`
 
 A column without its own `compare` uses the shared comparator in `src/components/compareRows.ts`. Numbers compare as numbers, everything else goes through the collator passed to `columns<T>()`, and blank values (`""`, `null`, `undefined` and `NaN`) sort last in both directions. Rows that compare equal are ordered by `getRowId`, so the same rows always come out in the same order.
 
-Construct the collator once and reuse it; building one inside each comparison is what makes a sort slow. This app keeps one per language through `collatorFor` in `src/i18n/format.ts`. Put dates or a custom ordering in a column's own `compare`.
+Construct the collator once and reuse it; building one inside each comparison makes a sort slow. This app keeps one per language through `collatorFor` in `src/i18n/format.ts`. Put dates or a custom ordering in a column's own `compare`.
 
 ## Sorting by several columns
 

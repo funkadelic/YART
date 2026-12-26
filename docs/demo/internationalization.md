@@ -11,8 +11,6 @@
 
 ## What stays in the source language
 
-City and country names stay in their source form in every locale. The dataset carries a name and an ascii name and nothing else, so a reader of the French interface still reads the English country name. Translating them would need a translated column and a regenerated asset, which is a data pipeline rather than an internationalization change.
-
-Film, director, genre and country names stay in their source form in every locale. The query asks for English labels and nothing else, so a reader of the French interface still reads the English genre name. Translating them would need a translated label per property and a regenerated asset, which is a data pipeline rather than an internationalization change.
+City, country, film, director and genre names stay in their source form in every locale. The city dataset carries a name and an ascii name and nothing else, and the film query asks only for English labels, so a reader of the French interface still reads the English country or genre name. Translating them would need translated columns or labels and regenerated assets, which is a change to the data pipeline.
 
 The static head of the document stays in the base language too. Its title, its description, its two social strings and its no-script paragraph are all served before any module can run, and no catalog can reach them without script.
