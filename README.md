@@ -70,7 +70,7 @@ A React and TypeScript single-page app for browsing large datasets in the browse
 - Search cities by city name, ascii name, country name, or country code
 - The Capital column is rendered but not searched, because a cell holds only an upstream classification code, `primary`, `admin`, or `minor`, or nothing. Its column filter picks among those four
 - Search films by title only, so a director or genre a reader types matches nothing
-- Empty state when a search matches nothing
+- Empty state when a search or a filter matches nothing
 - A failed dataset load replaces the table with the message and a retry control
 - Search is debounced by 150ms after the last keystroke, using a hand-rolled `useDebouncedCallback` hook rather than a utility library
 
@@ -200,7 +200,7 @@ The history contains a one-time commit that reformatted every file. Run `git con
 
 ## Usage
 
-The table comes in two pieces. `DataTable<T, Id>` renders any collection and holds no state: the sort, the page, the page size, the search term and the hidden columns arrive in one `state` object, and every user action comes back out as a callback. The component above it, the container, keeps that object and decides what comes next. In this app the container is `DatasetPage`.
+The table comes in two pieces. `DataTable<T, Id>` renders any collection and holds no state: the sort, the page, the page size, the search term, the hidden columns and the column filters arrive in one `state` object, and every user action comes back out as a callback. The component above it, the container, keeps that object and decides what comes next. In this app the container is `DatasetPage`.
 
 ### Installing
 
@@ -755,7 +755,7 @@ The assertions read `aria-sort`, the same attribute a screen reader announces, s
 
 ### Integration tests
 
-A second suite under `e2e/` runs in a real browser against a production build, covering what a simulated DOM cannot show: that reopening a link restores the search, sort, page, hidden columns and filters it carries; that Back and Forward move through history the way the shareable-link design intends; that the theme and the language are stamped before the first paint rather than after the page loads; that the dataset arrives over the network as a separate content-hashed asset; that sorting, filtering, paging, changing the page size and searching stay responsive with the processor slowed fourfold; that the films page keeps an address of its own, independent of the cities page; that the page stays legible when the operating system forces its own color palette; and that neither page scrolls sideways on a phone-width screen, in any language.
+A second suite under `e2e/` runs in a real browser against a production build, covering what a simulated DOM cannot show: that reopening a link restores the search, sort, page, hidden columns and filters it carries; that Back and Forward move through history the way the shareable-link design intends; that the theme and the language are stamped before the first paint rather than after the page loads; that the dataset arrives over the network as a separate content-hashed asset; that sorting, filtering, paging, changing the page size and searching stay responsive with the processor slowed fourfold; that the films page keeps an address of its own, independent of the cities page; that the header row and the first column stay in view as the page and the table scroll; that the page stays legible when the operating system forces its own color palette; and that neither page scrolls sideways on a phone-width screen, in any language.
 
 After the end-to-end suite, CI runs Lighthouse three times on each page in mobile mode against the same build, writes the median of each metric to the job summary and to a comment on the pull request, and attaches the reports. It is advisory, so a slow score or a failed audit never fails the build; `npm run lighthouse` runs it locally after `npm run build`, on the same headless Chromium the browser suites use.
 
