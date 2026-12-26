@@ -396,12 +396,13 @@ describe("ColumnWidthPanel on a narrow screen", () => {
     await open();
 
     expect(slider("Bin")).toHaveAttribute("min", "90");
-    expect(slider("Bin")).toHaveValue("240");
-    expect(slider("Bin")).toHaveAttribute("aria-valuetext", "240 pixels");
+    // Eight pixel steps from 90, so the thumb rests two above the saved size.
+    expect(slider("Bin")).toHaveValue("242");
+    expect(slider("Bin")).toHaveAttribute("aria-valuetext", "242 pixels");
     expect(buttonMinimum("Bin")).toContain("240px");
   });
 
-  it("shows no size above the slider's end", async () => {
+  it("shows the last step short of the slider's end", async () => {
     layOutHeader([120, 600, 140]);
     render(
       <DataTable
@@ -417,7 +418,8 @@ describe("ColumnWidthPanel on a narrow screen", () => {
     expect(slider("Bin")).toHaveAttribute("min", "600");
     expect(slider("Bin")).toHaveAttribute("max", "600");
     expect(slider("Quantity")).toHaveAttribute("max", "480");
-    expect(slider("Quantity")).toHaveAttribute("aria-valuetext", "480 pixels");
+    expect(slider("Quantity")).toHaveValue("476");
+    expect(slider("Quantity")).toHaveAttribute("aria-valuetext", "476 pixels");
   });
 
   it("reports one size replaced or added, keeping the rest", async () => {

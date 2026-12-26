@@ -35,6 +35,12 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
+/** The narrow slider's step nearest a value in range, never above `max`. */
+function onStep(value: number, min: number, max: number): number {
+  const step = min + Math.round((value - min) / SIZE_STEP) * SIZE_STEP;
+  return step > max ? step - SIZE_STEP : step;
+}
+
 /** A header cell's width without any size of its own. */
 function ownWidth(cell: Element): number {
   // The sort button, which is where a size is written.
@@ -188,7 +194,8 @@ function WidthFields<T, Id extends string>({
       const stored = widths.sizes.find(
         ({ columnId }) => columnId === column.id,
       )?.size;
-      const value = clamp(Math.round(stored ?? min), min, max);
+      // Where the browser puts the thumb, so the announced value matches it.
+      const value = onStep(clamp(stored ?? min, min, max), min, max);
 
       return (
         <Slider
