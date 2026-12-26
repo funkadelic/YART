@@ -70,7 +70,8 @@ export function ResizeHandle<Id extends string>({
   );
 
   const press = (event: PointerEvent<HTMLSpanElement>) => {
-    if (event.button !== 0 || !event.isPrimary) return;
+    // macOS opens a context menu on Ctrl+click, which can swallow the release.
+    if (event.button !== 0 || event.ctrlKey || !event.isPrimary) return;
     const handle = event.currentTarget;
     const cells = [...handle.closest("tr")!.cells];
     // Drawn widths mean a drag is running, on this handle or on another.
@@ -103,6 +104,11 @@ export function ResizeHandle<Id extends string>({
   const move = (event: PointerEvent<HTMLSpanElement>) => {
     const held = drag.current;
     if (held?.pointerId !== event.pointerId) return;
+    // The button came up and no release arrived, so nothing is reported.
+    if (event.buttons === 0) {
+      finish(drag);
+      return;
+    }
     const { at, start, startX, factor, minimum } = held;
     // Over the start, so overshooting and coming back tracks the pointer.
     held.current = withShare(

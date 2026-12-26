@@ -64,13 +64,17 @@ const drawn = (from: readonly HTMLElement[] = cells()) =>
 
 const NOTHING = ["", "", ""];
 
-/** A primary mouse pointer at a horizontal position. */
+/** A primary mouse pointer at a horizontal position, its button held. */
 const at = (clientX: number) => ({
   pointerId: 1,
   isPrimary: true,
   button: 0,
+  buttons: 1,
   clientX,
 });
+
+/** The same pointer once its button is up. */
+const up = (clientX: number) => ({ ...at(clientX), buttons: 0 });
 
 /** Presses the first handle at 0 and moves to `clientX`. */
 function drag(clientX: number): HTMLElement {
@@ -153,7 +157,7 @@ describe("ResizeHandle", () => {
     expect(drawn()).toEqual(["50%", "20%", "30%"]);
     expect(props.onColumnWidthsChange).not.toHaveBeenCalled();
 
-    fireEvent.pointerUp(handle, at(100));
+    fireEvent.pointerUp(handle, up(100));
     fireEvent.lostPointerCapture(handle, at(100));
 
     expect(props.onColumnWidthsChange).toHaveBeenCalledExactlyOnceWith({
@@ -205,12 +209,17 @@ describe("ResizeHandle", () => {
   it.each([
     [
       "a press without a move",
-      (handle: HTMLElement) => fireEvent.pointerUp(handle, at(0)),
+      (handle: HTMLElement) => fireEvent.pointerUp(handle, up(0)),
       0,
     ],
     [
       "a cancel",
       (handle: HTMLElement) => fireEvent.pointerCancel(handle, at(100)),
+      100,
+    ],
+    [
+      "a move with no button held",
+      (handle: HTMLElement) => fireEvent.pointerMove(handle, up(100)),
       100,
     ],
     [
@@ -224,7 +233,7 @@ describe("ResizeHandle", () => {
     const handle = drag(moved);
 
     end(handle);
-    fireEvent.pointerUp(handle, at(moved));
+    fireEvent.pointerUp(handle, up(moved));
 
     expect(drawn()).toEqual(NOTHING);
     expect(props.onColumnWidthsChange).not.toHaveBeenCalled();
@@ -242,7 +251,8 @@ describe("ResizeHandle", () => {
   });
 
   it.each([
-    ["a right button press", { button: 2 }],
+    ["a right button press", { button: 2, buttons: 2 }],
+    ["a Ctrl+click, which opens a context menu on macOS", { ctrlKey: true }],
     ["a pointer that is not primary", { isPrimary: false }],
   ])("ignores %s", (_label, override) => {
     show();
