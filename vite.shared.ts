@@ -25,8 +25,8 @@ export const SOURCE_CONDITION = "@yart/source";
  * Names a CSS Module class `yart-<Component>__<class>`, in the demo and the
  * shipped sheet alike, so a selector copied from the demo matches the package.
  */
-// ponytail: keyed on the stylesheet basename, unique per component today; a
-// duplicate basename would merge two components' classes.
+// ponytail: keyed on the stylesheet basename, which toolchain.test.ts holds
+// unique; add the directory if two components ever need the same one.
 export function scopedClassName(local: string, file: string): string {
   return `yart-${basename(file).split(".")[0]}__${local}`;
 }
