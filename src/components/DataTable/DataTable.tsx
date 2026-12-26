@@ -7,6 +7,11 @@ import {
   type ReactNode,
 } from "react";
 import type { Column } from "./column.js";
+import {
+  effectiveShares,
+  validWidths,
+  type ColumnWidths,
+} from "./columnWidths.js";
 import { activeFilters, filterRows } from "./filterRows.js";
 import {
   effectiveHiddenIds,
@@ -94,6 +99,8 @@ export interface DataTableProps<T, Id extends string> {
   readonly stickyHeader?: boolean | undefined;
   /** Keeps the first visible column in view while the table scrolls sideways. */
   readonly pinFirstColumn?: boolean | undefined;
+  /** Widths to draw the columns at, checked on every change. */
+  readonly columnWidths?: ColumnWidths<NoInfer<Id>> | undefined;
   /** Shows the filter controls, given a filters label group too. */
   readonly onFiltersChange?:
     ((filters: readonly ColumnFilter<NoInfer<Id>>[]) => void) | undefined;
@@ -257,6 +264,7 @@ export function DataTable<T, Id extends string>({
   onHiddenColumnsChange,
   stickyHeader,
   pinFirstColumn,
+  columnWidths,
   onFiltersChange,
   loading,
   datasetReady,
@@ -309,11 +317,17 @@ export function DataTable<T, Id extends string>({
   const activeLabel =
     columns.find((column) => column.id === state.sortColumnId)?.label ?? "";
 
+  const columnIds = useMemo(() => columns.map(({ id }) => id), [columns]);
   // Passed beside the full column array, never as a filtered copy, which would
   // lose a sort on a hidden column.
-  const hiddenIds = effectiveHiddenIds(
-    columns.map((column) => column.id),
-    state.hiddenColumnIds ?? [],
+  const hiddenIds = effectiveHiddenIds(columnIds, state.hiddenColumnIds ?? []);
+  const widths = useMemo(
+    () => validWidths(columnIds, columnWidths),
+    [columnIds, columnWidths],
+  );
+  const shares = effectiveShares(
+    columnIds.filter((id) => !hiddenIds.includes(id)),
+    widths.wide,
   );
   const pinnedId = pinFirstColumn
     ? firstVisibleId(columns, hiddenIds)
@@ -368,6 +382,7 @@ export function DataTable<T, Id extends string>({
               columns={columns}
               hiddenIds={hiddenIds}
               pinnedId={pinnedId}
+              shares={shares}
               sortColumnId={state.sortColumnId}
               sortDirection={state.sortDirection}
               onSortChange={onSortChange}

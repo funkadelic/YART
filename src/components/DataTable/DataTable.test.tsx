@@ -714,3 +714,122 @@ describe("DataTable clearing an empty filtered view under a sort", () => {
     );
   });
 });
+
+describe("DataTable column widths", () => {
+  const props = {
+    ...baseProps,
+    columns: WIDE_COLUMNS,
+    rows: PARTS,
+    loading: false,
+    datasetReady: true,
+    errorMessage: null,
+  };
+
+  /** Each header cell's inline width, in column order. */
+  const headerWidths = () =>
+    screen.getAllByRole("columnheader").map((header) => header.style.width);
+
+  /** A first column that asks for a width of its own. */
+  const SIZED_COLUMNS = [
+    // A builder of its own, since one refuses an id twice.
+    columns<Part>(collatorFor("en-US")).key("sku", {
+      label: "SKU",
+      width: "7rem",
+    }),
+    WIDE_COLUMNS[1]!,
+    WIDE_COLUMNS[2]!,
+  ];
+
+  it("changes no header style without the prop", () => {
+    render(<DataTable {...props} columns={SIZED_COLUMNS} />);
+
+    expect(
+      screen
+        .getAllByRole("columnheader")
+        .map((header) => header.getAttribute("style")),
+    ).toEqual(["width: 7rem;", null, null]);
+  });
+
+  it("gives every visible column a percentage once one has a share", () => {
+    render(
+      <DataTable
+        {...props}
+        columnWidths={{ wide: [{ columnId: "qty", share: 20 }], narrow: [] }}
+      />,
+    );
+
+    expect(headerWidths()).toEqual([
+      expect.stringMatching(/^33\.3+\d*%$/),
+      expect.stringMatching(/^33\.3+\d*%$/),
+      expect.stringMatching(/^33\.3+\d*%$/),
+    ]);
+  });
+
+  it("draws a column given a share of 0 at the average of the others", () => {
+    render(
+      <DataTable
+        {...props}
+        columnWidths={{
+          wide: [
+            { columnId: "sku", share: 0 },
+            { columnId: "qty", share: 25 },
+            { columnId: "total", share: 25 },
+          ],
+          narrow: [],
+        }}
+      />,
+    );
+
+    expect(headerWidths()[0]).toMatch(/^33\.3+\d*%$/);
+  });
+
+  it("scales the shares of the columns left visible", () => {
+    render(
+      <DataTable
+        {...props}
+        state={{ ...DEFAULT_TABLE_STATE, hiddenColumnIds: ["total"] }}
+        columnWidths={{
+          wide: [
+            { columnId: "sku", share: 45 },
+            { columnId: "qty", share: 15 },
+            { columnId: "total", share: 40 },
+          ],
+          narrow: [],
+        }}
+      />,
+    );
+
+    expect(headerWidths()).toEqual(["75%", "25%"]);
+  });
+
+  it("draws a share in place of a column's own width", () => {
+    render(
+      <DataTable
+        {...props}
+        columns={SIZED_COLUMNS}
+        columnWidths={{
+          wide: [
+            { columnId: "sku", share: 50 },
+            { columnId: "qty", share: 30 },
+            { columnId: "total", share: 20 },
+          ],
+          narrow: [],
+        }}
+      />,
+    );
+
+    expect(headerWidths()).toEqual(["50%", "30%", "20%"]);
+  });
+
+  it("keeps a column's own width when the prop holds nothing usable", () => {
+    render(
+      <DataTable
+        {...props}
+        columns={SIZED_COLUMNS}
+        columnWidths={{ wide: [{ columnId: "sku", share: -5 }], narrow: [] }}
+      />,
+    );
+
+    expect(headerWidths()).toEqual(["7rem", "", ""]);
+  });
+});

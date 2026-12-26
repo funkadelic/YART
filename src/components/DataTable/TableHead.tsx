@@ -1,6 +1,7 @@
 import { ChevronDownIcon, ChevronUpIcon } from "../icons.js";
 import { cellClassName } from "./cellClassName.js";
 import type { Column } from "./column.js";
+import type { ColumnShare } from "./columnWidths.js";
 import styles from "./TableHead.module.scss";
 import type { SortDirection } from "./tableState.js";
 
@@ -9,6 +10,8 @@ interface TableHeadProps<T, Id extends string> {
   readonly hiddenIds: readonly Id[];
   /** The column kept in view while the table scrolls sideways, if any. */
   readonly pinnedId: Id | undefined;
+  /** A share per visible column, or none at all. */
+  readonly shares: readonly ColumnShare<Id>[];
   readonly sortColumnId: Id | null;
   readonly sortDirection: SortDirection | null;
   readonly onSortChange: (columnId: Id) => void;
@@ -23,11 +26,12 @@ function ariaSort(
   return undefined;
 }
 
-/** The header row. The width is applied as a style object. */
+/** The header row. A share, where there is one, replaces the column's own width. */
 export function TableHead<T, Id extends string>({
   columns,
   hiddenIds,
   pinnedId,
+  shares,
   sortColumnId,
   sortDirection,
   onSortChange,
@@ -41,6 +45,9 @@ export function TableHead<T, Id extends string>({
           if (hiddenIds.includes(column.id)) return null;
           const isActive = sortColumnId === column.id;
           const columnDirection = isActive ? sortDirection : null;
+          const share = shares.find(
+            ({ columnId }) => columnId === column.id,
+          )?.share;
 
           return (
             <th
@@ -48,7 +55,9 @@ export function TableHead<T, Id extends string>({
               scope="col"
               aria-colindex={hiddenIds.length > 0 ? position + 1 : undefined}
               className={cellClassName(column, pinnedId)}
-              style={{ width: column.width }}
+              style={{
+                width: share === undefined ? column.width : `${share}%`,
+              }}
               aria-sort={ariaSort(columnDirection)}
             >
               {

@@ -35,6 +35,7 @@ import type { Catalog, DomainId } from "../../i18n/catalogs/en";
 import { datasetErrorText } from "../../i18n/datasetErrorText";
 import { RootLayout } from "../RootLayout";
 import { buildSearchLabels, buildTableLabels } from "../tableLabels";
+import { readColumnWidths } from "./columnWidthStore";
 import styles from "./DatasetPage.module.scss";
 
 /** How long typing has to pause before the term is committed. */
@@ -137,6 +138,9 @@ function DatasetView<T, Id extends string>({
     ...DEFAULT_TABLE_STATE,
     ...parseTableState(window.location.search, columnIds, columns),
   }));
+
+  // Beside the view state, not in it, so no width reaches the address.
+  const [columnWidths] = useState(() => readColumnWidths(domain, columnIds));
 
   // The sort last on screen. The address waits for a requested sort to reach
   // it, so a sort that fails across frames never lands in the address.
@@ -373,6 +377,7 @@ function DatasetView<T, Id extends string>({
           onHiddenColumnsChange={handleHiddenColumnsChange}
           stickyHeader
           pinFirstColumn
+          columnWidths={columnWidths}
           onFiltersChange={handleFiltersChange}
           loading={loading}
           datasetReady={datasetReady}

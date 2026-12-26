@@ -9,6 +9,7 @@
 import { collatorFor } from "../../i18n/format";
 import { columns } from "./column";
 import type { ColumnOptions } from "./column";
+import type { ColumnWidths } from "./columnWidths";
 import type { DataTableLabels, DataTableProps } from "./DataTable";
 import type { TableState } from "./tableState";
 
@@ -177,4 +178,17 @@ export type AssertFilterLabelsAreOptional = Expect<
 
 export type AssertColumnLabelIsOptional = Expect<
   Not<IsRequired<DataTableLabels, "columnVisibility">>
+>;
+
+/** Column widths are opted into, so an existing consumer passes nothing new. */
+export type AssertColumnWidthsAreOptional = Expect<
+  Not<IsRequired<WidgetTableProps, "columnWidths">>
+>;
+
+export type AssertWideWidthsAreRequired = Expect<
+  IsRequired<ColumnWidths, "wide">
+>;
+
+export type AssertNarrowWidthsAreRequired = Expect<
+  IsRequired<ColumnWidths, "narrow">
 >;

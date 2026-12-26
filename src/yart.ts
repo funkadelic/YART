@@ -6,6 +6,11 @@ export type {
   FilterLabels,
   PaginationLabels,
 } from "./components/DataTable/DataTable.js";
+export type {
+  ColumnShare,
+  ColumnSize,
+  ColumnWidths,
+} from "./components/DataTable/columnWidths.js";
 export { SearchInput } from "./components/SearchInput.js";
 export type { SearchInputLabels } from "./components/SearchInput.js";
 export { columns } from "./components/DataTable/column.js";
