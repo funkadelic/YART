@@ -4,7 +4,7 @@
 
 YART is a client-only static bundle. It has no server, no database, no authentication, no cookies, and no runtime configuration. The only request it makes is for its own dataset asset, served from the same origin as the page. There is no user data to expose and nothing to log into.
 
-The documentation pages under `/docs/` are built separately and do contact other servers. Each page asks GitHub's API for the repository's release, star and fork counts, and a page with a diagram loads Mermaid from unpkg.
+The documentation pages under `/docs/` are built separately and contact other servers. Each page asks GitHub's API for the repository's release, star and fork counts, and a page with a diagram loads Mermaid from unpkg.
 
 That leaves a small surface, and reports about it are still welcome:
 

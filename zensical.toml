@@ -44,7 +44,7 @@ nav = [
 ]
 
 [project.theme]
-# System fonts, so a page asks no font service for anything.
+# System fonts, so no page loads anything from Google Fonts.
 font = false
 features = [
   "content.code.copy",
