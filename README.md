@@ -105,9 +105,9 @@ A React and TypeScript single-page app for browsing large datasets in the browse
 
 ### Column widths
 
-- A Column widths control above the table holds a slider for each shown column, and a button that resets them
+- A Column widths control above the table holds a slider for each shown column, and a button that resets them. Above 768px a single shown column gets no slider, and at 768px and below a pinned first column gets none
 - Above 768px a column can also be resized by dragging its edge in the header. The next column gives up the space, so the table keeps its width, and the last column's slider trades with the one before it. A resize stops when either column reaches 6rem
-- At 768px and below there is no drag. Each slider sets a width in pixels, a column gets no narrower than its content, and a pinned first column has no slider
+- At 768px and below there is no drag. Each slider sets a width in pixels, and a column gets no narrower than its content
 - The two layouts keep separate widths, and the reset clears only the one on screen
 - Both pages remember the widths in this browser, separately for each dataset, and keep them out of the address
 
@@ -659,14 +659,14 @@ col.accessor("total", (row) => row.qty * row.unitPrice, { label: "Total" });
 
 Ids have to be unique. A builder throws on an id it has already issued, so use one builder per column array.
 
-| Option       | Type                          | Default                                                                                              |
-| ------------ | ----------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `label`      | `string`                      | Required. The header text and the column's name in sort announcements                                |
-| `numeric`    | `boolean`                     | `false`. When true, cells align to the end and use tabular figures                                   |
-| `renderCell` | `(value, row) => ReactNode`   | The value as a string, or an empty cell when it is `null` or `undefined`                             |
-| `filter`     | `"values" \| "range"`         | None. Lists the column's values, or, for numbers, takes a minimum and maximum. See Filtering columns |
-| `compare`    | `(a, b, direction) => number` | The shared comparator, below                                                                         |
-| `width`      | `string`                      | None. A CSS width for the header cell, which a share from `columnWidths` replaces above 768px        |
+| Option       | Type                          | Default                                                                                                                                                         |
+| ------------ | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`      | `string`                      | Required. The header text and the column's name in sort announcements                                                                                           |
+| `numeric`    | `boolean`                     | `false`. When true, cells align to the end and use tabular figures                                                                                              |
+| `renderCell` | `(value, row) => ReactNode`   | The value as a string, or an empty cell when it is `null` or `undefined`                                                                                        |
+| `filter`     | `"values" \| "range"`         | None. Lists the column's values, or, for numbers, takes a minimum and maximum. See Filtering columns                                                            |
+| `compare`    | `(a, b, direction) => number` | The shared comparator, below                                                                                                                                    |
+| `width`      | `string`                      | None. A CSS width for the header cell. Above 768px, once any shown column has a share from `columnWidths`, every column takes one and `width` no longer applies |
 
 `renderCell` and `compare` receive the column's value already read, so neither has to know where it came from:
 

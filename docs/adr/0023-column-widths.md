@@ -25,7 +25,9 @@ A package consumer opts in by passing `onColumnWidthsChange` and a `columnWidths
 
 A share saved in a wide window can render under 6rem in a narrower one, because CSS has no minimum for a column of a fixed table, and holding one in script would mean rendering on every window resize. A column already under the minimum cannot be made narrower.
 
-A hidden column keeps its stored share, and showing it again scales every column to fit.
+A hidden column keeps its share of the table through a resize of the others, which puts every stored share on one scale of 100.
+
+Above 768px, in a table narrower than 6rem per column whose columns are even, no slider or handle can move anything.
 
 Above 768px, a long word in a resizable table breaks inside its cell, including in a table nested there.
 
