@@ -17,6 +17,14 @@ const CITY_SHARES = [
   { columnId: "population", share: 16 },
 ];
 
+const COUNTRY_SIZE = 240;
+
+/** The pinned column's size is past its cap on a phone. */
+const CITY_SIZES = [
+  { columnId: "name", size: 300 },
+  { columnId: "country", size: COUNTRY_SIZE },
+];
+
 test.use({ viewport: { width: 1280, height: 900 } });
 
 /** Saves the city widths before any script runs, then loads a page. */
@@ -34,7 +42,7 @@ async function open(page: Page, path: string): Promise<void> {
           { columnId: "title", share: 40 },
           { columnId: "year", share: 10 },
         ],
-        narrow: [],
+        narrow: CITY_SIZES,
       }),
     },
   );
@@ -77,4 +85,26 @@ test("the films page ignores the widths saved for cities", async ({ page }) => {
 
   const { cells } = await measure(page);
   expect(Math.max(...cells) - Math.min(...cells)).toBeLessThanOrEqual(1);
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 412, height: 823 } });
+
+  test("the cities page opens at its saved sizes", async ({ page }) => {
+    await open(page, "/");
+
+    const { cells } = await measure(page);
+    expect(Math.abs(cells[1]! - COUNTRY_SIZE)).toBeLessThanOrEqual(1);
+    const scroller = await page
+      .locator("table")
+      .evaluate((table) => table.parentElement!.clientWidth);
+    expect(cells[0]!).toBeLessThanOrEqual(scroller * 0.45 + 0.5);
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      ),
+    ).toBe(0);
+  });
 });

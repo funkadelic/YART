@@ -159,6 +159,11 @@
   box-sizing: border-box;
 }
 
+// Keeps a widened number column's label over its figures.
+.resizable > .table > thead > tr > th.numeric > button {
+  justify-content: flex-end;
+}
+
 // The sort chevron, which a narrow header would otherwise squeeze.
 .resizable > .table > thead > tr > th > button > svg {
   flex-shrink: 0;

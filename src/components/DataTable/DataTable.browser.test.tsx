@@ -525,3 +525,83 @@ describe.each(["ltr", "rtl"] as const)("a narrow screen, %s", (dir) => {
     expect(widths()).toEqual(without);
   });
 });
+
+/** A pinned name, a number column and two wide ones, at saved sizes. */
+function Saved() {
+  const col = columns<Part>(collatorFor("en-US"));
+  const filler = (id: string) =>
+    col.accessor(id, (part) => part.name, {
+      label: id,
+      renderCell: () => <span style={WIDE}>x</span>,
+    });
+  return (
+    <DataTable
+      rows={PARTS}
+      columns={[
+        col.key("name", { label: "Name" }),
+        col.accessor("count", (part) => part.name.length, {
+          label: "Count",
+          numeric: true,
+        }),
+        filler("kind"),
+        filler("extra"),
+      ]}
+      getRowId={(part) => part.name}
+      state={DEFAULT_TABLE_STATE}
+      columnWidths={{
+        wide: [],
+        narrow: [
+          { columnId: "name", size: 300 },
+          { columnId: "count", size: 240 },
+        ],
+      }}
+      pinFirstColumn
+      onSortChange={() => {}}
+      onPageChange={() => {}}
+      onPageSizeChange={() => {}}
+      loading={false}
+      datasetReady
+      errorMessage={null}
+      labels={englishTableLabels}
+    />
+  );
+}
+
+/** Where an element's text ends in the reading direction. */
+function textEnd(element: Element, rtl: boolean): number {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  const box = range.getBoundingClientRect();
+  return rtl ? box.left : box.right;
+}
+
+describe.each(["ltr", "rtl"] as const)("column sizes, %s", (dir) => {
+  beforeEach(async () => {
+    await page.viewport(390, 800);
+    render(
+      <div dir={dir}>
+        <Saved />
+      </div>,
+    );
+  });
+
+  it("draws a column at its size, and the table scrolls", () => {
+    const width = headers()[1]!.getBoundingClientRect().width;
+
+    expect(Math.abs(width - 240), `${width}`).toBeLessThanOrEqual(0.5);
+    expect(scroller().scrollWidth).toBeGreaterThan(scroller().clientWidth);
+  });
+
+  it("keeps the pinned column within its share of the scroller", () => {
+    expect(headers()[0]!.getBoundingClientRect().width).toBeLessThanOrEqual(
+      scroller().clientWidth * 0.45 + 0.5,
+    );
+  });
+
+  it("ends a widened number column's label where its figures end", () => {
+    const rtl = dir === "rtl";
+    const label = textEnd(headers()[1]!.querySelector("button")!, rtl);
+
+    expect(Math.abs(label - textEnd(cell(0, 1), rtl))).toBeLessThanOrEqual(0.5);
+  });
+});

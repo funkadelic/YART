@@ -1,7 +1,7 @@
 import { ChevronDownIcon, ChevronUpIcon } from "../icons.js";
 import { cellClassName } from "./cellClassName.js";
 import type { Column } from "./column.js";
-import type { ColumnShare } from "./columnWidths.js";
+import type { ColumnShare, ColumnSize } from "./columnWidths.js";
 import styles from "./TableHead.module.scss";
 import type { SortDirection } from "./tableState.js";
 
@@ -12,6 +12,8 @@ interface TableHeadProps<T, Id extends string> {
   readonly pinnedId: Id | undefined;
   /** A share per visible column, or none at all. */
   readonly shares: readonly ColumnShare<Id>[];
+  /** Pixel widths for the narrow layout, for the columns that have one. */
+  readonly sizes: readonly ColumnSize<Id>[];
   readonly sortColumnId: Id | null;
   readonly sortDirection: SortDirection | null;
   readonly onSortChange: (columnId: Id) => void;
@@ -32,6 +34,7 @@ export function TableHead<T, Id extends string>({
   hiddenIds,
   pinnedId,
   shares,
+  sizes,
   sortColumnId,
   sortDirection,
   onSortChange,
@@ -48,6 +51,9 @@ export function TableHead<T, Id extends string>({
           const share = shares.find(
             ({ columnId }) => columnId === column.id,
           )?.share;
+          const size = sizes.find(
+            ({ columnId }) => columnId === column.id,
+          )?.size;
 
           return (
             <th
@@ -73,6 +79,15 @@ export function TableHead<T, Id extends string>({
                     column.numeric
                       ? `${styles.sortButton} ${styles.sortButtonNumeric}`
                       : styles.sortButton
+                  }
+                  // On the button: a minimum on the cell would beat the
+                  // pinned column's cap. The size counts the cell's padding.
+                  style={
+                    size === undefined
+                      ? undefined
+                      : {
+                          minInlineSize: `calc(${size}px - 2 * var(--yart-space-4))`,
+                        }
                   }
                   onClick={() => onSortChange(column.id)}
                 >

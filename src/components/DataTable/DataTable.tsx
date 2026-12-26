@@ -320,16 +320,17 @@ export function DataTable<T, Id extends string>({
   // Passed beside the full column array, never as a filtered copy, which would
   // lose a sort on a hidden column.
   const hiddenIds = effectiveHiddenIds(columnIds, state.hiddenColumnIds ?? []);
+  const pinnedId = pinFirstColumn
+    ? firstVisibleId(columns, hiddenIds)
+    : undefined;
   const sized = columnWidths !== undefined;
-  const { shares } = useColumnWidths({
+  const { shares, sizes } = useColumnWidths({
     enabled: sized,
     columnIds,
     visibleIds: columnIds.filter((id) => !hiddenIds.includes(id)),
     columnWidths,
+    pinnedId,
   });
-  const pinnedId = pinFirstColumn
-    ? firstVisibleId(columns, hiddenIds)
-    : undefined;
 
   const captionId = useId();
   const [scrollerRef, scrollsInline] = useInlineOverflow();
@@ -386,6 +387,7 @@ export function DataTable<T, Id extends string>({
               hiddenIds={hiddenIds}
               pinnedId={pinnedId}
               shares={shares}
+              sizes={sizes}
               sortColumnId={state.sortColumnId}
               sortDirection={state.sortDirection}
               onSortChange={onSortChange}

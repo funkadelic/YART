@@ -892,4 +892,34 @@ describe("DataTable column widths", () => {
 
     expect(markup).toContain("width:50%");
   });
+
+  /** Each header button's inline minimum, in column order. */
+  const headerSizes = () =>
+    screen
+      .getAllByRole("columnheader")
+      .map((header) => header.querySelector("button")!.getAttribute("style"));
+
+  /** The style a saved size becomes, the cell's padding counted in. */
+  const minimum = (size: number) =>
+    `min-inline-size: calc(${size}px - 2 * var(--yart-space-4));`;
+
+  it("gives a narrow screen's columns their sizes, but not the pinned one", () => {
+    setNarrow(true);
+    render(<DataTable {...props} pinFirstColumn columnWidths={BOTH_WIDTHS} />);
+
+    expect(headerSizes()).toEqual([null, minimum(120), minimum(160)]);
+  });
+
+  it("sizes the first column when nothing is pinned", () => {
+    setNarrow(true);
+    render(<DataTable {...props} columnWidths={BOTH_WIDTHS} />);
+
+    expect(headerSizes()).toEqual([minimum(200), minimum(120), minimum(160)]);
+  });
+
+  it("draws no size on a wide screen", () => {
+    render(<DataTable {...props} columnWidths={BOTH_WIDTHS} />);
+
+    expect(headerSizes()).toEqual([null, null, null]);
+  });
 });
