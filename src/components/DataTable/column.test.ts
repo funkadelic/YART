@@ -137,3 +137,37 @@ describe("columns() id uniqueness", () => {
     ).toThrow("Duplicate column id: qty");
   });
 });
+
+describe("columns() filters", () => {
+  const row = part("A-1", 1, 1);
+
+  it.each([
+    [null, ""],
+    [undefined, ""],
+    [0, "0"],
+    ["north", "north"],
+  ])("reads %j as the text %j for a value list", (value, text) => {
+    const column = col().accessor("field", (): unknown => value, {
+      label: "Field",
+      filter: "values",
+    });
+
+    expect(column.filter?.read(row)).toBe(text);
+  });
+
+  it.each([
+    [7, 7],
+    [null, Number.NaN],
+  ])("reads %j as the number %s for a range", (value, number) => {
+    const column = col().accessor("field", () => value, {
+      label: "Field",
+      filter: "range",
+    });
+
+    expect(column.filter?.read(row)).toBe(number);
+  });
+
+  it("carries no filter unless one is asked for", () => {
+    expect(col().key("sku", { label: "SKU" }).filter).toBeUndefined();
+  });
+});

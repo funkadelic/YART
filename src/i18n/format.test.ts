@@ -6,6 +6,7 @@ import {
   numberFormatFor,
   pluralRulesFor,
   selectPlural,
+  selectRange,
 } from "./format";
 import { CATALOG_IDS } from "./resolveLocale";
 
@@ -150,5 +151,30 @@ describe("selectPlural", () => {
     // correct in the other two.
     expect(selectPlural("fr-FR", 0, FRENCH)).toBe(FRENCH.one);
     expect(selectPlural("en-US", 0, ENGLISH)).toBe(ENGLISH.other);
+  });
+});
+
+describe("selectRange", () => {
+  const forms = {
+    atLeast: (low: string) => `${low}+`,
+    atMost: (high: string) => `-${high}`,
+    between: (low: string, high: string) => `${low}..${high}`,
+  };
+  const grouped = numberFormatFor("en-US").format(1234);
+
+  it.each([
+    [1234, undefined, `${grouped}+`],
+    [undefined, 1234, `-${grouped}`],
+    [0, 1234, `0..${grouped}`],
+  ])("words bounds %s and %s", (min, max, sentence) => {
+    expect(selectRange("en-US", min, max, forms)).toBe(sentence);
+  });
+
+  it.each([
+    [0.0004, "0.0004"],
+    [1.23456789, "1.23456789"],
+    [1e-7, "0.0000001"],
+  ])("names the bound %s as it is applied", (bound, text) => {
+    expect(selectRange("en-US", bound, undefined, forms)).toBe(`${text}+`);
   });
 });

@@ -31,6 +31,7 @@ const SWEPT_STATES = Object.freeze([
   "light",
   "dark",
   "columns",
+  "filters",
   "sorted",
   "paged",
   "empty",
@@ -142,11 +143,11 @@ async function settled(): Promise<void> {
 }
 
 describe("accessibility in a real engine", () => {
-  // Ten states off one mount. Every transition goes through the control a
+  // Eleven states off one mount. Every transition goes through the control a
   // reader would press, so a control that has stopped working fails the sweep
   // instead of the sweep quietly visiting a state no reader can reach.
   it(
-    "reports no violation while loading, after a failed load, in either theme, with the column control open, sorted, paged, emptied, reading right to left, or on a narrow screen",
+    "reports no violation while loading, after a failed load, in either theme, with the column control open, with a filter on, sorted, paged, emptied, reading right to left, or on a narrow screen",
     { timeout: WALK_TIMEOUT },
     async () => {
       const user = userEvent.setup();
@@ -203,6 +204,24 @@ describe("accessibility in a real engine", () => {
       await user.click(screen.getByRole("checkbox", { name: "Country" }));
       screen.getByRole("columnheader", { name: "Country" });
       await user.click(screen.getByText("Columns"));
+
+      // Narrowed to one value, so the list's own scroll edge cuts no row off
+      // and contrast is decided for every pair.
+      await user.click(screen.getByText("Filter by Country"));
+      await user.type(
+        await screen.findByRole("searchbox", { name: "Find a value" }),
+        "jap",
+      );
+      await user.click(screen.getByRole("checkbox", { name: "Japan" }));
+      await user.click(screen.getByText("Filter by Population"));
+      await screen.findByRole("spinbutton", { name: "Minimum" });
+      await settled();
+      await sweep("filters");
+      await user.click(
+        screen.getByRole("button", { name: "Clear Country: Japan" }),
+      );
+      await user.click(screen.getByText("Filter by Country"));
+      await user.click(screen.getByText("Filter by Population"));
 
       // The cold sort of the whole dataset runs across frames behind aria-busy,
       // so the sweep waits for the settled order and not the one being replaced.

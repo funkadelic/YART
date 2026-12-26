@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { es } from "../i18n/catalogs/es";
 import { fr } from "../i18n/catalogs/fr";
 import { en } from "../i18n/catalogs/en";
 import { numberFormatFor } from "../i18n/format";
+import { required } from "../test/required";
 import { buildSearchLabels, buildTableLabels } from "./tableLabels";
 
 describe("buildTableLabels", () => {
@@ -124,5 +126,45 @@ describe("buildSearchLabels", () => {
     expect(cities.placeholder).toBe(en.cities.searchPlaceholder);
     expect(films.placeholder).toBe(en.films.searchPlaceholder);
     expect(films.placeholder).not.toBe(cities.placeholder);
+  });
+});
+
+describe("buildTableLabels filters", () => {
+  /** The filter strings a catalog gives the cities table. */
+  const filtersOf = (catalog: typeof en, tag: string) =>
+    required(
+      buildTableLabels(catalog, "cities", tag).filters,
+      "the filter labels",
+    );
+
+  it("closes the resolved tag into the filter sentences", () => {
+    const filters = filtersOf(fr, "fr-FR");
+
+    expect(filters.control).toBe(fr.common.filterControl);
+    expect(filters.find).toBe("Rechercher une valeur");
+    expect(filters.blank).toBe("(vide)");
+    expect(filters.minimum).toBe(fr.common.filterMinimum);
+    expect(filters.maximum).toBe(fr.common.filterMaximum);
+    expect(filtersOf(es, "es-ES").minimum).toBe("Mínimo");
+    expect(filtersOf(es, "es-ES").maximum).toBe("Máximo");
+    expect(filters.clearAll).toBe("Effacer tous les filtres");
+    expect(filters.clearValues("Pays", ["Japon"])).toBe(
+      "Effacer Pays\u202F: Japon",
+    );
+    expect(filters.clearRange("Population", 1000000, undefined)).toBe(
+      fr.common.clearRange("fr-FR", "Population", 1000000, undefined),
+    );
+  });
+
+  it.each([
+    [es, "es-ES", "o más", "o menos", /de 1 a 2/],
+    [fr, "fr-FR", "ou plus", "ou moins", /de 1 à 2/],
+    [en, "en-US", "or more", "or less", /1 to 2/],
+  ])("words each shape of range (%#)", (catalog, tag, more, less, between) => {
+    const filters = filtersOf(catalog, tag);
+
+    expect(filters.clearRange("P", 1, undefined)).toContain(`1 ${more}`);
+    expect(filters.clearRange("P", undefined, 2)).toContain(`2 ${less}`);
+    expect(filters.clearRange("P", 1, 2)).toMatch(between);
   });
 });

@@ -490,7 +490,8 @@ const URL_KEYS_MODULE = "src/components/DataTable/tableStateUrl.ts";
 const ADDRESS_WRITERS = [ADDRESS_WRITER];
 
 /**
- * The five keys the query string owns, sorted.
+ * The five fixed keys the query string owns, sorted. A caller that passes its
+ * columns also owns the filter keys, which share one prefix.
  *
  * Pinned as a set instead of asserted as a floor, because the risk runs in the
  * other direction. A sixth entry for the locale would make the reader's language
@@ -1066,19 +1067,19 @@ describe("toolchain baseline", () => {
   // own preference is the base tag.
   //
   // eslint.config.js holds the modules under src/, the boot script included. A
-  // disallow rule cannot say the formatter still builds its five instances.
-  it("still builds the five cached formatters in the formatter module", () => {
+  // disallow rule cannot say the formatter still builds its six instances.
+  it("still builds the six cached formatters in the formatter module", () => {
     expect(
       localeCallSites(
         parse(readFileSync(join(projectRoot, FORMATTER_MODULE), "utf8")),
       ).toSorted(),
-      "the formatter module no longer builds the five cached instances",
+      "the formatter module no longer builds the six cached instances",
     ).toEqual([
       "Intl.Collator",
       "Intl.ListFormat",
-      // Twice on purpose: one plain number formatter for grouped counts and one
-      // unit formatter for the runtime, cached apart because they are configured
-      // differently and both are per tag.
+      // Three on purpose: grouped counts, the runtime's unit and an unrounded
+      // filter bound, cached apart because each is configured differently.
+      "Intl.NumberFormat",
       "Intl.NumberFormat",
       "Intl.NumberFormat",
       "Intl.PluralRules",

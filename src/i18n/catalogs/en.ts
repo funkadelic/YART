@@ -1,5 +1,10 @@
 import type { DatasetErrorCode } from "../../data/loadEnvelope";
-import { listFormatFor, numberFormatFor, selectPlural } from "../format";
+import {
+  listFormatFor,
+  numberFormatFor,
+  selectPlural,
+  selectRange,
+} from "../format";
 
 /**
  * The nouns the woven sentences pluralize, total over the two categories
@@ -99,6 +104,28 @@ export const en = {
     lastPage: "Go to last page",
     searchName: "Search",
     columnVisibility: "Columns",
+    filterControl: (columnLabel: string) => `Filter by ${columnLabel}`,
+    filterFind: "Find a value",
+    filterBlank: "(blank)",
+    clearValues: (
+      tag: string,
+      columnLabel: string,
+      values: readonly string[],
+    ) => `Clear ${columnLabel}: ${listFormatFor(tag).format(values)}`,
+    clearRange: (
+      tag: string,
+      columnLabel: string,
+      min: number | undefined,
+      max: number | undefined,
+    ) =>
+      `Clear ${columnLabel}: ${selectRange(tag, min, max, {
+        atLeast: (low) => `${low} or more`,
+        atMost: (high) => `${high} or less`,
+        between: (low, high) => `${low} to ${high}`,
+      })}`,
+    filterMinimum: "Minimum",
+    filterMaximum: "Maximum",
+    clearAll: "Clear all filters",
     pageStatus: (tag: string, page: number, totalPages: number) => {
       const number = numberFormatFor(tag);
 
@@ -118,7 +145,7 @@ export const en = {
       `City data from ${source}, licensed ${license}. Modified: unused columns removed, rows ordered by population.`,
     loading: "Downloading the city data...",
     empty: "No cities found",
-    emptyAnnouncement: "No cities found for that search",
+    emptyAnnouncement: "No cities found for that search or filter",
     results: (tag: string, shown: number, total: number) => {
       const number = numberFormatFor(tag);
 

@@ -89,13 +89,30 @@ test("a reload keeps a column hidden and the sort on it", async ({ page }) => {
   await expectHidden();
 });
 
+test("a link that names filters opens the filtered table", async ({ page }) => {
+  const address = "/?filter.country=Japan&filter.population=min.1000000";
+  const expectFiltered = async () => {
+    await expect(page.getByRole("table")).toHaveAccessibleName(
+      "City data with 14 entries, currently not sorted",
+      { timeout: DATASET_READY_TIMEOUT_MS },
+    );
+    await expect(page).toHaveURL(address);
+  };
+
+  await page.goto(address);
+  await expectFiltered();
+
+  await page.reload();
+  await expectFiltered();
+});
+
 test("the keyboard alone hides a column", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("table")).toBeVisible({
     timeout: DATASET_READY_TIMEOUT_MS,
   });
 
-  await page.locator("details summary").focus();
+  await page.locator("details summary").first().focus();
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("checkbox", { name: "City" })).toBeFocused();
@@ -109,6 +126,143 @@ test("the keyboard alone hides a column", async ({ page }) => {
     page.getByRole("columnheader", { name: "Country", exact: true }),
   ).toHaveCount(0);
   await expect(page).toHaveURL("/?hide=country");
+});
+
+test("the keyboard alone filters by a value", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("table")).toBeVisible({
+    timeout: DATASET_READY_TIMEOUT_MS,
+  });
+
+  await page.getByText("Filter by Country").focus();
+  await page.keyboard.press("Enter");
+  const find = page.getByRole("searchbox", { name: "Find a value" });
+  await expect(find).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(find).toBeFocused();
+  await page.keyboard.type("jap");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("checkbox", { name: "Japan" })).toBeFocused();
+  await page.keyboard.press("Space");
+
+  await expect(page).toHaveURL("/?filter.country=Japan");
+  await expect(page.getByRole("table")).toHaveAccessibleName(
+    "City data with 1,374 entries, currently not sorted",
+  );
+});
+
+test("a filter on a hidden column is cleared from its button", async ({
+  page,
+}) => {
+  await page.goto("/?hide=country&filter.country=Japan");
+  await expect(page.getByRole("table")).toBeVisible({
+    timeout: DATASET_READY_TIMEOUT_MS,
+  });
+
+  await page.getByRole("button", { name: "Clear Country: Japan" }).click();
+
+  await expect(page).toHaveURL("/?hide=country");
+  await expect(
+    page.locator("summary", { hasText: "Filter by Country" }),
+  ).toBeFocused();
+});
+
+test("a typed minimum filters, keeps a partial number and ignores the wheel", async ({
+  page,
+}) => {
+  const address = "/?filter.country=Japan&filter.population=min.1000000";
+  await page.goto("/?filter.country=Japan");
+  await expect(page.getByRole("table")).toBeVisible({
+    timeout: DATASET_READY_TIMEOUT_MS,
+  });
+  await page.getByText("Filter by Population").click();
+  const minimum = page.getByRole("spinbutton", { name: "Minimum" });
+
+  await minimum.pressSequentially("1000000");
+
+  await expect(page).toHaveURL(address);
+  await expect(page.getByRole("table")).toHaveAccessibleName(
+    "City data with 14 entries, currently not sorted",
+  );
+
+  // A pause past the commit at "1." must not lose the dot.
+  await minimum.fill("");
+  await minimum.pressSequentially("1.");
+  await page.waitForTimeout(400);
+  await minimum.pressSequentially("5");
+  await expect(page).toHaveURL(
+    "/?filter.country=Japan&filter.population=min.1.5",
+  );
+
+  // A wheel turn over the focused box scrolls the page and leaves the value.
+  await minimum.fill("1000000");
+  await expect(page).toHaveURL(address);
+  await minimum.hover();
+  await page.mouse.wheel(0, 200);
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(0);
+  await expect(minimum).not.toBeFocused();
+  await expect(minimum).toHaveValue("1000000");
+
+  // A traversal puts its own minimum into the open panel.
+  await page.evaluate(() => {
+    window.history.replaceState(null, "", "/?filter.population=min.5000000");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await expect(minimum).toHaveValue("5000000");
+});
+
+test("a bound typed just before its panel closes still applies", async ({
+  page,
+}) => {
+  await page.goto("/?filter.country=Japan");
+  await expect(page.getByRole("table")).toBeVisible({
+    timeout: DATASET_READY_TIMEOUT_MS,
+  });
+  const summary = page.locator("summary", { hasText: "Filter by Population" });
+  const minimum = page.getByRole("spinbutton", { name: "Minimum" });
+
+  // By mouse, inside the debounce.
+  await summary.click();
+  await minimum.pressSequentially("1000000");
+  await summary.click();
+  await expect(page).toHaveURL(
+    "/?filter.country=Japan&filter.population=min.1000000",
+  );
+
+  // By keyboard.
+  await summary.click();
+  await minimum.fill("5000000");
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(
+    "/?filter.country=Japan&filter.population=min.5000000",
+  );
+});
+
+test("a press on Clear all wins over a bound typed just before it", async ({
+  page,
+}) => {
+  await page.goto("/?filter.country=Japan&filter.capital=admin");
+  await expect(page.getByRole("table")).toBeVisible({
+    timeout: DATASET_READY_TIMEOUT_MS,
+  });
+  await page.locator("summary", { hasText: "Filter by Population" }).click();
+  const minimum = page.getByRole("spinbutton", { name: "Minimum" });
+  const clearAll = page.getByRole("button", { name: "Clear all filters" });
+
+  await minimum.pressSequentially("5000000");
+  // Held past the debounce, as a slow press is.
+  await clearAll.hover();
+  await page.mouse.down();
+  await page.waitForTimeout(400);
+  await page.mouse.up();
+
+  await expect(page).toHaveURL("/");
+  await page.waitForTimeout(400);
+  await expect(page).toHaveURL("/");
+  await expect(minimum).toHaveValue("");
 });
 
 test("a page past the end of the results clamps the view and keeps the address", async ({

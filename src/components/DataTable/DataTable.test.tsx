@@ -591,3 +591,126 @@ describe("DataTable sticky header", () => {
     expect(container).toHaveClass(styles.stickyHeader!);
   });
 });
+
+describe("DataTable filtering", () => {
+  /** Counts how often the filter reads a row. */
+  const read = vi.fn((part: Part) => part.sku);
+  const spied = [
+    {
+      ...columns<Part>(collatorFor("en-US")).key("sku", { label: "SKU" }),
+      filter: { type: "values" as const, read },
+    },
+    PART_COLUMNS[1]!,
+  ];
+  const props = {
+    ...baseProps,
+    columns: spied,
+    rows: PARTS,
+    loading: false,
+    datasetReady: true,
+    errorMessage: null,
+  };
+  const skuFilter = [
+    { columnId: "sku", type: "values", values: ["a", "c"] },
+  ] as const;
+  const cells = () =>
+    screen.getAllByRole("cell").map((cell) => cell.textContent);
+
+  it("shows the filtered rows, counts them everywhere, and still sorts", () => {
+    render(
+      <DataTable
+        {...props}
+        state={{
+          ...DEFAULT_TABLE_STATE,
+          sortColumnId: "qty",
+          sortDirection: "asc",
+          filters: skuFilter,
+        }}
+      />,
+    );
+
+    expect(cells()).toEqual(["c", "1", "a", "3"]);
+    expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "3");
+    expect(screen.getByRole("table")).toHaveAccessibleName(
+      "Parts, 2 entries, sorted by Quantity asc",
+    );
+    expect(document.body).toHaveTextContent("Showing 2 parts out of 2");
+  });
+
+  it("ignores a filter on a column that declares none", () => {
+    render(
+      <DataTable
+        {...props}
+        state={{
+          ...DEFAULT_TABLE_STATE,
+          filters: [{ columnId: "qty", type: "values", values: ["3"] }],
+        }}
+      />,
+    );
+
+    expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "4");
+  });
+
+  it("does not filter again for a change of page", () => {
+    const state = { ...DEFAULT_TABLE_STATE, filters: skuFilter };
+    const { rerender } = render(<DataTable {...props} state={state} />);
+    const calls = read.mock.calls.length;
+    expect(calls).toBeGreaterThan(0);
+
+    rerender(<DataTable {...props} state={{ ...state, page: 2 }} />);
+
+    expect(read).toHaveBeenCalledTimes(calls);
+  });
+});
+
+describe("DataTable clearing an empty filtered view under a sort", () => {
+  // Past the size sorted inside the render, so the full order runs across frames.
+  const many: readonly Part[] = Array.from({ length: 6_000 }, (_, index) => ({
+    sku: `p${index}`,
+    qty: index,
+  }));
+  const ranged = columns<Part>(collatorFor("en-US"));
+  const props = {
+    ...baseProps,
+    columns: [
+      ranged.key("sku", { label: "SKU" }),
+      ranged.key("qty", { label: "Quantity", filter: "range" }),
+    ],
+    rows: many,
+    loading: false,
+    datasetReady: true,
+    errorMessage: null,
+  };
+  const sortedBy = (min: number, max: number) => ({
+    ...DEFAULT_TABLE_STATE,
+    sortColumnId: "qty" as const,
+    sortDirection: "desc" as const,
+    filters: [{ columnId: "qty", type: "range", min, max }] as const,
+  });
+
+  it("keeps the last rows on screen, busy, instead of reading as a download", async () => {
+    const { rerender } = render(
+      <DataTable {...props} state={sortedBy(0, 9)} />,
+    );
+    rerender(<DataTable {...props} state={sortedBy(9, 0)} />);
+    expect(screen.getByText("No parts found")).toBeInTheDocument();
+
+    rerender(
+      <DataTable
+        {...props}
+        state={{ ...sortedBy(0, 0), filters: undefined }}
+      />,
+    );
+
+    expect(screen.queryByText("Loading parts...")).not.toBeInTheDocument();
+    const scroller = screen.getByRole("table").parentElement;
+    expect(scroller).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("cell", { name: "p9" })).toBeInTheDocument();
+    await vi.waitFor(
+      () => {
+        expect(screen.getByRole("cell", { name: "p5999" })).toBeInTheDocument();
+      },
+      { timeout: 10_000 },
+    );
+  });
+});

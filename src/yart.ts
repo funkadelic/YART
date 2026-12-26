@@ -3,6 +3,7 @@ export { DataTable } from "./components/DataTable/DataTable.js";
 export type {
   DataTableLabels,
   DataTableProps,
+  FilterLabels,
   PaginationLabels,
 } from "./components/DataTable/DataTable.js";
 export { SearchInput } from "./components/SearchInput.js";
@@ -15,6 +16,7 @@ export {
   PAGE_SIZE_OPTIONS,
 } from "./components/DataTable/tableState.js";
 export type {
+  ColumnFilter,
   SortDirection,
   TableAction,
   TableState,

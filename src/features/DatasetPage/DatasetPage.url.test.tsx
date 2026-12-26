@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 
@@ -790,5 +790,97 @@ describe("DatasetPage and the address on the films page", () => {
 
     expect(window.location.search).toBe("?page=2");
     expect(window.location.hash).toBe("#credits");
+  });
+});
+
+describe("DatasetPage, the address, and filters", () => {
+  it("paints the filtered rows on the first render, until a traversal drops the filter", async () => {
+    openAt("?filter.country=Country+2");
+
+    render(<DatasetPage config={pageOf()} />);
+    await screen.findByRole("table");
+
+    expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "2");
+    expect(screen.getByText("City 2")).toBeInTheDocument();
+    expect(window.location.search).toBe("?filter.country=Country+2");
+
+    openAt("/");
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+
+    expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "51");
+    expect(window.location.search).toBe("");
+  });
+});
+
+describe("DatasetPage and the filter controls", () => {
+  it("filters from page 3 without a search or a column build, and takes it back", async () => {
+    openAt("?page=3");
+    const user = userEvent.setup({ delay: null });
+    const config = {
+      ...pageOf(),
+      buildColumns: vi.fn(CITY_PAGE.buildColumns),
+    };
+
+    const { container } = render(<DatasetPage config={config} />);
+    await screen.findByRole("table");
+    const built = config.buildColumns.mock.calls.length;
+
+    await user.click(screen.getByText("Filter by Country"));
+    const box = await screen.findByRole("checkbox", { name: "Country 2" });
+    await user.click(box);
+
+    // One row, and no page key left in the address.
+    expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "2");
+    expect(window.location.search).toBe("?filter.country=Country+2");
+    expect(container).toHaveTextContent("Showing 1 city out of 1 total result");
+
+    await user.click(box);
+
+    expect(window.location.search).toBe("");
+    expect(container).toHaveTextContent(
+      "Showing 10 cities out of 50 total results",
+    );
+    expect(config.search).toHaveBeenCalledTimes(1);
+    expect(config.buildColumns).toHaveBeenCalledTimes(built);
+  });
+
+  it("announces the reworded sentence for a search that empties a filtered table", async () => {
+    openAt("?q=nowhere&filter.country=Country+2");
+    const config = {
+      ...CITY_PAGE,
+      search: vi.fn<(typeof CITY_PAGE)["search"]>(() => Promise.resolve([])),
+    };
+
+    const { container } = render(<DatasetPage config={config} />);
+    await screen.findByText("No cities found");
+
+    expect(container).toHaveTextContent(
+      "No cities found for that search or filter",
+    );
+    expect(
+      screen.getByRole("button", { name: "Clear Country: Country 2" }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("DatasetPage and the number range", () => {
+  it("filters by a typed minimum and writes it to the address", async () => {
+    const user = userEvent.setup({ delay: null });
+
+    render(<DatasetPage config={pageOf()} />);
+    await screen.findByRole("table");
+    await user.click(screen.getByText("Filter by Population"));
+
+    await user.type(
+      await screen.findByRole("spinbutton", { name: "Minimum" }),
+      "5800000",
+    );
+
+    await waitFor(() => {
+      expect(window.location.search).toBe("?filter.population=min.5800000");
+    });
+    expect(screen.getByRole("table")).toHaveAttribute("aria-rowcount", "3");
   });
 });

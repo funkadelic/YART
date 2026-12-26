@@ -31,6 +31,18 @@ export function buildTableLabels(
     unsorted: common.unsorted,
     sortSummary: common.sortSummary,
     columnVisibility: common.columnVisibility,
+    filters: {
+      control: common.filterControl,
+      find: common.filterFind,
+      blank: common.filterBlank,
+      clearValues: (columnLabel, values) =>
+        common.clearValues(tag, columnLabel, values),
+      clearRange: (columnLabel, min, max) =>
+        common.clearRange(tag, columnLabel, min, max),
+      minimum: common.filterMinimum,
+      maximum: common.filterMaximum,
+      clearAll: common.clearAll,
+    },
     pagination: {
       pageSize: common.pageSize,
       navigation: common.paginationNavigation,

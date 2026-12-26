@@ -288,3 +288,18 @@ describe("DatasetPage on the films page and the locale", () => {
     expect(box).toHaveAttribute("placeholder", fr.films.searchPlaceholder);
   });
 });
+
+describe("DatasetPage on the films page and a filter link", () => {
+  it("shows every row and drops the key, since no film column filters", async () => {
+    window.history.replaceState(null, "", "?filter.genres=x");
+
+    await renderPage();
+
+    expect(screen.getByRole("table")).toHaveAttribute(
+      "aria-rowcount",
+      String(FILM_FIXTURE.length + 1),
+    );
+    expect(window.location.search).toBe("");
+    expect(screen.queryByText(/^Filter by/)).not.toBeInTheDocument();
+  });
+});

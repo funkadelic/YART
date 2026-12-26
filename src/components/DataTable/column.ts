@@ -14,6 +14,11 @@ export interface Column<T, Id extends string = string> {
   readonly numeric?: boolean | undefined;
   readonly renderCell: (row: T) => ReactNode;
   readonly compare: (a: T, b: T, direction: SortDirection) => number;
+  /** How the column filters, with the value it is filtered on. */
+  readonly filter?:
+    | { readonly type: "values"; readonly read: (row: T) => string }
+    | { readonly type: "range"; readonly read: (row: T) => number }
+    | undefined;
 }
 
 /**
@@ -30,9 +35,41 @@ export interface ColumnOptions<T, V> {
   readonly label: string;
   readonly width?: string | undefined;
   readonly numeric?: boolean | undefined;
+  /** A list of the column's values, or, for numbers, a minimum and maximum. */
+  readonly filter?:
+    | "values"
+    | ([V] extends [number | null | undefined] ? "range" : never)
+    | undefined;
   readonly renderCell?: ((value: V, row: T) => ReactNode) | undefined;
   readonly compare?:
     ((a: V, b: V, direction: SortDirection) => number) | undefined;
+}
+
+/**
+ * A value as the default cell paints it. A nullish one is empty, so no cell
+ * reads "null"; NaN is left visible, though the comparator calls it blank.
+ */
+function cellText<V>(value: V): string {
+  return value == null ? "" : String(value);
+}
+
+/** The column's filter with its accessor fused in. */
+function fusedFilter<T, V>(
+  type: "values" | "range" | undefined,
+  read: (row: T) => V,
+): Column<T>["filter"] {
+  if (type === "values") return { type, read: (row) => cellText(read(row)) };
+  if (type === "range") {
+    return {
+      type,
+      read: (row) => {
+        const value = read(row);
+        // NaN, so a row without a number is in no range.
+        return typeof value === "number" ? value : Number.NaN;
+      },
+    };
+  }
+  return undefined;
 }
 
 /**
@@ -43,7 +80,7 @@ export interface ColumnOptions<T, V> {
 export function columns<T>(collator: Intl.Collator) {
   const issued = new Set<string>();
 
-  /** The one place the accessor is fused into the renderer and comparator. */
+  /** The one place the accessor is fused into the renderer, comparator and filter. */
   function build<Id extends string, V>(
     id: Id,
     read: (row: T) => V,
@@ -63,17 +100,12 @@ export function columns<T>(collator: Intl.Collator) {
       numeric: options.numeric,
       renderCell: renderCell
         ? (row) => renderCell(read(row), row)
-        : (row) => {
-            // A nullish value paints an empty cell, so no cell reads "null".
-            // NaN is left uncovered: the comparator calls it blank, but a
-            // rendered NaN is worth seeing.
-            const value = read(row);
-            return value == null ? "" : String(value);
-          },
+        : (row) => cellText(read(row)),
       compare: compare
         ? (a, b, direction) => compare(read(a), read(b), direction)
         : (a, b, direction) =>
             compareValues(read(a), read(b), direction, collator),
+      filter: fusedFilter(options.filter, read),
     };
   }
 

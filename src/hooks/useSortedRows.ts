@@ -68,8 +68,13 @@ export function useSortedRows<T, Id extends string>(
     settled.getRowId === getRowId;
   const current = ready ?? (matches ? settled.sorted : null);
 
-  // Adjusted during render, so the next pending sort shows this order.
-  if (ready !== null && (ready !== settled.sorted || !matches)) {
+  // Adjusted during render, so the next pending sort shows this order. An empty
+  // one is skipped, because showing it during that sort would read as loading.
+  if (
+    ready !== null &&
+    ready.length > 0 &&
+    (ready !== settled.sorted || !matches)
+  ) {
     setSettled({ rows, column, direction, getRowId, sorted: ready });
   }
 

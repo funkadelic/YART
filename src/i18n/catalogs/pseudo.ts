@@ -67,6 +67,24 @@ export const pseudo = {
     lastPage: pseudoize(en.common.lastPage),
     searchName: pseudoize(en.common.searchName),
     columnVisibility: pseudoize(en.common.columnVisibility),
+    filterControl: (columnLabel: string) =>
+      pseudoize(en.common.filterControl(columnLabel)),
+    filterFind: pseudoize(en.common.filterFind),
+    filterBlank: pseudoize(en.common.filterBlank),
+    clearValues: (
+      tag: string,
+      columnLabel: string,
+      values: readonly string[],
+    ) => pseudoize(en.common.clearValues(tag, columnLabel, values)),
+    clearRange: (
+      tag: string,
+      columnLabel: string,
+      min: number | undefined,
+      max: number | undefined,
+    ) => pseudoize(en.common.clearRange(tag, columnLabel, min, max)),
+    filterMinimum: pseudoize(en.common.filterMinimum),
+    filterMaximum: pseudoize(en.common.filterMaximum),
+    clearAll: pseudoize(en.common.clearAll),
     pageStatus: (tag: string, page: number, totalPages: number) =>
       pseudoize(en.common.pageStatus(tag, page, totalPages)),
     list: (tag: string, values: readonly string[]) =>

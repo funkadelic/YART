@@ -7,21 +7,24 @@ import {
   type ReactNode,
 } from "react";
 import type { Column } from "./column.js";
+import { activeFilters, filterRows } from "./filterRows.js";
 import {
   effectiveHiddenIds,
+  type ColumnFilter,
   type TableState,
   type SortDirection,
 } from "./tableState.js";
 import { TableHead } from "./TableHead.js";
 import { TableBody } from "./TableBody.js";
 import { ColumnVisibility } from "./ColumnVisibility.js";
+import { ColumnFilters, type FilterLabels } from "./ColumnFilters.js";
 import { Pagination, type PaginationLabels } from "./Pagination.js";
 import { useInlineOverflow } from "../../hooks/useInlineOverflow.js";
 import { useSortedRows } from "../../hooks/useSortedRows.js";
 import { paginate } from "../paginate.js";
 import styles from "./DataTable.module.scss";
 
-export type { PaginationLabels };
+export type { FilterLabels, PaginationLabels };
 
 /**
  * The one header row this table renders. ARIA counts it in aria-rowcount and
@@ -61,6 +64,8 @@ export interface DataTableLabels {
   ) => string;
   /** Names the column control, shown only with onHiddenColumnsChange too. */
   readonly columnVisibility?: string | undefined;
+  /** The filter controls' strings, shown only with onFiltersChange too. */
+  readonly filters?: FilterLabels | undefined;
   /** Handed on whole to the page controls below the table. */
   readonly pagination: PaginationLabels;
 }
@@ -89,6 +94,9 @@ export interface DataTableProps<T, Id extends string> {
   readonly stickyHeader?: boolean | undefined;
   /** Keeps the first visible column in view while the table scrolls sideways. */
   readonly pinFirstColumn?: boolean | undefined;
+  /** Shows the filter controls, given a filters label group too. */
+  readonly onFiltersChange?:
+    ((filters: readonly ColumnFilter<NoInfer<Id>>[]) => void) | undefined;
   readonly loading: boolean;
   // False until the underlying collection has arrived at least once.
   readonly datasetReady: boolean;
@@ -249,6 +257,7 @@ export function DataTable<T, Id extends string>({
   onHiddenColumnsChange,
   stickyHeader,
   pinFirstColumn,
+  onFiltersChange,
   loading,
   datasetReady,
   errorMessage,
@@ -256,8 +265,18 @@ export function DataTable<T, Id extends string>({
   onSortSettled,
   labels,
 }: DataTableProps<T, Id>) {
+  const filters = useMemo(
+    () => activeFilters(columns, state.filters),
+    [columns, state.filters],
+  );
+  // Filtered before the sort, so everything below counts what the sort returns.
+  const filteredRows = useMemo(
+    () => filterRows(rows, columns, filters),
+    [rows, columns, filters],
+  );
+
   const { sortedRows, sorting } = useSortedRows(
-    rows,
+    filteredRows,
     columns,
     state.sortColumnId,
     state.sortDirection,
@@ -420,6 +439,14 @@ export function DataTable<T, Id extends string>({
           label={labels.columnVisibility}
         />
       ) : null}
+      <ColumnFilters
+        rows={rows}
+        columns={columns}
+        filters={filters}
+        onFiltersChange={onFiltersChange}
+        datasetReady={datasetReady}
+        labels={labels.filters}
+      />
 
       {body}
     </>

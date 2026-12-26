@@ -208,3 +208,71 @@ describe("serializeTableState", () => {
     );
   });
 });
+
+// Lone surrogates cannot survive a URL.
+const text = fc
+  .string({ unit: "binary" })
+  .filter((value) => !/\p{Surrogate}/u.test(value));
+
+// Adding zero turns -0 into 0, which is what the address writes for it.
+const bound = fc.option(
+  fc.double({ noNaN: true, noDefaultInfinity: true }).map((value) => value + 0),
+  { nil: undefined },
+);
+
+/** One column over one id, with the filter a reader could put on it. */
+const filtered = (id: string) =>
+  fc.oneof(
+    fc.uniqueArray(text, { minLength: 1 }).map((values) => ({
+      column: { id, filter: { type: "values" as const } },
+      filter: { columnId: id, type: "values" as const, values },
+    })),
+    fc
+      .tuple(bound, bound)
+      .filter(([min, max]) => min !== undefined || max !== undefined)
+      .map(([min, max]) => ({
+        column: { id, filter: { type: "range" as const } },
+        filter: { columnId: id, type: "range" as const, min, max },
+      })),
+  );
+
+/** Filtered columns over unique ids, none of them lost to a repeat. */
+const filterSet = fc
+  .uniqueArray(text)
+  .chain((ids) => fc.tuple(...ids.map(filtered)));
+
+/** Value order is not part of the view, so it is compared sorted. */
+const normalized = (filters: TableState<string>["filters"] = []) =>
+  filters.map((filter) =>
+    filter.type === "values"
+      ? { ...filter, values: [...filter.values].sort() }
+      : filter,
+  );
+
+describe("the filter round trip", () => {
+  it("reproduces any filters over any column ids, at one address", () => {
+    fc.assert(
+      fc.property(filterSet, (set) => {
+        const columns = set.map((entry) => entry.column);
+        const ids = columns.map((column) => column.id);
+        const filters = set.map((entry) => entry.filter);
+        const write = (next: TableState<string>["filters"]) =>
+          serializeTableState(
+            { ...DEFAULT_TABLE_STATE, filters: next },
+            "",
+            columns,
+          );
+
+        const written = write(filters);
+        const restored = parseTableState(written, ids, columns).filters;
+
+        expect(normalized(restored)).toEqual(normalized(filters));
+        expect(write(restored)).toBe(written);
+        expect(write(filters.toReversed())).toBe(written);
+        // Without the columns the keys are foreign, so they are carried whole.
+        expect(serializeTableState(DEFAULT_TABLE_STATE, written)).toBe(written);
+      }),
+      RUNS,
+    );
+  });
+});

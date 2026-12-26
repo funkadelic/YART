@@ -1,7 +1,9 @@
+import { activeFilters, type FilterableColumn } from "./filterRows.js";
 import {
   DEFAULT_TABLE_STATE,
   PAGE_SIZE_OPTIONS,
   effectiveHiddenIds,
+  type ColumnFilter,
   type TableState,
 } from "./tableState.js";
 
@@ -20,6 +22,12 @@ const URL_KEYS = {
 } as const;
 
 const OWNED_KEYS: readonly string[] = Object.values(URL_KEYS);
+
+/**
+ * Opens every filter key, followed by the column id. Owned only for a caller
+ * that passes its columns.
+ */
+const FILTER_PREFIX = "filter.";
 
 /** Trimmed as the commit trims, so a padded link seeds the settled term. */
 function parseQuery<Id extends string>(
@@ -84,7 +92,43 @@ function parseHidden<Id extends string>(
   return hiddenColumnIds.length === 0 ? {} : { hiddenColumnIds };
 }
 
-/** Orders ids by code unit, so one hidden set has one address. */
+/** The first value opening with this bound's prefix, when it is a number. */
+function parseBound(
+  raw: readonly string[],
+  prefix: "min." | "max.",
+): number | undefined {
+  const text = raw
+    .find((value) => value.startsWith(prefix))
+    ?.slice(prefix.length);
+  // Number() reads a blank as zero.
+  if (text === undefined || text.trim() === "") return undefined;
+
+  const bound = Number(text);
+  return Number.isFinite(bound) ? bound : undefined;
+}
+
+/** One key per value or bound, read only for the columns passed in. */
+function parseFilters<Id extends string>(
+  params: URLSearchParams,
+  columns: readonly FilterableColumn<Id>[],
+): Partial<TableState<Id>> {
+  const read = columns.map(({ id, filter }): ColumnFilter<Id> => {
+    const raw = params.getAll(FILTER_PREFIX + id);
+    return filter?.type === "range"
+      ? {
+          columnId: id,
+          type: "range",
+          min: parseBound(raw, "min."),
+          max: parseBound(raw, "max."),
+        }
+      : { columnId: id, type: "values", values: [...new Set(raw)] };
+  });
+  // Drops the empty lists, the boundless ranges and the unfiltered columns.
+  const filters = activeFilters(columns, read);
+  return filters.length === 0 ? {} : { filters };
+}
+
+/** Orders strings by code unit, so one hidden set or value list has one address. */
 function byCodeUnit(a: string, b: string): number {
   return a < b ? -1 : Number(a > b);
 }
@@ -92,13 +136,16 @@ function byCodeUnit(a: string, b: string): number {
 /**
  * Reads whatever of the view state a query string carries. Total by
  * construction, since a value failing validation is left out, so no parameter
- * needs a fallback arm. The column ids arrive as an argument.
+ * needs a fallback arm. The column ids arrive as an argument, and filters are
+ * read only when the columns do too.
  */
 export function parseTableState<Id extends string>(
   search: string,
   validColumnIds: readonly Id[],
+  filterColumns: readonly FilterableColumn<NoInfer<Id>>[] = [],
 ): Partial<TableState<Id>> {
-  // A repeated key reads as its first occurrence, except the hidden columns.
+  // A repeated key reads as its first occurrence, except the hidden columns and
+  // the filters.
   const params = new URLSearchParams(search);
 
   return {
@@ -107,7 +154,36 @@ export function parseTableState<Id extends string>(
     ...parsePage<Id>(params.get(URL_KEYS.page)),
     ...parsePageSize<Id>(params.get(URL_KEYS.size)),
     ...parseHidden(params.getAll(URL_KEYS.hidden), validColumnIds),
+    ...parseFilters<Id>(params, filterColumns),
   };
+}
+
+/** Appends one pair per filter value or bound, in column order. */
+function appendFilters<Id extends string>(
+  next: URLSearchParams,
+  filters: readonly ColumnFilter<Id>[],
+): void {
+  for (const filter of filters) {
+    const key = FILTER_PREFIX + filter.columnId;
+    if (filter.type === "values") {
+      for (const value of [...new Set(filter.values)].sort(byCodeUnit)) {
+        next.append(key, value);
+      }
+    } else {
+      if (filter.min !== undefined) next.append(key, `min.${filter.min}`);
+      if (filter.max !== undefined) next.append(key, `max.${filter.max}`);
+    }
+  }
+}
+
+/**
+ * Whether a write replaces this key instead of carrying it through. Decided by
+ * comparing key strings, never by looking the incoming key up in an object.
+ */
+function isOwned(key: string, ownsFilters: boolean): boolean {
+  return (
+    OWNED_KEYS.includes(key) || (ownsFilters && key.startsWith(FILTER_PREFIX))
+  );
 }
 
 /**
@@ -118,6 +194,7 @@ export function parseTableState<Id extends string>(
 export function serializeTableState<Id extends string>(
   state: TableState<Id>,
   search: string,
+  filterColumns?: readonly FilterableColumn<NoInfer<Id>>[],
 ): string {
   const next = new URLSearchParams();
 
@@ -142,10 +219,11 @@ export function serializeTableState<Id extends string>(
     next.append(URL_KEYS.hidden, id);
   }
 
+  appendFilters(next, activeFilters(filterColumns ?? [], state.filters));
+
+  const ownsFilters = filterColumns !== undefined;
   for (const [key, value] of new URLSearchParams(search)) {
-    // Ownership is decided by comparing key strings, never by looking the
-    // incoming key up in an object.
-    if (!OWNED_KEYS.includes(key)) next.append(key, value);
+    if (!isOwned(key, ownsFilters)) next.append(key, value);
   }
 
   const query = next.toString();
