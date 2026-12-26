@@ -15,6 +15,7 @@ A React and TypeScript single-page app for browsing large datasets in the browse
   - [Pagination](#pagination)
   - [Column visibility](#column-visibility)
   - [Column filters](#column-filters)
+  - [Column widths](#column-widths)
   - [Shareable links](#shareable-links)
   - [Theming](#theming)
   - [Accessibility](#accessibility)
@@ -31,6 +32,7 @@ A React and TypeScript single-page app for browsing large datasets in the browse
   - [Adding search](#adding-search)
   - [Hiding columns](#hiding-columns)
   - [Filtering columns](#filtering-columns)
+  - [Resizing columns](#resizing-columns)
   - [Labels](#labels)
   - [Props](#props)
   - [Table state](#table-state)
@@ -101,6 +103,14 @@ A React and TypeScript single-page app for browsing large datasets in the browse
 - The lists hold the values in the rows the search matched. A chosen value the search left out stays listed, so it can be unchecked
 - The films page has no column filters
 
+### Column widths
+
+- A Column widths control above the table holds a slider for each shown column, and a button that resets them
+- Above 768px a column can also be resized by dragging its edge in the header. The next column gives up the space, so the table keeps its width, and the last column's slider trades with the one before it. A resize stops when either column reaches 6rem
+- At 768px and below there is no drag. Each slider sets a width in pixels, a column gets no narrower than its content, and a pinned first column has no slider
+- The two layouts keep separate widths, and the reset clears only the one on screen
+- Both pages remember the widths in this browser, separately for each dataset, and keep them out of the address
+
 ### Shareable links
 
 - The search term, the sort, the page, the page size, the hidden columns and the column filters all live in the query string, so a view can be copied out of the address bar and reopened as itself
@@ -131,10 +141,11 @@ A React and TypeScript single-page app for browsing large datasets in the browse
 - The table scrolls horizontally on narrow viewports instead of overflowing, and becomes a named tab stop there so keyboard users can scroll it
 - With `pinFirstColumn`, the first visible column stays in view during that sideways scroll. It takes at most 45% of the table's width, and long names wrap inside it. When keyboard focus lands on a control hidden behind it, the table scrolls sideways to show the control and the page stays put
 - With `stickyHeader`, on screens wider than 768px the header row stays in view while the page scrolls, unless a wrapper around the table clips or scrolls on its own. A link or form control tabbed to inside a cell scrolls clear of a header up to two lines tall
+- Column widths have native sliders, each named for its column, that do everything the drag does. The drag handle is hidden from assistive technology and adds no tab stop
 - The theme control is three native radios, so the arrow keys move between them and the whole group is a single tab stop
 - Every foreground and background pair is checked against the WCAG contrast ratio in both themes, computed from the shipped stylesheet rather than from a copy of it
 
-CI sweeps the running app in a real browser on code changes, failing on any violation of a set of automated rules in the loading, failed, empty, sorted and paged views, with the column control open, with a filter on and its controls open, both themes, a right-to-left reading direction, and a narrow screen. It runs in a real browser because measuring contrast needs a layout engine. Automated rules cannot establish conformance, so the sweep catches regressions rather than proving the list above.
+CI sweeps the running app in a real browser on code changes, failing on any violation of a set of automated rules in the loading, failed, empty, sorted and paged views, with the column control open, with the width control open, with a filter on and its controls open, both themes, a right-to-left reading direction, and a narrow screen. It runs in a real browser because measuring contrast needs a layout engine. Automated rules cannot establish conformance, so the sweep catches regressions rather than proving the list above.
 
 ### Internationalization
 
@@ -457,6 +468,30 @@ The table applies `state.filters` with or without the controls, before it sorts.
 
 Without the last argument, filters are neither read from the address nor written to it, and a `filter.` parameter of your own is carried through. With it, every key opening with `filter.` belongs to the table. Pass it to both functions or neither: with it on the parse alone, a filter the reader has cleared stays in the address, and with it on the write alone, a link's filters are removed unread. If your page shows no filter controls, leave it out. Otherwise a link could filter the table with no way for the reader to undo it.
 
+### Resizing columns
+
+Pass `onColumnWidthsChange` and give `labels` a `columnWidths` group, which `englishTableLabels` already has. Without both, no width control or drag handle renders. Hold the value with `useState` and pass the setter as the callback, which receives the whole next value. The package root exports its type, `ColumnWidths`, with `ColumnShare` and `ColumnSize` for the entries.
+
+```tsx
+const [columnWidths, setColumnWidths] = useState<ColumnWidths<PartColumnId>>({
+  wide: [],
+  narrow: [],
+});
+
+<DataTable
+  {...tableProps}
+  columnWidths={columnWidths}
+  onColumnWidthsChange={setColumnWidths}
+  labels={englishTableLabels}
+/>;
+```
+
+Both lists are required, and neither applies to the other's layout. `wide` holds a `share` per column, a percentage of the table from 0 to 100, drawn above 768px. `narrow` holds a `size` per column in CSS pixels, drawn at 768px and below.
+
+The table ignores an entry for a column it does not have, a second entry for the same column, and a number it cannot use. A share of 0, like any value outside the range, counts as no share, and a size has to be finite and above 0. Once one shown column has a share, the table gives each column without one the average and scales them all to add up to 100. A column pinned with `pinFirstColumn` takes no size.
+
+The table draws `columnWidths` with or without the controls and stores nothing, so saving it is your job. The callback runs on every step of a slider, and once when a drag is released.
+
 ### Labels
 
 The package exports English copy for both components, `englishTableLabels` and `englishSearchLabels`. It names no dataset, so spread it and override the entries that need your wording:
@@ -491,6 +526,7 @@ const PART_LABELS: DataTableLabels = {
 | `retry`                   | `string`                             | The retry button, shown when `onRetry` is passed                                                   |
 | `columnVisibility`        | `string`                             | Optional. The name of the column control, shown when `onHiddenColumnsChange` is passed             |
 | `filters`                 | `FilterLabels`                       | Optional. The filter controls' strings, below; the controls render only with `onFiltersChange` too |
+| `columnWidths`            | `ColumnWidthLabels`                  | Optional. The width controls' strings, below; they render only with `onColumnWidthsChange` too     |
 | `pagination`              | `PaginationLabels`                   | The page controls, below                                                                           |
 
 `FilterLabels`:
@@ -504,6 +540,16 @@ const PART_LABELS: DataTableLabels = {
 | `clearValues`        | `(columnLabel, values) => string`   | The button that names the chosen values and clears them      |
 | `clearRange`         | `(columnLabel, min, max) => string` | The same for a range; a bound that is not set is `undefined` |
 | `clearAll`           | `string`                            | The button shown once two filters are on                     |
+
+`ColumnWidthLabels`:
+
+| Entry     | Type                      | Where it appears                                       |
+| --------- | ------------------------- | ------------------------------------------------------ |
+| `control` | `string`                  | The name of the width control                          |
+| `width`   | `(columnLabel) => string` | The name of each column's slider                       |
+| `share`   | `(percent) => string`     | A slider's value above 768px, for assistive technology |
+| `size`    | `(pixels) => string`      | The same at 768px and below                            |
+| `reset`   | `string`                  | The button that resets the layout on screen            |
 
 `PaginationLabels`:
 
@@ -530,6 +576,8 @@ const PART_LABELS: DataTableLabels = {
 | `onHiddenColumnsChange` | `(hiddenColumnIds: readonly Id[]) => void`                                   | Optional. A column was shown or hidden; receives the whole next list. The control renders only with a `columnVisibility` label too.                                                                                            |
 | `stickyHeader`          | `boolean`                                                                    | Optional. Keeps the header row in view as the page scrolls, above 768px. A control pushed past the table's edge is then no longer scrolled into view when it takes focus.                                                      |
 | `pinFirstColumn`        | `boolean`                                                                    | Optional. Keeps the first visible column in view in a sideways scroll at 768px and below. Match `--yart-color-surface` to what is behind the table. At that width, `@container` and `cqi` in cells measure the table.          |
+| `columnWidths`          | `ColumnWidths<Id>`                                                           | Optional. Shares for above 768px and pixel sizes for 768px and below, drawn with or without the controls. See Resizing columns.                                                                                                |
+| `onColumnWidthsChange`  | `(widths: ColumnWidths<Id>) => void`                                         | Optional. A width was set or reset; receives the whole next value. The controls render only with a `columnWidths` label group too.                                                                                             |
 | `onFiltersChange`       | `(filters: readonly ColumnFilter<Id>[]) => void`                             | Optional. A filter was set or cleared; receives the whole next list. The controls render only with a `filters` label group and a column that declares `filter`.                                                                |
 | `loading`               | `boolean`                                                                    | True while a request is in flight. A refetch leaves the table mounted and marks it busy.                                                                                                                                       |
 | `datasetReady`          | `boolean`                                                                    | False until the collection has arrived at least once. The `loading` label renders only while `loading` is true and this is false, so a refetch that returns no rows does not claim a download.                                 |
@@ -618,7 +666,7 @@ Ids have to be unique. A builder throws on an id it has already issued, so use o
 | `renderCell` | `(value, row) => ReactNode`   | The value as a string, or an empty cell when it is `null` or `undefined`                             |
 | `filter`     | `"values" \| "range"`         | None. Lists the column's values, or, for numbers, takes a minimum and maximum. See Filtering columns |
 | `compare`    | `(a, b, direction) => number` | The shared comparator, below                                                                         |
-| `width`      | `string`                      | Unused. Declared for a future row virtualizer                                                        |
+| `width`      | `string`                      | None. A CSS width for the header cell, which a share from `columnWidths` replaces above 768px        |
 
 `renderCell` and `compare` receive the column's value already read, so neither has to know where it came from:
 
