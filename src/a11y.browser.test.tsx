@@ -40,6 +40,7 @@ const SWEPT_STATES = Object.freeze([
   "widths",
   "filters",
   "sorted",
+  "sorts",
   "paged",
   "empty",
   "rtl",
@@ -150,7 +151,7 @@ async function settled(): Promise<void> {
 }
 
 describe("accessibility in a real engine", () => {
-  // Twelve states off one mount. Every transition goes through the control a
+  // Thirteen states off one mount. Every transition goes through the control a
   // reader would press, so a control that has stopped working fails the sweep
   // instead of the sweep quietly visiting a state no reader can reach.
   it(
@@ -261,6 +262,20 @@ describe("accessibility in a real engine", () => {
       });
       await settled();
       await sweep("sorted");
+
+      // Left open for the rest of the walk, so it is swept right to left and
+      // on a narrow screen too.
+      await user.click(screen.getByText("Sort", { selector: "summary" }));
+      await user.selectOptions(
+        await screen.findByRole("combobox", { name: "Sort column 2" }),
+        "country",
+      );
+      screen.getByRole("combobox", { name: "Sort column 3" });
+      await settled();
+      expect(
+        screen.getByRole("columnheader", { name: "Country" }),
+      ).not.toHaveAttribute("aria-sort");
+      await sweep("sorts");
 
       await user.click(screen.getByRole("button", { name: "Go to next page" }));
       await screen.findByText(/^Page 2 of /);

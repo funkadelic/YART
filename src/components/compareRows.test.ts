@@ -9,6 +9,7 @@ import { columns } from "./DataTable/column";
 import { rowComparator } from "./DataTable/sortRows";
 import { compareValues } from "./compareRows";
 import type { SortDirection } from "./DataTable/tableState";
+import { by } from "../test/sortKeys";
 
 /**
  * The collator every case below that does not name a locale orders text with.
@@ -66,8 +67,7 @@ function rowWithCapital(id: number, capital: unknown): City {
 /** The shipping row comparator over the default column for a key. */
 function byColumn(column: keyof City, direction: SortDirection) {
   return rowComparator(
-    columns<City>(EN).key(column, { label: column }),
-    direction,
+    by(columns<City>(EN).key(column, { label: column }), direction),
     cityRowId,
   );
 }

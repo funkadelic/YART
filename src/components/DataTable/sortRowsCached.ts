@@ -1,53 +1,59 @@
-import type { Column } from "./column.js";
-import { sortRows } from "./sortRows.js";
-import type { SortDirection } from "./tableState.js";
+import { sameSorts, sortRows, type SortKey } from "./sortRows.js";
 
-/** One stored sort: its input, the order it produced, and its row identity. */
+/** One stored sort: its input, its keys, the order produced, and row identity. */
 interface Entry {
   readonly input: readonly unknown[];
+  readonly sorts: readonly SortKey<unknown, string>[];
   readonly sorted: readonly unknown[];
   readonly getRowId: unknown;
 }
 
 /**
- * The last sort per column object and direction. Weak, so a rebuilt column
- * array releases its entries.
+ * The last sort per first column object and direction, so a new later key
+ * replaces the order. Weak, so a rebuilt column array releases its entries.
  *
- * ponytail: two arrays retained per column and direction sorted, the input and
- * its order; bound the entries if that memory matters.
+ * ponytail: two arrays retained per first column and direction sorted, the
+ * input and its order; bound the entries if that memory matters.
  */
 const CACHE = new WeakMap<object, { asc?: Entry; desc?: Entry }>();
 
 /**
- * Same result as `sortRows`, reusing the last order for that column and
- * direction when it covers the rows. Keyed on the column object, which the
- * container rebuilds on a locale change, so no locale serves another's order.
+ * Same result as `sortRows`, reusing the last order for those keys when it
+ * covers the rows. Keyed on the column objects, which the container rebuilds on
+ * a locale change, so no locale serves another's order.
  */
 export function sortRowsCached<T, Id extends string>(
   rows: readonly T[],
-  column: Column<T, Id> | undefined,
-  direction: SortDirection | null,
+  sorts: readonly SortKey<T, Id>[],
   getRowId: (row: T) => string,
 ): readonly T[] {
-  if (!column || !direction) return rows;
+  if (sorts.length === 0) return rows;
 
-  const hit = cachedSortedRows(rows, column, direction, getRowId);
+  const hit = cachedSortedRows(rows, sorts, getRowId);
   if (hit) return hit;
 
-  const sorted = sortRows(rows, column, direction, getRowId);
-  storeSortedRows(rows, column, direction, getRowId, sorted);
+  const sorted = sortRows(rows, sorts, getRowId);
+  storeSortedRows(rows, sorts, getRowId, sorted);
   return sorted;
 }
 
-/** The stored order for these rows, or undefined when none covers them. */
+/**
+ * The stored order for these rows, or undefined when none covers them. Takes at
+ * least one key.
+ */
 export function cachedSortedRows<T, Id extends string>(
   rows: readonly T[],
-  column: Column<T, Id>,
-  direction: SortDirection,
+  sorts: readonly SortKey<T, Id>[],
   getRowId: (row: T) => string,
 ): readonly T[] | undefined {
+  const { column, direction } = sorts[0]!;
   const entry = CACHE.get(column)?.[direction];
-  if (entry?.getRowId !== getRowId) return undefined;
+  if (
+    entry?.getRowId !== getRowId ||
+    !sameSorts(entry.sorts as readonly SortKey<T, Id>[], sorts)
+  ) {
+    return undefined;
+  }
 
   if (rows === entry.input) return entry.sorted as readonly T[];
 
@@ -62,15 +68,20 @@ export function cachedSortedRows<T, Id extends string>(
 /** Records the order a sort of these rows produced, replacing the last one. */
 export function storeSortedRows<T, Id extends string>(
   rows: readonly T[],
-  column: Column<T, Id>,
-  direction: SortDirection,
+  sorts: readonly SortKey<T, Id>[],
   getRowId: (row: T) => string,
   sorted: readonly T[],
 ): void {
+  const { column, direction } = sorts[0]!;
   let record = CACHE.get(column);
   if (!record) {
     record = {};
     CACHE.set(column, record);
   }
-  record[direction] = { input: rows, sorted, getRowId };
+  record[direction] = {
+    input: rows,
+    sorts: sorts as readonly SortKey<unknown, string>[],
+    sorted,
+    getRowId,
+  };
 }

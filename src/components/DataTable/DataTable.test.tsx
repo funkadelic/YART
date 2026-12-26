@@ -12,7 +12,7 @@ import { columns } from "./column";
 import type { ColumnWidths } from "./columnWidths";
 import { DataTable, type DataTableLabels } from "./DataTable";
 import styles from "./DataTable.module.scss";
-import { DEFAULT_TABLE_STATE } from "./tableState";
+import { DEFAULT_TABLE_STATE, type ColumnSort } from "./tableState";
 
 /** A row type the application never has, so the table is tested on its own. */
 interface Part {
@@ -143,7 +143,13 @@ describe("DataTable", () => {
 
   it("reports each settled sort once, even through an inline callback", () => {
     const settled =
-      vi.fn<(columnId: string | null, direction: string | null) => void>();
+      vi.fn<
+        (
+          columnId: string | null,
+          direction: string | null,
+          thenSortBy?: readonly ColumnSort<string>[],
+        ) => void
+      >();
     const props = {
       ...baseProps,
       loading: false,
@@ -155,7 +161,7 @@ describe("DataTable", () => {
     );
 
     expect(settled).toHaveBeenCalledTimes(1);
-    expect(settled).toHaveBeenLastCalledWith(null, null);
+    expect(settled).toHaveBeenLastCalledWith(null, null, undefined);
 
     // A new callback identity and a page change are not a new sort.
     rerender(
@@ -179,7 +185,68 @@ describe("DataTable", () => {
       />,
     );
     expect(settled).toHaveBeenCalledTimes(2);
-    expect(settled).toHaveBeenLastCalledWith("qty", "asc");
+    expect(settled).toHaveBeenLastCalledWith("qty", "asc", undefined);
+
+    // A later sort alone is a new sort.
+    const thenSortBy = [{ columnId: "sku", direction: "desc" }] as const;
+    rerender(
+      <DataTable
+        {...props}
+        state={{
+          ...DEFAULT_TABLE_STATE,
+          sortColumnId: "qty",
+          sortDirection: "asc",
+          thenSortBy,
+        }}
+        onSortSettled={(...args) => settled(...args)}
+      />,
+    );
+    expect(settled).toHaveBeenCalledTimes(3);
+    expect(settled).toHaveBeenLastCalledWith("qty", "asc", thenSortBy);
+
+    // The same list built again, as a caller reading the address does.
+    rerender(
+      <DataTable
+        {...props}
+        state={{
+          ...DEFAULT_TABLE_STATE,
+          sortColumnId: "qty",
+          sortDirection: "asc",
+          thenSortBy: [{ columnId: "sku", direction: "desc" }],
+        }}
+        onSortSettled={(...args) => settled(...args)}
+      />,
+    );
+    expect(settled).toHaveBeenCalledTimes(3);
+  });
+
+  it("orders by the first sort alone, having no way to show the rest", () => {
+    render(
+      <DataTable
+        {...baseProps}
+        rows={[
+          { sku: "a", qty: 2 },
+          { sku: "b", qty: 2 },
+          { sku: "c", qty: 1 },
+        ]}
+        state={{
+          ...DEFAULT_TABLE_STATE,
+          sortColumnId: "qty",
+          sortDirection: "asc",
+          thenSortBy: [{ columnId: "sku", direction: "desc" }],
+        }}
+        loading={false}
+        datasetReady={true}
+        errorMessage={null}
+      />,
+    );
+
+    expect(
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => row.textContent),
+    ).toEqual(["c1", "a2", "b2"]);
   });
 });
 

@@ -122,6 +122,20 @@ describe("the catalogs", () => {
       expect(common.widthSize("en-US", 240), `the ${id} catalog`).toContain(
         "240",
       );
+      expect(common.sortColumn(3), `the ${id} catalog`).toContain("3");
+      expect(common.sortDirection(3), `the ${id} catalog`).toContain("3");
+      const two = [
+        { columnLabel: "Country", direction: "asc" },
+        { columnLabel: "Population", direction: "desc" },
+      ] as const;
+      for (const sentence of [
+        common.sortsAnnouncement(two),
+        common.sortsSummary(two),
+      ]) {
+        expect(sentence, `the ${id} catalog`).toMatch(
+          /Country(?=.*Population)/s,
+        );
+      }
     }
   });
 

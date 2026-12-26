@@ -35,6 +35,10 @@ const FULL_CAPTION = `City data with ${GROUPED_TOTAL} entries, currently not sor
 /** The caption once City is sorted ascending. */
 const SORTED_CAPTION = `City data with ${GROUPED_TOTAL} entries, currently sorted by City ascending`;
 
+/** The caption once Country is sorted, and once Population breaks its ties. */
+const COUNTRY_CAPTION = `City data with ${GROUPED_TOTAL} entries, currently sorted by Country ascending`;
+const TWO_KEY_CAPTION = `${COUNTRY_CAPTION}, then by Population ascending`;
+
 /** The rows of the value the filter metric checks, and the caption they give. */
 const FILTERED_ROWS = 1374;
 const FILTERED_CAPTION = `City data with ${new Intl.NumberFormat(RESOLVED_TAG).format(FILTERED_ROWS)} entries, currently sorted by City ascending`;
@@ -59,6 +63,9 @@ const BUDGET_MS = {
   // 3x a 420 ms baseline (387 to 528 ms); the pass runs across frames, so this
   // is time to result, not input delay.
   sortSettled: 1300,
+  // A second key over the whole dataset, held to the two cold sort budgets.
+  coldTwoKeySort: 200,
+  twoKeySortSettled: 1300,
   // Baseline 16 ms; 3x is under the 200 ms floor.
   nextPage: 200,
   // Baseline 32 ms; 3x is under the 200 ms floor.
@@ -373,6 +380,44 @@ test("sorting the whole dataset by City", async ({ page }, testInfo) => {
   report(testInfo, "sort", eventMs, samples);
 });
 
+/** Runs `click` and returns how long the rows it sorts take to reach the screen. */
+async function timeToSorted(
+  page: Page,
+  click: () => Promise<void>,
+  caption: string,
+): Promise<number> {
+  await page.evaluate(() =>
+    window.addEventListener(
+      "pointerdown",
+      (event) => Reflect.set(window, "sortClickAt", event.timeStamp),
+      { capture: true, once: true },
+    ),
+  );
+  await click();
+  // Click to the sorted rows on screen, which Event Timing cannot see past the busy paint.
+  return page.evaluate(
+    (expected) =>
+      new Promise<number>((resolve) => {
+        const poll = () => {
+          if (
+            document.querySelector("caption")?.textContent === expected &&
+            !document.querySelector('[aria-busy="true"]')
+          ) {
+            resolve(
+              Math.round(
+                performance.now() - Number(Reflect.get(window, "sortClickAt")),
+              ),
+            );
+          } else {
+            requestAnimationFrame(poll);
+          }
+        };
+        poll();
+      }),
+    caption,
+  );
+}
+
 test("a cold sort of the whole dataset by City", async ({
   page,
   session,
@@ -387,35 +432,9 @@ test("a cold sort of the whole dataset by City", async ({
     let elapsed = 0;
     clicks.push(
       await measure(page, async () => {
-        await page.evaluate(() =>
-          window.addEventListener(
-            "pointerdown",
-            (event) => Reflect.set(window, "sortClickAt", event.timeStamp),
-            { capture: true, once: true },
-          ),
-        );
-        await cityButton.click();
-        // Click to the sorted rows on screen, which Event Timing cannot see past the busy paint.
-        elapsed = await page.evaluate(
-          (caption) =>
-            new Promise<number>((resolve) => {
-              const poll = () => {
-                if (
-                  document.querySelector("caption")?.textContent === caption &&
-                  !document.querySelector('[aria-busy="true"]')
-                ) {
-                  resolve(
-                    Math.round(
-                      performance.now() -
-                        Number(Reflect.get(window, "sortClickAt")),
-                    ),
-                  );
-                } else {
-                  requestAnimationFrame(poll);
-                }
-              };
-              poll();
-            }),
+        elapsed = await timeToSorted(
+          page,
+          () => cityButton.click(),
           SORTED_CAPTION,
         );
         await expect(page).toHaveURL("/?sort=name");
@@ -433,6 +452,49 @@ test("a cold sort of the whole dataset by City", async ({
     expect(
       ms,
       "the observer recorded nothing for a cold full-dataset sort",
+    ).toBeGreaterThan(0);
+  }
+});
+
+test("a cold sort of the whole dataset by Country then Population", async ({
+  page,
+  session,
+}, testInfo) => {
+  const table = page.getByRole("table");
+  const country = page.getByRole("button", { name: "Country", exact: true });
+  const population = page.getByRole("button", {
+    name: "Population",
+    exact: true,
+  });
+  const clicks: Sample[] = [];
+  const settled: number[] = [];
+
+  for (let run = 0; run < REPEATS; run++) {
+    if (run > 0) await openThrottled(page, session);
+    await country.click();
+    await expect(table).toHaveAccessibleName(COUNTRY_CAPTION);
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+    let elapsed = 0;
+    clicks.push(
+      await measure(page, async () => {
+        elapsed = await timeToSorted(
+          page,
+          () => population.click({ modifiers: ["Shift"] }),
+          TWO_KEY_CAPTION,
+        );
+        await expect(page).toHaveURL("/?sort=country&sort=population");
+      }),
+    );
+    settled.push(elapsed);
+  }
+
+  const eventMs = clicks.map((sample) => sample.eventMs);
+  report(testInfo, "coldTwoKeySort", eventMs, clicks);
+  report(testInfo, "twoKeySortSettled", settled, clicks);
+  for (const ms of eventMs) {
+    expect(
+      ms,
+      "the observer recorded nothing for a cold two-key sort",
     ).toBeGreaterThan(0);
   }
 });

@@ -17,6 +17,7 @@ import {
   useDebouncedCallback,
   type Column,
   type ColumnFilter,
+  type ColumnSort,
   type ColumnWidths,
   type SortDirection,
   type TableState,
@@ -32,6 +33,7 @@ import {
 // that dataset into the chunk both entries share.
 import { DatasetError } from "../../data/loadEnvelope";
 import { useLocale } from "../../hooks/useLocale";
+import { laterSortsKey } from "../../components/DataTable/tableState";
 import type { Catalog, DomainId } from "../../i18n/catalogs/en";
 import { datasetErrorText } from "../../i18n/datasetErrorText";
 import { RootLayout } from "../RootLayout";
@@ -145,23 +147,31 @@ function DatasetView<T, Id extends string>({
     readColumnWidths(domain, columnIds),
   );
 
-  // The sort last on screen. The address waits for a requested sort to reach
+  // The sorts last on screen. The address waits for requested sorts to reach
   // it, so a sort that fails across frames never lands in the address.
   const [settledSort, setSettledSort] = useState(() => ({
     sortColumnId: tableState.sortColumnId,
     sortDirection: tableState.sortDirection,
+    thenSortBy: tableState.thenSortBy,
   }));
   const sortPending =
     tableState.sortColumnId !== settledSort.sortColumnId ||
-    tableState.sortDirection !== settledSort.sortDirection;
+    tableState.sortDirection !== settledSort.sortDirection ||
+    laterSortsKey(tableState.thenSortBy) !==
+      laterSortsKey(settledSort.thenSortBy);
 
   const handleSortSettled = useCallback(
-    (sortColumnId: Id | null, sortDirection: SortDirection | null) => {
+    (
+      sortColumnId: Id | null,
+      sortDirection: SortDirection | null,
+      thenSortBy?: readonly ColumnSort<Id>[],
+    ) => {
       setSettledSort((settled) =>
         settled.sortColumnId === sortColumnId &&
-        settled.sortDirection === sortDirection
+        settled.sortDirection === sortDirection &&
+        laterSortsKey(settled.thenSortBy) === laterSortsKey(thenSortBy)
           ? settled
-          : { sortColumnId, sortDirection },
+          : { sortColumnId, sortDirection, thenSortBy },
       );
     },
     [],
@@ -258,6 +268,10 @@ function DatasetView<T, Id extends string>({
     setTableState((state) =>
       applyTableAction(state, { type: "sort", columnId }),
     );
+  }, []);
+
+  const handleSortsChange = useCallback((sorts: readonly ColumnSort<Id>[]) => {
+    setTableState((state) => applyTableAction(state, { type: "sorts", sorts }));
   }, []);
 
   const handlePageChange = useCallback((page: number) => {
@@ -385,6 +399,7 @@ function DatasetView<T, Id extends string>({
           getRowId={getRowId}
           state={tableState}
           onSortChange={handleSort}
+          onSortsChange={handleSortsChange}
           onPageChange={handlePageChange}
           onPageSizeChange={handlePageSizeChange}
           onHiddenColumnsChange={handleHiddenColumnsChange}

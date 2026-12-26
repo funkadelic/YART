@@ -9,6 +9,7 @@ import { collatorFor } from "../i18n/format";
 import { SYNC_SORT_ROWS, useSortedRows } from "./useSortedRows";
 import { required } from "../test/required";
 import type { SortDirection } from "../components/DataTable/tableState";
+import { by } from "../test/sortKeys";
 
 interface Widget {
   id: string;
@@ -23,6 +24,9 @@ interface Widget {
 const col = columns<Widget>(collatorFor("en-US"));
 
 const WIDGET_COLUMNS = [col.key("name", { label: "Name" })];
+
+/** The first column, which the name cases sort by. */
+const nameOf = (all: typeof WIDGET_COLUMNS) => required(all[0], "a column");
 
 const WIDGETS: Widget[] = [
   { id: "1", name: "beta" },
@@ -50,9 +54,7 @@ function renderSorted(initialProps: Props) {
     ({ rows, columnId, direction }: Props) => {
       const { sortedRows } = useSortedRows(
         rows,
-        WIDGET_COLUMNS,
-        columnId,
-        direction,
+        columnId && direction ? by(nameOf(WIDGET_COLUMNS), direction) : [],
         widgetId,
       );
       seen.push(sortedRows);
@@ -92,11 +94,10 @@ interface LargeProps {
 /** Renders the hook over one column, recording every render's whole result. */
 function renderLarge(column: Column<Widget, "name">, initialProps: LargeProps) {
   const seen: ReturnType<typeof useSortedRows<Widget, "name">>[] = [];
-  const all = [column];
-
   const view = renderHook(
     ({ rows, direction }: LargeProps) => {
-      const result = useSortedRows(rows, all, "name", direction, widgetId);
+      const keys = direction ? by(column, direction) : [];
+      const result = useSortedRows(rows, keys, widgetId);
       seen.push(result);
       return result;
     },
@@ -192,7 +193,7 @@ describe("useSortedRows", () => {
 
       expect(seen[0]?.sorting).toBe(false);
       expect(seen[0]?.sortedRows.map(widgetId)).toEqual(
-        sortRows(rows, name, "asc", widgetId).map(widgetId),
+        sortRows(rows, by(name, "asc"), widgetId).map(widgetId),
       );
     });
 
@@ -212,7 +213,7 @@ describe("useSortedRows", () => {
 
       await waitFor(() => expect(result.current.sorting).toBe(false));
       expect(result.current.sortedRows.map(widgetId)).toEqual(
-        sortRows(rows, name, "asc", widgetId).map(widgetId),
+        sortRows(rows, by(name, "asc"), widgetId).map(widgetId),
       );
     });
 
@@ -230,7 +231,7 @@ describe("useSortedRows", () => {
       await waitFor(() => expect(result.current.sorting).toBe(false));
 
       const order = (direction: SortDirection) =>
-        sortRows(rows, name, direction, widgetId).map(widgetId).join();
+        sortRows(rows, by(name, direction), widgetId).map(widgetId).join();
       expect(result.current.sortedRows.map(widgetId).join()).toBe(
         order("desc"),
       );
@@ -239,7 +240,7 @@ describe("useSortedRows", () => {
           ({ sortedRows }) => sortedRows.map(widgetId).join() === order("asc"),
         ),
       ).toBe(false);
-      expect(cachedSortedRows(rows, name, "asc", widgetId)).toBeUndefined();
+      expect(cachedSortedRows(rows, by(name, "asc"), widgetId)).toBeUndefined();
     });
 
     it("drops a pass that finished without yielding once its inputs changed", async () => {
@@ -256,7 +257,7 @@ describe("useSortedRows", () => {
       rerender({ rows, direction: "desc" });
       await waitFor(() => expect(result.current.sorting).toBe(false));
 
-      expect(cachedSortedRows(rows, name, "asc", widgetId)).toBeUndefined();
+      expect(cachedSortedRows(rows, by(name, "asc"), widgetId)).toBeUndefined();
     });
 
     it("throws a failed pass to the nearest error boundary", async () => {
@@ -274,9 +275,7 @@ describe("useSortedRows", () => {
         () =>
           useSortedRows(
             widgets(SYNC_SORT_ROWS + 1),
-            [broken],
-            "name",
-            "asc",
+            by(broken, "asc"),
             widgetId,
           ),
         {
@@ -312,6 +311,63 @@ describe("useSortedRows", () => {
       expect(seen[first]?.sortedRows).toBe(settled);
     });
 
+    it("does not restart a running sort for an equal key list", async () => {
+      stubSlowClock();
+      const rows = widgets(SYNC_SORT_ROWS + 1);
+      /** Sorts from cold, rerendering this often with a new list meanwhile. */
+      const comparisonsFor = async (rerenders: number) => {
+        let comparisons = 0;
+        // A new column each time, so no stored order answers the second run.
+        const counted = columns<Widget>(collatorFor("en-US")).key("name", {
+          label: "Name",
+          compare: (a, b) => {
+            comparisons += 1;
+            return a.localeCompare(b);
+          },
+        });
+        const { result, rerender, unmount } = renderHook(() =>
+          useSortedRows(rows, by(counted, "asc"), widgetId),
+        );
+        for (let at = 0; at < rerenders; at += 1) rerender();
+        await waitFor(() => expect(result.current.sorting).toBe(false));
+        unmount();
+        return comparisons;
+      };
+
+      const undisturbed = await comparisonsFor(0);
+
+      expect(await comparisonsFor(5)).toBe(undisturbed);
+    });
+
+    it("sorts again when a later key changes", async () => {
+      stubSlowClock();
+      const name = nameColumn();
+      const parity = columns<Widget>(collatorFor("en-US")).accessor(
+        "parity",
+        (widget) => Number(widget.id) % 2,
+        { label: "Parity" },
+      );
+      const rows = widgets(SYNC_SORT_ROWS + 1);
+      const keys = (direction: SortDirection) => [
+        ...by(parity, "asc"),
+        ...by(name, direction),
+      ];
+      const { result, rerender } = renderHook(
+        ({ direction }: { direction: SortDirection }) =>
+          useSortedRows(rows, keys(direction), widgetId),
+        { initialProps: { direction: "asc" as SortDirection } },
+      );
+      await waitFor(() => expect(result.current.sorting).toBe(false));
+
+      rerender({ direction: "desc" });
+
+      expect(result.current.sorting).toBe(true);
+      await waitFor(() => expect(result.current.sorting).toBe(false));
+      expect(result.current.sortedRows.map(widgetId)).toEqual(
+        sortRows(rows, keys("desc"), widgetId).map(widgetId),
+      );
+    });
+
     it("starts empty and sorting on a cold mount, then settles", async () => {
       stubSlowClock();
       const name = nameColumn();
@@ -322,7 +378,7 @@ describe("useSortedRows", () => {
 
       await waitFor(() => expect(result.current.sorting).toBe(false));
       expect(result.current.sortedRows.map(widgetId)).toEqual(
-        sortRows(rows, name, "desc", widgetId).map(widgetId),
+        sortRows(rows, by(name, "desc"), widgetId).map(widgetId),
       );
     });
   });

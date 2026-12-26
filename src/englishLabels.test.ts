@@ -27,6 +27,31 @@ describe("englishTableLabels", () => {
     );
   });
 
+  it("names the sort rows and joins several sorts in order", () => {
+    const sorts = required(labels.sorts, "the sort labels");
+    const two = [
+      { columnLabel: "Country", direction: "asc" },
+      { columnLabel: "Population", direction: "desc" },
+    ] as const;
+
+    expect([sorts.column(2), sorts.direction(2)]).toEqual([
+      "Sort column 2",
+      "Sort direction 2",
+    ]);
+    expect(sorts.announcement(two)).toBe(
+      "Sorted by Country, ascending, then by Population, descending",
+    );
+    expect(sorts.summary(two)).toBe(
+      "sorted by Country, ascending, then by Population, descending",
+    );
+    expect(sorts).toMatchObject({
+      control: "Sort",
+      none: "None",
+      ascending: "Ascending",
+      descending: "Descending",
+    });
+  });
+
   it("prefixes the host's error message", () => {
     expect(labels.error("timeout")).toBe("Error: timeout");
   });

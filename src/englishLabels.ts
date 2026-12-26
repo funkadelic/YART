@@ -19,6 +19,17 @@ const DIRECTION: Readonly<Record<SortDirection, string>> = {
   desc: "descending",
 };
 
+/** Several sorts as one phrase, first sort first. */
+function sortList(
+  sorts: readonly { columnLabel: string; direction: SortDirection }[],
+): string {
+  return sorts
+    .map(
+      ({ columnLabel, direction }) => `${columnLabel}, ${DIRECTION[direction]}`,
+    )
+    .join(", then by ");
+}
+
 /** Groups a count the way an English reader expects. */
 function count(value: number): string {
   return numberFormatFor(TAG).format(value);
@@ -65,6 +76,16 @@ export const englishTableLabels: DataTableLabels = {
   },
   sortSummary: (columnLabel, direction) =>
     `sorted by ${columnLabel}, ${DIRECTION[direction]}`,
+  sorts: {
+    control: "Sort",
+    column: (position) => `Sort column ${position}`,
+    direction: (position) => `Sort direction ${position}`,
+    none: "None",
+    ascending: "Ascending",
+    descending: "Descending",
+    announcement: (sorts) => `Sorted by ${sortList(sorts)}`,
+    summary: (sorts) => `sorted by ${sortList(sorts)}`,
+  },
   pagination: {
     pageSize: "Rows per page",
     navigation: "Pagination",

@@ -1,6 +1,4 @@
-import type { Column } from "./column.js";
-import { rowComparator } from "./sortRows.js";
-import type { SortDirection } from "./tableState.js";
+import { rowComparator, type SortKey } from "./sortRows.js";
 
 /** Rows per run sorted natively before the merge passes begin. */
 const RUN_LENGTH = 1024;
@@ -85,22 +83,18 @@ function yieldToMain(): Promise<void> {
 
 /**
  * The order `sortRows` gives, computed in slices of about SLICE_MS so a large
- * sort never blocks a frame. Resolves undefined when cancelled at a yield.
+ * sort never blocks a frame. Resolves undefined when cancelled at a yield. Takes
+ * at least one key, since unsorted rows need no pass.
  * `runLength` exists so tests reach the merge passes with small inputs.
  */
 export async function sortRowsSliced<T, Id extends string>(
   rows: readonly T[],
-  column: Column<T, Id>,
-  direction: SortDirection,
+  sorts: readonly SortKey<T, Id>[],
   getRowId: (row: T) => string,
   isCancelled: () => boolean,
   runLength = RUN_LENGTH,
 ): Promise<readonly T[] | undefined> {
-  const steps = mergeSort(
-    rows,
-    rowComparator(column, direction, getRowId),
-    runLength,
-  );
+  const steps = mergeSort(rows, rowComparator(sorts, getRowId), runLength);
   let deadline = performance.now() + SLICE_MS;
 
   for (;;) {

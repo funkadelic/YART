@@ -3,8 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_TABLE_STATE,
   PAGE_SIZE_OPTIONS,
+  MAX_SORTS,
   applyTableAction,
   effectiveHiddenIds,
+  effectiveSorts,
+  toggledSorts,
+  type ColumnSort,
   type TableAction,
   type TableState,
   type SortDirection,
@@ -242,5 +246,121 @@ describe("applyTableAction: filters", () => {
 
     expect(next.filters).toBe(filters);
     expect(next.page).toBe(1);
+  });
+});
+
+const byName = { columnId: "name", direction: "asc" } as const;
+const bySize = { columnId: "size", direction: "desc" } as const;
+
+describe("applyTableAction: several sorts", () => {
+  const two: TableState<WidgetColumnId> = {
+    ...sorted("name", "asc"),
+    thenSortBy: [bySize],
+  };
+
+  it("takes the whole list, returns to the first page and marks a sort", () => {
+    const next = applyTableAction(BASE, {
+      type: "sorts",
+      sorts: [bySize, byName],
+    });
+
+    expect(next).toStrictEqual({
+      ...BASE,
+      sortColumnId: "size",
+      sortDirection: "desc",
+      thenSortBy: [byName],
+      page: 1,
+      hasSorted: true,
+    });
+  });
+
+  it("leaves no list behind for a single sort", () => {
+    const next = applyTableAction(two, { type: "sorts", sorts: [bySize] });
+
+    expect(next.sortColumnId).toBe("size");
+    expect("thenSortBy" in next).toBe(false);
+  });
+
+  it("clears the sort on an empty list, which still counts as a sort", () => {
+    const next = applyTableAction(two, { type: "sorts", sorts: [] });
+
+    expect(next).toStrictEqual({
+      ...BASE,
+      page: 1,
+      hasSorted: true,
+    });
+  });
+
+  it("drops the later sorts on a plain press, which cycles as ever", () => {
+    const next = applyTableAction(two, { type: "sort", columnId: "name" });
+
+    expect(next.sortDirection).toBe("desc");
+    expect("thenSortBy" in next).toBe(false);
+  });
+
+  it("keeps the later sorts through an action that is not a sort", () => {
+    expect(
+      applyTableAction(two, { type: "pageSize", pageSize: 25 }).thenSortBy,
+    ).toEqual([bySize]);
+  });
+});
+
+describe("effectiveSorts", () => {
+  const ids = ["a", "b", "c", "d"];
+  const asc = (columnId: string): ColumnSort<string> => ({
+    columnId,
+    direction: "asc",
+  });
+  const from = (
+    sortColumnId: string | null,
+    sortDirection: SortDirection | null,
+    thenSortBy?: readonly ColumnSort<string>[],
+  ) =>
+    effectiveSorts(ids, { sortColumnId, sortDirection, thenSortBy }).map(
+      ({ columnId }) => columnId,
+    );
+
+  it("lists the first sort, then the others", () => {
+    expect(from("b", "asc", [asc("a")])).toEqual(["b", "a"]);
+    expect(from("b", "asc")).toEqual(["b"]);
+  });
+
+  it("ignores the later sorts while nothing sorts first", () => {
+    expect(from(null, "asc", [asc("a")])).toEqual([]);
+    expect(from("b", null, [asc("a")])).toEqual([]);
+  });
+
+  it("keeps known columns once each, at most three", () => {
+    expect(
+      from("b", "asc", ["b", "nope", "a", "a", "d", "c"].map(asc)),
+    ).toEqual(["b", "a", "d"]);
+    expect(from("nope", "asc", [asc("a")])).toEqual(["a"]);
+    expect(MAX_SORTS).toBe(3);
+  });
+});
+
+describe("toggledSorts", () => {
+  it("adds a column ascending, turns it over, then takes it off", () => {
+    const added = toggledSorts([bySize], "name");
+    expect(added).toEqual([bySize, byName]);
+
+    const turned = toggledSorts(added, "name");
+    expect(turned).toEqual([bySize, { columnId: "name", direction: "desc" }]);
+
+    expect(toggledSorts(turned, "name")).toEqual([bySize]);
+  });
+
+  it("promotes the second sort when the first is taken off", () => {
+    expect(toggledSorts([bySize, byName], "size")).toEqual([byName]);
+  });
+
+  it("returns a full list as it is for another column", () => {
+    const full = ["a", "b", "c"].map((columnId): ColumnSort<string> => ({
+      columnId,
+      direction: "asc",
+    }));
+
+    expect(toggledSorts(full, "d")).toBe(full);
+    expect(toggledSorts(full, "b")).not.toBe(full);
   });
 });

@@ -68,6 +68,91 @@ describe("buildTableLabels", () => {
     ]).toEqual(expected);
   });
 
+  it.each([
+    [
+      en,
+      "en-US",
+      [
+        "Sort",
+        "Sort column 2",
+        "Sort direction 2",
+        "None",
+        "Ascending",
+        "Descending",
+      ],
+      "Table sorted by City in ascending order, then by Country in descending order",
+      "sorted by City ascending, then by Country descending",
+    ],
+    [
+      es,
+      "es-ES",
+      [
+        "Ordenar",
+        "Columna de orden 2",
+        "Dirección de orden 2",
+        "Ninguna",
+        "Ascendente",
+        "Descendente",
+      ],
+      "Tabla ordenada por City en orden ascendente, luego por Country en orden descendente",
+      "ordenada por City en orden ascendente, luego por Country en orden descendente",
+    ],
+    [
+      fr,
+      "fr-FR",
+      [
+        "Trier",
+        "Colonne de tri 2",
+        "Sens du tri 2",
+        "Aucune",
+        "Croissant",
+        "Décroissant",
+      ],
+      "Tableau trié par City en ordre croissant, puis par Country en ordre décroissant",
+      "trié par City en ordre croissant, puis par Country en ordre décroissant",
+    ],
+  ])(
+    "carries the sort strings (%#)",
+    (catalog, tag, words, announcement, summary) => {
+      const sorts = required(
+        buildTableLabels(catalog, "cities", tag).sorts,
+        "the sort labels",
+      );
+      const two = [
+        { columnLabel: "City", direction: "asc" },
+        { columnLabel: "Country", direction: "desc" },
+      ] as const;
+
+      expect([
+        sorts.control,
+        sorts.column(2),
+        sorts.direction(2),
+        sorts.none,
+        sorts.ascending,
+        sorts.descending,
+      ]).toEqual(words);
+      expect(sorts.announcement(two)).toBe(announcement);
+      expect(sorts.summary(two)).toBe(summary);
+    },
+  );
+
+  it("states three sorts in order", () => {
+    const sorts = required(
+      buildTableLabels(en, "cities", "en-US").sorts,
+      "the sort labels",
+    );
+
+    expect(
+      sorts.summary([
+        { columnLabel: "Country", direction: "asc" },
+        { columnLabel: "Capital", direction: "desc" },
+        { columnLabel: "City", direction: "asc" },
+      ]),
+    ).toBe(
+      "sorted by Country ascending, then by Capital descending, then by City ascending",
+    );
+  });
+
   // The two function-valued entries are where the catalog and the table disagree
   // about arity. The catalog takes the resolved tag first so a number or a
   // plural can move behind the entry later, and the table takes only what it

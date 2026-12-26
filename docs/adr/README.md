@@ -29,5 +29,6 @@ Most of these were made during the build and written down on 2026-09-15, so the 
 | [21](0021-sticky-header-on-wide-screens.md)     | The sticky header is opt-in, on wide screens, with one property for its offset         |
 | [22](0022-column-filters.md)                    | Column filters run in the table and travel in the address                              |
 | [23](0023-column-widths.md)                     | Column widths are a prop of their own, one list per layout                             |
+| [24](0024-sort-by-several-columns.md)           | A table sorts by up to three columns, and names the first to assistive technology      |
 
 [Front-end practices](../frontend-practices.md) is the survey these sit under: what the repo already does, what it has just adopted, and what it weighed and skipped.

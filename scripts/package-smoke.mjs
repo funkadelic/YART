@@ -157,6 +157,51 @@ if (!html.includes(">Quantity</button>") || hidden.includes(">Quantity</button>"
 if (html.includes("__stickyHeader") || !hidden.includes("__stickyHeader")) {
   throw new Error("the sticky header is not opt-in");
 }
+const twoSorts = {
+  ...DEFAULT_TABLE_STATE,
+  sortColumnId: "name" as const,
+  sortDirection: "asc" as const,
+  thenSortBy: [{ columnId: "qty" as const, direction: "desc" as const }],
+};
+const sortedByTwo = renderToString(
+  <DataTable
+    rows={rows}
+    columns={cols}
+    getRowId={(row) => row.sku}
+    state={twoSorts}
+    onSortChange={noop}
+    onSortsChange={noop}
+    onPageChange={noop}
+    onPageSizeChange={noop}
+    loading={false}
+    datasetReady={true}
+    errorMessage={null}
+    labels={englishTableLabels}
+  />,
+);
+const sortedByOne = renderToString(
+  <DataTable
+    rows={rows}
+    columns={cols}
+    getRowId={(row) => row.sku}
+    state={twoSorts}
+    onSortChange={noop}
+    onPageChange={noop}
+    onPageSizeChange={noop}
+    loading={false}
+    datasetReady={true}
+    errorMessage={null}
+    labels={englishTableLabels}
+  />,
+);
+const sortTraces = ["__sortPosition", "<details", "then by Quantity"];
+if (
+  sortTraces.some(
+    (trace) => sortedByOne.includes(trace) || !sortedByTwo.includes(trace),
+  )
+) {
+  throw new Error("sorting by several columns is not opt-in");
+}
 const filtering = columns<Part>(new Intl.Collator("en"));
 const filtered = renderToString(
   <DataTable
@@ -194,6 +239,7 @@ const TYPES = `import type {
   ColumnOptions,
   ColumnShare,
   ColumnSize,
+  ColumnSort,
   ColumnWidthLabels,
   ColumnWidths,
   DataTableLabels,
@@ -203,6 +249,7 @@ const TYPES = `import type {
   PaginationLabels,
   SearchInputLabels,
   SortDirection,
+  SortLabels,
   TableAction,
   TableState,
 } from "yet-another-react-table";
@@ -217,6 +264,7 @@ export type PublicTypes = [
   ColumnOptions<Row, string>,
   ColumnShare<string>,
   ColumnSize<string>,
+  ColumnSort<string>,
   ColumnWidthLabels,
   ColumnWidths<string>,
   DataTableLabels,
@@ -226,6 +274,7 @@ export type PublicTypes = [
   PaginationLabels,
   SearchInputLabels,
   SortDirection,
+  SortLabels,
   TableAction<string>,
   TableState<string>,
 ];

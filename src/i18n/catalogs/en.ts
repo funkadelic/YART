@@ -18,11 +18,26 @@ const ENTRY = { one: "entry", other: "entries" };
 /** Declared here, because a catalog must not learn about tables. */
 export type SortedDirection = "asc" | "desc";
 
+/** One of several sorts, as the sentences take it. */
+export interface SortedColumn {
+  readonly columnLabel: string;
+  readonly direction: SortedDirection;
+}
+
 /** A record, because "ascend" plus "ing" is one language only. */
 const DIRECTION: Readonly<Record<SortedDirection, string>> = {
   asc: "ascending",
   desc: "descending",
 };
+
+/** Several sorts as one phrase, first sort first. */
+function sortList(sorts: readonly SortedColumn[]): string {
+  return sorts
+    .map(
+      ({ columnLabel, direction }) => `${columnLabel} ${DIRECTION[direction]}`,
+    )
+    .join(", then by ");
+}
 
 /**
  * One sentence per failure code, total over the code union, so a new code fails
@@ -96,6 +111,21 @@ export const en = {
     unsorted: "not sorted",
     sortSummary: (columnLabel: string, direction: SortedDirection) =>
       `sorted by ${columnLabel} ${DIRECTION[direction]}`,
+    sortControl: "Sort",
+    sortColumn: (position: number) => `Sort column ${position}`,
+    sortDirection: (position: number) => `Sort direction ${position}`,
+    sortNone: "None",
+    sortAscending: "Ascending",
+    sortDescending: "Descending",
+    sortsAnnouncement: (sorts: readonly SortedColumn[]) =>
+      `Table sorted by ${sorts
+        .map(
+          ({ columnLabel, direction }) =>
+            `${columnLabel} in ${DIRECTION[direction]} order`,
+        )
+        .join(", then by ")}`,
+    sortsSummary: (sorts: readonly SortedColumn[]) =>
+      `sorted by ${sortList(sorts)}`,
     pageSize: "Per page:",
     paginationNavigation: "Table pagination navigation",
     firstPage: "Go to first page",

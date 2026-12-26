@@ -6,6 +6,7 @@ import { Bench } from "tinybench";
 import { sortRows } from "../src/components/DataTable/sortRows";
 import { sortRowsCached } from "../src/components/DataTable/sortRowsCached";
 import { sortRowsSliced } from "../src/components/DataTable/sortRowsSliced";
+import type { SortDirection } from "../src/components/DataTable/tableState";
 import {
   buildCityColumns,
   cityRowId,
@@ -26,57 +27,70 @@ const films = filmRows(FILM_ROWS);
 const cityColumns = buildCityColumns(en, tag);
 const filmColumns = buildFilmColumns(en, tag);
 
-/** A city column, looked up the way the table's sort hook does. */
-function cityColumn(id: string) {
-  return cityColumns.find((column) => column.id === id);
+/** One key over a city column, looked up the way the table does. */
+function cityKey(id: string, direction: SortDirection) {
+  const column = cityColumns.find((candidate) => candidate.id === id);
+  if (!column) throw new Error(`the city column ${id} is missing`);
+  return { column, direction };
 }
 
-/** A film column, looked up the way the table's sort hook does. */
-function filmColumn(id: string) {
-  return filmColumns.find((column) => column.id === id);
+/** One key over a film column, looked up the way the table does. */
+function filmKey(id: string, direction: SortDirection) {
+  const column = filmColumns.find((candidate) => candidate.id === id);
+  if (!column) throw new Error(`the film column ${id} is missing`);
+  return { column, direction };
 }
-
-/** The name column, defined, as the sliced sort requires. */
-const cityName = cityColumn("name");
-if (!cityName) throw new Error("the city name column is missing");
 
 /** About the size a one-word search returns. */
 const citySubset = cities.filter((_, at) => at % 30 === 0);
 
 // Warmed outside the tasks, so the cached case measures reuse.
-sortRowsCached(cities, cityColumn("name"), "asc", cityRowId);
+sortRowsCached(cities, [cityKey("name", "asc")], cityRowId);
 
 const bench = withCodSpeed(new Bench());
 
 bench
   .add(`sort ${CITY_ROWS} cities by name, ascending`, () => {
-    sortRows(cities, cityColumn("name"), "asc", cityRowId);
+    sortRows(cities, [cityKey("name", "asc")], cityRowId);
   })
   .add(`sort ${CITY_ROWS} cities by name, descending`, () => {
-    sortRows(cities, cityColumn("name"), "desc", cityRowId);
+    sortRows(cities, [cityKey("name", "desc")], cityRowId);
   })
   .add(`sort ${CITY_ROWS} cities by name across frames`, async () => {
-    await sortRowsSliced(cities, cityName, "asc", cityRowId, () => false);
+    await sortRowsSliced(
+      cities,
+      [cityKey("name", "asc")],
+      cityRowId,
+      () => false,
+    );
+  })
+  // Many rows share a country, so the second key settles most of them.
+  .add(`sort ${CITY_ROWS} cities by country, then population`, () => {
+    sortRows(
+      cities,
+      [cityKey("country", "asc"), cityKey("population", "desc")],
+      cityRowId,
+    );
   })
   // Numeric, so the collator is never reached.
   .add(`sort ${CITY_ROWS} cities by population, descending`, () => {
-    sortRows(cities, cityColumn("population"), "desc", cityRowId);
+    sortRows(cities, [cityKey("population", "desc")], cityRowId);
   })
   // Three repeating values, so most comparisons fall to the identity tiebreak.
   .add(`sort ${CITY_ROWS} cities by capital class, ascending`, () => {
-    sortRows(cities, cityColumn("capital"), "asc", cityRowId);
+    sortRows(cities, [cityKey("capital", "asc")], cityRowId);
   })
   .add(`sort ${FILM_ROWS} films by title, ascending`, () => {
-    sortRows(films, filmColumn("title"), "asc", filmRowId);
+    sortRows(films, [filmKey("title", "asc")], filmRowId);
   })
   // The list comparator, which joins items before collating.
   .add(`sort ${FILM_ROWS} films by genres, ascending`, () => {
-    sortRows(films, filmColumn("genres"), "asc", filmRowId);
+    sortRows(films, [filmKey("genres", "asc")], filmRowId);
   })
   .add(
     `sort a ${citySubset.length}-row subset by name from the cached order`,
     () => {
-      sortRowsCached(citySubset, cityColumn("name"), "asc", cityRowId);
+      sortRowsCached(citySubset, [cityKey("name", "asc")], cityRowId);
     },
   );
 
