@@ -102,6 +102,13 @@ export function effectiveSorts<Id extends string>(
     .slice(0, MAX_SORTS);
 }
 
+/** The later sorts as one string, so a rebuilt but equal list compares equal. */
+export function laterSortsKey(thenSortBy: readonly ColumnSort<string>[] = []) {
+  return JSON.stringify(
+    thenSortBy.map(({ columnId, direction }) => [columnId, direction]),
+  );
+}
+
 /**
  * The list after Shift+click on a column: added ascending, then descending,
  * then removed. A full list is returned as it is.

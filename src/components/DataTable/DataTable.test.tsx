@@ -203,6 +203,21 @@ describe("DataTable", () => {
     );
     expect(settled).toHaveBeenCalledTimes(3);
     expect(settled).toHaveBeenLastCalledWith("qty", "asc", thenSortBy);
+
+    // The same list built again, as a caller reading the address does.
+    rerender(
+      <DataTable
+        {...props}
+        state={{
+          ...DEFAULT_TABLE_STATE,
+          sortColumnId: "qty",
+          sortDirection: "asc",
+          thenSortBy: [{ columnId: "sku", direction: "desc" }],
+        }}
+        onSortSettled={(...args) => settled(...args)}
+      />,
+    );
+    expect(settled).toHaveBeenCalledTimes(3);
   });
 
   it("orders by the first sort alone, having no way to show the rest", () => {

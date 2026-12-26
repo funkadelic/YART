@@ -9,13 +9,13 @@ One sort cannot order cities by country and then by population within each. The 
 
 ## Decision
 
-`TableState` keeps `sortColumnId` and `sortDirection` as the first sort and gains an optional `thenSortBy`, an array of `{ columnId, direction }` for the ones that break its ties. One rule, `effectiveSorts`, keeps known columns, once each and at most three, and nothing without a first sort. The render, the address parse and the address write all go through it, as they do through `activeFilters` in record 22.
+`TableState` keeps `sortColumnId` and `sortDirection` as the first sort and gains an optional `thenSortBy`, an array of `{ columnId, direction }` for the ones that break its ties. One rule, `effectiveSorts`, keeps known columns, once each and at most three, and nothing without a first sort. The render, the address parse and the address write all go through it, as they do through `activeFilters` in record 22. The write has no column list, so there every id counts as known.
 
 A `sorts` action takes the whole next list, returns to page 1 and marks the table as sorted. A `sort` action, which is a plain click, drops the later sorts: the first column goes on through its cycle, and any other column starts ascending.
 
 Shift+click on a header adds the column ascending, then turns it descending, then removes it. Removing the first sort promotes the second. With three sorts on, adding a fourth does nothing. A press of Shift+Enter arrives as the same click.
 
-A Shift+click has no touch equivalent and nothing on screen says it exists, so a Sort control holds up to three rows of a native column select and a native direction select. One empty row follows the last sort until there are three, a column chosen in one row is left out of the others, and choosing None removes a row. The rows are keyed by position, so the select that changed keeps the focus.
+A Shift+click has no touch equivalent and nothing on screen says it exists, so a Sort control holds up to three rows of a native column select and a native direction select. One empty row follows the last sort until there are three, a column chosen in one row is left out of the others, and choosing None removes the last row. None is disabled on a row with a sort after it, since stepping a closed select onto it with the arrow keys would move the later sort up and lose the order. The rows are keyed by position, so the select that changed keeps the focus.
 
 `aria-sort` goes on the first sorted header only. The table caption and the live region state the whole order. Each sorted header shows its position while there are several, hidden from assistive technology, so the button keeps its column's name.
 

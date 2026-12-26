@@ -589,7 +589,7 @@ const PART_LABELS: DataTableLabels = {
 | ------------------------- | ---------------------- | ------------------------------------------------------------------- |
 | `control`                 | `string`               | The name of the sort control                                        |
 | `column`, `direction`     | `(position) => string` | The label of each row's two selects, counting from 1                |
-| `none`                    | `string`               | The column choice that removes a sort                               |
+| `none`                    | `string`               | The column choice that removes the last sort                        |
 | `ascending`, `descending` | `string`               | The two direction choices                                           |
 | `announcement`            | `(sorts) => string`    | Announced instead of `sortedAnnouncement` for two or three sorts    |
 | `summary`                 | `(sorts) => string`    | Passed to `caption` instead of `sortSummary` for two or three sorts |
@@ -629,7 +629,7 @@ const PART_LABELS: DataTableLabels = {
 | `datasetReady`          | `boolean`                                                                                                            | False until the collection has arrived at least once. The `loading` label renders only while `loading` is true and this is false, so a refetch that returns no rows does not claim a download.                                 |
 | `errorMessage`          | `string \| null`                                                                                                     | Renders in place of the table, in a live region so it is announced. Text, not an error object, so no component tier sees a cause. Pass `onRetry` alongside it when the failure is not something editing the query can correct. |
 | `onRetry`               | `() => void`                                                                                                         | Optional. Called when the user activates the retry control. Omit it when the caller has no retry to offer.                                                                                                                     |
-| `onSortSettled`         | `(sortColumnId: Id \| null, sortDirection: "asc" \| "desc" \| null, thenSortBy?: readonly ColumnSort<Id>[]) => void` | Optional. Called whenever the sorts in `state` become the order on screen. A first sort over more than 5,000 rows finishes across frames, so a caller writing the address can wait for this.                                   |
+| `onSortSettled`         | `(sortColumnId: Id \| null, sortDirection: "asc" \| "desc" \| null, thenSortBy?: readonly ColumnSort<Id>[]) => void` | Optional. Called whenever the sorts in `state` become the order on screen. A sort the table has not kept over more than 5,000 rows finishes across frames, so a caller writing the address can wait for this.                  |
 | `labels`                | `DataTableLabels`                                                                                                    | Every string the table renders. See Labels.                                                                                                                                                                                    |
 
 If both `loading` and `errorMessage` are set, `errorMessage` wins. Every column is sortable.

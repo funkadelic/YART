@@ -1527,6 +1527,21 @@ describe("DatasetPage", () => {
       );
     });
 
+    it("goes on writing the address after a traversal between equal sorts", async () => {
+      window.history.replaceState(null, "", "?sort=country&sort=-population");
+      const user = userEvent.setup();
+      await renderPage();
+
+      act(() => {
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      });
+
+      await user.selectOptions(screen.getByLabelText("Per page:"), "25");
+      expect(window.location.search).toBe(
+        "?sort=country&sort=-population&size=25",
+      );
+    });
+
     it("sorts again by every key after a language switch", async () => {
       window.history.replaceState(null, "", "?sort=country&sort=name");
       await renderPage();

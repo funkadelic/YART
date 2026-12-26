@@ -115,7 +115,11 @@ export function TableHead<T, Id extends string>({
                       ? (event) => {
                           if (!event.shiftKey) return;
                           event.preventDefault();
-                          event.currentTarget.focus();
+                          // As a press focuses: no scroll, no keyboard ring.
+                          event.currentTarget.focus({
+                            preventScroll: true,
+                            focusVisible: false,
+                          });
                         }
                       : undefined
                   }

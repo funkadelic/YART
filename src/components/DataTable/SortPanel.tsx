@@ -81,7 +81,11 @@ function SortFields<T, Id extends string>({
                   );
                 }}
               >
-                <option value="">{labels.none}</option>
+                {/* Not before a later sort, or arrowing past it would move
+                    that sort into this row and lose the order. */}
+                <option value="" disabled={at < sorts.length - 1}>
+                  {labels.none}
+                </option>
                 {open.map((column) => (
                   <option key={column.id} value={column.id}>
                     {column.label}

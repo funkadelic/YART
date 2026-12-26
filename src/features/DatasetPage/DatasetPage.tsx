@@ -33,6 +33,7 @@ import {
 // that dataset into the chunk both entries share.
 import { DatasetError } from "../../data/loadEnvelope";
 import { useLocale } from "../../hooks/useLocale";
+import { laterSortsKey } from "../../components/DataTable/tableState";
 import type { Catalog, DomainId } from "../../i18n/catalogs/en";
 import { datasetErrorText } from "../../i18n/datasetErrorText";
 import { RootLayout } from "../RootLayout";
@@ -156,7 +157,8 @@ function DatasetView<T, Id extends string>({
   const sortPending =
     tableState.sortColumnId !== settledSort.sortColumnId ||
     tableState.sortDirection !== settledSort.sortDirection ||
-    tableState.thenSortBy !== settledSort.thenSortBy;
+    laterSortsKey(tableState.thenSortBy) !==
+      laterSortsKey(settledSort.thenSortBy);
 
   const handleSortSettled = useCallback(
     (
@@ -167,7 +169,7 @@ function DatasetView<T, Id extends string>({
       setSettledSort((settled) =>
         settled.sortColumnId === sortColumnId &&
         settled.sortDirection === sortDirection &&
-        settled.thenSortBy === thenSortBy
+        laterSortsKey(settled.thenSortBy) === laterSortsKey(thenSortBy)
           ? settled
           : { sortColumnId, sortDirection, thenSortBy },
       );

@@ -316,9 +316,16 @@ describe("DataTable sorting by several columns", () => {
       return event.defaultPrevented;
     };
 
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
     expect(press(false)).toBe(false);
     expect(press(true)).toBe(true);
     expect(header("Bin")).toHaveFocus();
+    // A scroll would move the header out from under the pointer.
+    expect(focus).toHaveBeenCalledExactlyOnceWith({
+      preventScroll: true,
+      focusVisible: false,
+    });
+    focus.mockRestore();
     await shiftClick(user, "Kind");
     expect(header("Kind")).toHaveFocus();
   });

@@ -13,6 +13,7 @@ import { activeFilters, filterRows } from "./filterRows.js";
 import {
   effectiveHiddenIds,
   effectiveSorts,
+  laterSortsKey,
   toggledSorts,
   type ColumnFilter,
   type ColumnSort,
@@ -336,17 +337,15 @@ export function DataTable<T, Id extends string>({
 
   // An effect event, so an inline callback is called when the sort settles and
   // not on every render.
-  const reportSortSettled = useEffectEvent(
-    (...sort: Parameters<NonNullable<typeof onSortSettled>>) => {
-      onSortSettled?.(...sort);
-    },
-  );
   const { sortColumnId, sortDirection, thenSortBy } = state;
+  const reportSortSettled = useEffectEvent(() => {
+    onSortSettled?.(sortColumnId, sortDirection, thenSortBy);
+  });
+  // By value, because a caller may build the list again on every render.
+  const laterSorts = laterSortsKey(thenSortBy);
   useEffect(() => {
-    if (!sorting) {
-      reportSortSettled(sortColumnId, sortDirection, thenSortBy);
-    }
-  }, [sorting, sortColumnId, sortDirection, thenSortBy]);
+    if (!sorting) reportSortSettled();
+  }, [sorting, sortColumnId, sortDirection, laterSorts]);
 
   // A running sort reads as busy the same way a refetch does.
   const busy = loading || sorting;

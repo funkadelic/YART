@@ -202,15 +202,19 @@ describe("SortPanel", () => {
     expect(select("column", 2)).toHaveFocus();
   });
 
-  it("removes a row on None, promoting the next", async () => {
+  it("removes the last row on None, and no row before it", async () => {
     render(<Harness initial={TWO} />);
     const user = await open();
+    /** The None choice of a row's column select. */
+    const none = (position: number) => select("column", position).options[0];
 
-    await user.selectOptions(select("column", 1), "");
+    expect(none(1)).toBeDisabled();
+    expect(none(2)).toBeEnabled();
+    await user.selectOptions(select("column", 2), "");
 
-    expect(chosen()).toEqual(["qty", "desc", "", "asc"]);
-    expect(select("column", 1)).toHaveFocus();
-    expect(skus()).toEqual(["c", "b", "a"]);
+    expect(chosen()).toEqual(["bin", "asc", "", "asc"]);
+    expect(select("column", 2)).toHaveFocus();
+    expect(none(1)).toBeEnabled();
 
     await user.selectOptions(select("column", 1), "");
     expect(chosen()).toEqual(["", "asc"]);
