@@ -154,6 +154,24 @@
   }
 }
 
+// Widths passed in are the cell's whole box, with or without a host's reset.
+.resizable > .table > thead > tr > th {
+  box-sizing: border-box;
+}
+
+// The sort chevron, which a narrow header would otherwise squeeze.
+.resizable > .table > thead > tr > th > button > svg {
+  flex-shrink: 0;
+}
+
+// Wide only: in the narrow layout `anywhere` shrinks a column toward one letter
+// a line.
+@media screen and (width > 768px) {
+  .resizable > .table > * > tr > * {
+    overflow-wrap: anywhere;
+  }
+}
+
 // responsive styles
 @media (width <= 768px) {
   .tableContainer {

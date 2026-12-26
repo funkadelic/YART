@@ -740,6 +740,17 @@ describe("DataTable column widths", () => {
     WIDE_COLUMNS[2]!,
   ];
 
+  it("marks the scroller resizable only with the prop", () => {
+    const scroller = () => screen.getByRole("table").parentElement;
+    const { rerender } = render(<DataTable {...props} />);
+
+    expect(scroller()).not.toHaveClass(styles.resizable!);
+
+    rerender(<DataTable {...props} columnWidths={{ wide: [], narrow: [] }} />);
+
+    expect(scroller()).toHaveClass(styles.resizable!);
+  });
+
   it("changes no header style without the prop", () => {
     render(<DataTable {...props} columns={SIZED_COLUMNS} />);
 

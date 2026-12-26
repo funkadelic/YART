@@ -188,12 +188,14 @@ function containerClassName(
   busy: boolean,
   stickyHeader: boolean | undefined,
   pinFirstColumn: boolean | undefined,
+  sized: boolean,
 ): string {
   return [
     styles.tableContainer,
     busy && styles.refreshing,
     stickyHeader && styles.stickyHeader,
     pinFirstColumn && styles.pinning,
+    sized && styles.resizable,
   ]
     .filter(Boolean)
     .join(" ");
@@ -360,7 +362,12 @@ export function DataTable<T, Id extends string>({
     body = (
       <>
         <div
-          className={containerClassName(busy, stickyHeader, pinFirstColumn)}
+          className={containerClassName(
+            busy,
+            stickyHeader,
+            pinFirstColumn,
+            columnWidths !== undefined,
+          )}
           aria-busy={busy}
           ref={scrollerRef}
           {...scrollRegion}
