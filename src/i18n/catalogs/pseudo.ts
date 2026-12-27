@@ -87,10 +87,22 @@ export const pseudo = {
     widthSize: (tag: string, pixels: number) =>
       pseudoize(en.common.widthSize(tag, pixels)),
     resetWidths: pseudoize(en.common.resetWidths),
+    filterPanel: pseudoize(en.common.filterPanel),
     filterControl: (columnLabel: string) =>
       pseudoize(en.common.filterControl(columnLabel)),
     filterFind: pseudoize(en.common.filterFind),
     filterBlank: pseudoize(en.common.filterBlank),
+    filterValues: (
+      tag: string,
+      columnLabel: string,
+      values: readonly string[],
+    ) => pseudoize(en.common.filterValues(tag, columnLabel, values)),
+    filterRange: (
+      tag: string,
+      columnLabel: string,
+      min: number | undefined,
+      max: number | undefined,
+    ) => pseudoize(en.common.filterRange(tag, columnLabel, min, max)),
     clearValues: (
       tag: string,
       columnLabel: string,

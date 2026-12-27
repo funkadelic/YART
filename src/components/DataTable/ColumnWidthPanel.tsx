@@ -1,6 +1,5 @@
 import { useLayoutEffect, useState } from "react";
 import type { Column } from "./column.js";
-import { Disclosure } from "./ColumnFilters.js";
 import {
   measuredShares,
   minimumShare,
@@ -8,11 +7,11 @@ import {
   withShare,
 } from "./columnWidths.js";
 import type { DrawnWidths } from "./useColumnWidths.js";
-import styles from "./ColumnFilters.module.scss";
+import styles from "./TableControls.module.scss";
 
 /** The strings of the width controls. */
 export interface ColumnWidthLabels {
-  /** Names the disclosure that holds the sliders. */
+  /** Names the sliders, or their menu where it holds nothing else. */
   readonly control: string;
   /** Names one column's slider. */
   readonly width: (columnLabel: string) => string;
@@ -118,7 +117,7 @@ function Slider({ label, text, onChange, ...range }: SliderProps) {
   );
 }
 
-interface ColumnWidthPanelProps<T, Id extends string> {
+interface WidthFieldsProps<T, Id extends string> {
   /** The visible columns, in order. */
   readonly columns: readonly Column<T, Id>[];
   readonly widths: DrawnWidths<Id>;
@@ -129,10 +128,12 @@ interface ColumnWidthPanelProps<T, Id extends string> {
   /** The table being measured, null while none is mounted. */
   readonly table: HTMLTableElement | null;
   readonly labels: ColumnWidthLabels;
+  /** The id of the text that names the group, which otherwise names itself. */
+  readonly labelledBy: string | undefined;
 }
 
 /** The sliders and the reset button, measuring only while they are mounted. */
-function WidthFields<T, Id extends string>({
+export function WidthFields<T, Id extends string>({
   columns,
   widths,
   pinnedId,
@@ -140,7 +141,7 @@ function WidthFields<T, Id extends string>({
   table,
   labels,
   labelledBy,
-}: ColumnWidthPanelProps<T, Id> & { readonly labelledBy: string }) {
+}: WidthFieldsProps<T, Id>) {
   const ids = columns.map(({ id }) => id);
   const measured = useHeaderWidths(
     table,
@@ -219,37 +220,15 @@ function WidthFields<T, Id extends string>({
   const sliders = () => (widths.narrow ? sizeSliders() : shareSliders());
 
   return (
-    <fieldset className={styles.panel} aria-labelledby={labelledBy}>
+    <fieldset className={styles.fields} aria-labelledby={labelledBy}>
+      {labelledBy === undefined ? (
+        <legend className={styles.heading}>{labels.control}</legend>
+      ) : null}
       {laidOut ? sliders() : null}
       {/* a11y: always enabled, so it never drops focus. */}
-      <button type="button" className={styles.clear} onClick={widths.reset}>
+      <button type="button" className={styles.reset} onClick={widths.reset}>
         {labels.reset}
       </button>
     </fieldset>
-  );
-}
-
-/**
- * A disclosure of native sliders for the column widths, with a reset for the
- * layout on screen. Nothing until the rows have arrived and it has labels.
- */
-export function ColumnWidthPanel<T, Id extends string>({
-  datasetReady,
-  labels,
-  ...props
-}: Omit<ColumnWidthPanelProps<T, Id>, "labels"> & {
-  readonly datasetReady: boolean;
-  readonly labels: ColumnWidthLabels | undefined;
-}) {
-  if (!datasetReady || !labels) return null;
-
-  return (
-    <div className={styles.filters}>
-      <Disclosure label={labels.control}>
-        {(summaryId) => (
-          <WidthFields {...props} labels={labels} labelledBy={summaryId} />
-        )}
-      </Disclosure>
-    </div>
   );
 }

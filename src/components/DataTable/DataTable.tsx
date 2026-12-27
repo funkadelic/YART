@@ -20,13 +20,10 @@ import {
 } from "./tableState.js";
 import { TableHead } from "./TableHead.js";
 import { TableBody } from "./TableBody.js";
-import { ColumnVisibility } from "./ColumnVisibility.js";
-import {
-  ColumnWidthPanel,
-  type ColumnWidthLabels,
-} from "./ColumnWidthPanel.js";
-import { ColumnFilters, type FilterLabels } from "./ColumnFilters.js";
-import { SortPanel, type SortedColumn, type SortLabels } from "./SortPanel.js";
+import { TableControls } from "./TableControls.js";
+import type { ColumnWidthLabels } from "./ColumnWidthPanel.js";
+import type { FilterLabels } from "./ColumnFilters.js";
+import type { SortedColumn, SortLabels } from "./SortPanel.js";
 import { Pagination, type PaginationLabels } from "./Pagination.js";
 import { tableSorts } from "./tableSorts.js";
 import { useColumnWidths } from "./useColumnWidths.js";
@@ -111,6 +108,8 @@ export interface DataTableProps<T, Id extends string> {
   /** Shows the column control, given a columnVisibility label too. */
   readonly onHiddenColumnsChange?:
     ((hiddenColumnIds: readonly NoInfer<Id>[]) => void) | undefined;
+  /** A search box to show in one row with the menus, before them. */
+  readonly search?: ReactNode;
   /** Keeps the header row in view as the page scrolls, on wide screens. */
   readonly stickyHeader?: boolean | undefined;
   /** Keeps the first visible column in view while the table scrolls sideways. */
@@ -286,6 +285,7 @@ export function DataTable<T, Id extends string>({
   onPageChange,
   onPageSizeChange,
   onHiddenColumnsChange,
+  search,
   stickyHeader,
   pinFirstColumn,
   columnWidths,
@@ -464,38 +464,27 @@ export function DataTable<T, Id extends string>({
         )}
       </div>
 
-      {/* a11y: outside the view below, so an empty result neither closes the
-          control nor drops focus from it. */}
-      <ColumnVisibility
-        columns={columns}
-        hiddenIds={hiddenIds}
-        onHiddenColumnsChange={onHiddenColumnsChange}
-        datasetReady={datasetReady}
-        label={labels.columnVisibility}
-      />
-      <SortPanel
-        columns={columns}
-        sorts={sorts}
-        onSortsChange={several?.change}
-        datasetReady={datasetReady}
-        labels={several?.labels}
-      />
-      <ColumnFilters
+      {/* a11y: outside the view below, so an empty result neither closes a
+          menu nor drops focus from it. */}
+      <TableControls
+        search={search}
+        ready={datasetReady}
         rows={rows}
         columns={columns}
         filters={filters}
         onFiltersChange={onFiltersChange}
-        datasetReady={datasetReady}
-        labels={labels.filters}
-      />
-      <ColumnWidthPanel
-        columns={visibleColumns}
+        filterLabels={labels.filters}
+        sorts={sorts}
+        several={several}
+        hiddenIds={hiddenIds}
+        onHiddenColumnsChange={onHiddenColumnsChange}
+        visibilityLabel={labels.columnVisibility}
+        visibleColumns={visibleColumns}
         widths={widths}
+        widthLabels={widths.panelLabels}
         pinnedId={pinnedId}
-        rows={paginatedData}
+        pageRows={paginatedData}
         table={table}
-        datasetReady={datasetReady}
-        labels={widths.panelLabels}
       />
 
       {body}

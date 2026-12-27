@@ -72,7 +72,12 @@ describe("englishTableLabels", () => {
     expect(filters.clearRange("Population", -1, 1.5)).toBe(
       "Clear Population: -1 to 1.5",
     );
+    expect(filters.values("Country", ["Japan", "Chile"])).toBe(
+      "Country: Japan and Chile",
+    );
+    expect(filters.range("Population", -1, 1.5)).toBe("Population: -1 to 1.5");
     expect(filters).toMatchObject({
+      panel: "Filters",
       find: "Find a value",
       blank: "(blank)",
       minimum: "Minimum",

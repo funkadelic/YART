@@ -4,6 +4,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { collatorFor } from "../../i18n/format";
+import { toggleDetails } from "../../test/toggleDetails";
 import { columns } from "./column";
 import { DataTable, type DataTableLabels } from "./DataTable";
 import { distinctValues } from "./filterRows";
@@ -60,9 +61,12 @@ const labels: DataTableLabels = {
   unsorted: "unsorted",
   sortSummary: (column, direction) => `sorted by ${column} ${direction}`,
   filters: {
+    panel: "Filters",
     control: (column) => `Filter by ${column}`,
     find: "Find a value",
     blank: "(blank)",
+    values: (column, values) => `${column}: ${values.join("; ")}`,
+    range: (column, min, max) => `${column}: ${min} to ${max}`,
     clearValues: (column, values) => `Clear ${column}: ${values.join("; ")}`,
     clearRange: (column, min, max) => `Clear ${column}: ${min} to ${max}`,
     minimum: "Minimum",
@@ -103,11 +107,12 @@ const propsWith = (
   labels,
 });
 
-/** Opens a column's disclosure and returns its group, once the toggle lands. */
+/** Opens the menu if need be, then a column's disclosure, and returns its group. */
 const open = async (
   user: ReturnType<typeof userEvent.setup>,
   name = "Filter by Bin",
 ) => {
+  if (!screen.queryByText(name)) toggleDetails("Filters", true);
   await user.click(screen.getByText(name));
   return screen.findByRole("group", { name });
 };
@@ -118,8 +123,8 @@ const listed = (group: HTMLElement) =>
     .queryAllByRole("checkbox")
     .map((box) => box.closest("label")?.textContent);
 
-/** The summary that opens a column's filter. */
-const summary = (name = "Filter by Bin") =>
+/** The summary of a menu, or of a column's filter inside it. */
+const summary = (name = "Filters") =>
   required(screen.getByText(name).closest("summary"));
 
 /** Fails the test instead of passing null along. */
@@ -243,10 +248,10 @@ describe("ColumnFilters", () => {
     await user.click(screen.getByRole("checkbox", { name: "east" }));
 
     expect(props.onFiltersChange).toHaveBeenLastCalledWith([]);
-    expect(summary()).toHaveFocus();
+    expect(summary("Filter by Bin")).toHaveFocus();
   });
 
-  it("names a filter beside a closed, hidden column and clears that one only", async () => {
+  it("names a filter on a hidden column under a closed menu and clears that one only", async () => {
     const user = userEvent.setup({ delay: null });
     const props = propsWith([bins("south", ""), QTY]);
     render(
@@ -274,7 +279,7 @@ describe("ColumnFilters", () => {
     );
 
     expect(props.onFiltersChange).toHaveBeenLastCalledWith([bins("south")]);
-    expect(summary("Filter by Quantity")).toHaveFocus();
+    expect(summary()).toHaveFocus();
   });
 
   it("offers to clear all only once two filters are on", async () => {
@@ -349,13 +354,10 @@ describe("ColumnFilters ranges", () => {
     vi.useRealTimers();
   });
 
-  /** Opens the quantity disclosure without waiting on the toggle task. */
+  /** Opens the menu and the quantity disclosure without waiting on the toggle task. */
   const openRange = () => {
-    const details = required(summary("Filter by Quantity").closest("details"));
-    act(() => {
-      details.open = true;
-      details.dispatchEvent(new Event("toggle"));
-    });
+    toggleDetails("Filters", true);
+    toggleDetails("Filter by Quantity", true);
   };
 
   /** One of the two number boxes. */
@@ -463,13 +465,7 @@ describe("ColumnFilters ranges", () => {
   });
 
   /** Closes the quantity disclosure without waiting on the toggle task. */
-  const closeRange = () => {
-    const details = required(summary("Filter by Quantity").closest("details"));
-    act(() => {
-      details.open = false;
-      details.dispatchEvent(new Event("toggle"));
-    });
-  };
+  const closeRange = () => toggleDetails("Filter by Quantity", false);
 
   /** A table that keeps its own filters, as a caller does. */
   function Controlled({
@@ -593,17 +589,17 @@ describe("ColumnFilters ranges", () => {
     const button = screen.getByRole("button", { name });
 
     // The press takes focus, then is held past the pause before it lands.
+    fireEvent.pointerDown(button);
     act(() => {
       button.focus();
     });
-    fireEvent.pointerDown(button);
     pause(150);
     expect(report).not.toHaveBeenCalled();
     fireEvent.pointerUp(button);
     fireEvent.click(button);
     pause(150);
-    closeRange();
 
+    expect(screen.queryByRole("spinbutton")).toBeNull();
     // One report, the clear itself, built from the filters as they were.
     expect(report).toHaveBeenCalledTimes(1);
     expect(report.mock.lastCall?.[0]).not.toContainEqual(
@@ -651,6 +647,8 @@ describe("ColumnFilters ranges", () => {
     // A keyboard press is a click with no pointer before it.
     fireEvent.click(screen.getByRole("button", { name: "Clear Bin: south" }));
     pause(150);
+
+    openRange();
 
     expect(report).toHaveBeenCalledExactlyOnceWith([]);
     expect(box("Minimum")).toHaveValue(null);

@@ -1,9 +1,10 @@
 // the search box
 .searchContainer {
-  margin-bottom: var(--yart-space-5);
+  // The table's own row sets both, where the box fills what the menus leave.
+  margin-bottom: var(--yart-search-gap, var(--yart-space-5));
 
   .searchInput {
-    width: 45%;
+    width: var(--yart-search-width, 45%);
     position: relative;
     margin: 0 auto;
 

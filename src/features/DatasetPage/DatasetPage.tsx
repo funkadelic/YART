@@ -387,13 +387,15 @@ function DatasetView<T, Id extends string>({
     <>
       <h1>{catalog[domain].appTitle}</h1>
       <div className={styles.container}>
-        <SearchInput
-          value={searchInput}
-          onChange={handleSearchChange}
-          labels={searchLabels}
-          ref={searchInputRef}
-        />
         <DataTable
+          search={
+            <SearchInput
+              value={searchInput}
+              onChange={handleSearchChange}
+              labels={searchLabels}
+              ref={searchInputRef}
+            />
+          }
           rows={rows}
           columns={columns}
           getRowId={getRowId}

@@ -24,7 +24,7 @@ test.use({ forcedColors: "active" });
 test("borders, the accent and the chosen theme segment survive forced colors", async ({
   page,
 }) => {
-  // A filter is on, so its clear button is on screen.
+  // A filter is on, so its chip is on screen.
   await page.goto("/?filter.country=Japan");
   await expect(page.getByRole("table")).toBeVisible({
     timeout: DATASET_READY_TIMEOUT_MS,
@@ -73,11 +73,27 @@ test("borders, the accent and the chosen theme segment survive forced colors", a
     .evaluate((control) => getComputedStyle(control).borderTopColor);
   expect(clear).toBe(rule);
 
+  await page.getByText("Filters", { exact: true }).click();
   await page.getByText("Filter by Population").click();
   const numberBox = await page
     .getByRole("spinbutton", { name: "Minimum" })
     .evaluate((control) => getComputedStyle(control).borderTopColor);
   expect(numberBox).toBe(rule);
+
+  // The open menu's edge, which is all that parts it from the table here.
+  const panel = await page
+    .locator("details[open] > div")
+    .first()
+    .evaluate((menu) => {
+      const { borderTopColor, borderTopWidth, boxShadow } =
+        getComputedStyle(menu);
+      return { borderTopColor, borderTopWidth, boxShadow };
+    });
+  expect(panel).toEqual({
+    borderTopColor: rule,
+    borderTopWidth: "1px",
+    boxShadow: "none",
+  });
 
   const search = page.getByRole("textbox", { name: "Search" });
   await search.focus();

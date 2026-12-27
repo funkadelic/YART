@@ -827,7 +827,8 @@ describe("DatasetPage and the filter controls", () => {
     await screen.findByRole("table");
     const built = config.buildColumns.mock.calls.length;
 
-    await user.click(screen.getByText("Filter by Country"));
+    await user.click(screen.getByText("Filters"));
+    await user.click(await screen.findByText("Filter by Country"));
     const box = await screen.findByRole("checkbox", { name: "Country 2" });
     await user.click(box);
 
@@ -871,7 +872,8 @@ describe("DatasetPage and the number range", () => {
 
     render(<DatasetPage config={pageOf()} />);
     await screen.findByRole("table");
-    await user.click(screen.getByText("Filter by Population"));
+    await user.click(screen.getByText("Filters"));
+    await user.click(await screen.findByText("Filter by Population"));
 
     await user.type(
       await screen.findByRole("spinbutton", { name: "Minimum" }),

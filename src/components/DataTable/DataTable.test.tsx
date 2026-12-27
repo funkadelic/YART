@@ -570,7 +570,7 @@ describe("DataTable column control", () => {
       />,
     );
 
-    for (const box of boxes()) expect(box).not.toBeVisible();
+    expect(screen.queryByRole("checkbox")).toBeNull();
 
     await user.click(screen.getByText("Columns"));
 
@@ -607,7 +607,8 @@ describe("DataTable column control", () => {
     expect(changed).toHaveBeenLastCalledWith(["total"]);
   });
 
-  it("disables the box of the only column left", () => {
+  it("disables the box of the only column left", async () => {
+    const user = userEvent.setup();
     render(
       <DataTable
         {...props}
@@ -616,6 +617,8 @@ describe("DataTable column control", () => {
         onHiddenColumnsChange={vi.fn()}
       />,
     );
+
+    await user.click(screen.getByText("Columns"));
 
     expect(boxes().map((box) => box.disabled)).toEqual([false, true, false]);
   });

@@ -69,9 +69,9 @@ const SHELL_DATASET: Readonly<Record<string, string>> = {
 const JS_CHUNK_SIZE_CEILING_BYTES = 512000;
 
 // Limits on the total gzipped size of each file type. On 2026-12-26 the build
-// emitted 86,138 bytes of JavaScript and 3,113 of CSS. Raise a limit only in
+// emitted 89,037 bytes of JavaScript and 3,375 of CSS. Raise a limit only in
 // the change that needs it.
-const GZIP_BUDGET_BYTES = { ".js": 90_000, ".css": 3_300 };
+const GZIP_BUDGET_BYTES = { ".js": 90_000, ".css": 3_500 };
 
 // Each emitted dataset carries a content hash in its name, so a corrected
 // dataset reaches a returning visitor instead of their cache.

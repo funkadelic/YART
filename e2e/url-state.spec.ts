@@ -112,10 +112,12 @@ test("the keyboard alone hides a column", async ({ page }) => {
     timeout: DATASET_READY_TIMEOUT_MS,
   });
 
-  await page.locator("details summary").first().focus();
+  await page.locator("summary", { hasText: "Columns" }).focus();
   await page.keyboard.press("Enter");
+  const city = page.getByRole("checkbox", { name: "City" });
+  await expect(city).toBeVisible();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("checkbox", { name: "City" })).toBeFocused();
+  await expect(city).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("checkbox", { name: "Country", exact: true }),
@@ -134,7 +136,12 @@ test("the keyboard alone filters by a value", async ({ page }) => {
     timeout: DATASET_READY_TIMEOUT_MS,
   });
 
-  await page.getByText("Filter by Country").focus();
+  await page.locator("summary", { hasText: "Filters" }).focus();
+  await page.keyboard.press("Enter");
+  const country = page.locator("summary", { hasText: "Filter by Country" });
+  await expect(country).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(country).toBeFocused();
   await page.keyboard.press("Enter");
   const find = page.getByRole("searchbox", { name: "Find a value" });
   await expect(find).toBeVisible();
@@ -162,9 +169,7 @@ test("a filter on a hidden column is cleared from its button", async ({
   await page.getByRole("button", { name: "Clear Country: Japan" }).click();
 
   await expect(page).toHaveURL("/?hide=country");
-  await expect(
-    page.locator("summary", { hasText: "Filter by Country" }),
-  ).toBeFocused();
+  await expect(page.locator("summary", { hasText: "Filters" })).toBeFocused();
 });
 
 test("a typed minimum filters, keeps a partial number and ignores the wheel", async ({
@@ -175,6 +180,7 @@ test("a typed minimum filters, keeps a partial number and ignores the wheel", as
   await expect(page.getByRole("table")).toBeVisible({
     timeout: DATASET_READY_TIMEOUT_MS,
   });
+  await page.getByText("Filters", { exact: true }).click();
   await page.getByText("Filter by Population").click();
   const minimum = page.getByRole("spinbutton", { name: "Minimum" });
 
@@ -223,6 +229,8 @@ test("a bound typed just before its panel closes still applies", async ({
   const summary = page.locator("summary", { hasText: "Filter by Population" });
   const minimum = page.getByRole("spinbutton", { name: "Minimum" });
 
+  await page.getByText("Filters", { exact: true }).click();
+
   // By mouse, inside the debounce.
   await summary.click();
   await minimum.pressSequentially("1000000");
@@ -248,7 +256,11 @@ test("a press on Clear all wins over a bound typed just before it", async ({
   await expect(page.getByRole("table")).toBeVisible({
     timeout: DATASET_READY_TIMEOUT_MS,
   });
-  await page.locator("summary", { hasText: "Filter by Population" }).click();
+  const openRange = async () => {
+    await page.getByText("Filters", { exact: true }).click();
+    await page.getByText("Filter by Population").click();
+  };
+  await openRange();
   const minimum = page.getByRole("spinbutton", { name: "Minimum" });
   const clearAll = page.getByRole("button", { name: "Clear all filters" });
 
@@ -262,6 +274,9 @@ test("a press on Clear all wins over a bound typed just before it", async ({
   await expect(page).toHaveURL("/");
   await page.waitForTimeout(400);
   await expect(page).toHaveURL("/");
+  // The click also closed the menu.
+  await expect(minimum).toHaveCount(0);
+  await openRange();
   await expect(minimum).toHaveValue("");
 });
 

@@ -6,19 +6,27 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   ChevronUpIcon,
+  CloseIcon,
+  ColumnsIcon,
+  FilterIcon,
   FirstPageIcon,
   LastPageIcon,
   SearchIcon,
+  SortIcon,
 } from "./icons.js";
 
 const ICONS = [
   ["SearchIcon", SearchIcon],
   ["ChevronUpIcon", ChevronUpIcon],
   ["ChevronDownIcon", ChevronDownIcon],
+  ["CloseIcon", CloseIcon],
   ["ChevronLeftIcon", ChevronLeftIcon],
   ["ChevronRightIcon", ChevronRightIcon],
   ["FirstPageIcon", FirstPageIcon],
   ["LastPageIcon", LastPageIcon],
+  ["FilterIcon", FilterIcon],
+  ["SortIcon", SortIcon],
+  ["ColumnsIcon", ColumnsIcon],
 ] as const;
 
 describe("icons", () => {

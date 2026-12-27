@@ -45,41 +45,41 @@ export function SearchablePartsTable({ parts }: { parts: readonly Part[] }) {
   }, [parts, state.query]);
 
   return (
-    <>
-      <SearchInput
-        value={term}
-        onChange={handleSearch}
-        labels={englishSearchLabels}
-      />
-      <DataTable
-        rows={matching}
-        columns={PART_COLUMNS}
-        getRowId={partId}
-        state={state}
-        onSortChange={(columnId) =>
-          setState((s) => applyTableAction(s, { type: "sort", columnId }))
-        }
-        onPageChange={(page) =>
-          setState((s) => applyTableAction(s, { type: "page", page }))
-        }
-        onPageSizeChange={(pageSize) =>
-          setState((s) => applyTableAction(s, { type: "pageSize", pageSize }))
-        }
-        loading={false}
-        datasetReady
-        errorMessage={null}
-        labels={englishTableLabels}
-      />
-    </>
+    <DataTable
+      search={
+        <SearchInput
+          value={term}
+          onChange={handleSearch}
+          labels={englishSearchLabels}
+        />
+      }
+      rows={matching}
+      columns={PART_COLUMNS}
+      getRowId={partId}
+      state={state}
+      onSortChange={(columnId) =>
+        setState((s) => applyTableAction(s, { type: "sort", columnId }))
+      }
+      onPageChange={(page) =>
+        setState((s) => applyTableAction(s, { type: "page", page }))
+      }
+      onPageSizeChange={(pageSize) =>
+        setState((s) => applyTableAction(s, { type: "pageSize", pageSize }))
+      }
+      loading={false}
+      datasetReady
+      errorMessage={null}
+      labels={englishTableLabels}
+    />
   );
 }
 ```
 
-`term` is what the box shows and `state.query` is the trimmed term the rows are filtered by. `SearchInput` is optional; any input that dispatches a `query` action works. Over a large collection, delay the `query` action with `useDebouncedCallback`, as `DatasetPage` does at 150 ms.
+`term` is what the box shows and `state.query` is the trimmed term the rows are filtered by. `SearchInput` is optional; any input that dispatches a `query` action works. Passed as `search`, the box shares a row with the Filters, Sort and Columns menus. You can also render it anywhere else on the page. Over a large collection, delay the `query` action with `useDebouncedCallback`, as `DatasetPage` does at 150 ms.
 
 ## Filtering columns
 
-Declare `filter` on a column: `"values"` lists its values as checkboxes, and `"range"` takes a minimum and a maximum, on a column whose values are numbers or blank. Then pass `onFiltersChange`, turn it into a `filters` action, and give `labels` a `filters` group, which `englishTableLabels` already has. A control renders only when all three are there. The package root also exports the `ColumnFilter` type the handler takes.
+Declare `filter` on a column: `"values"` lists its values as checkboxes, and `"range"` takes a minimum and a maximum, on a column whose values are numbers or blank. Then pass `onFiltersChange`, turn it into a `filters` action, and give `labels` a `filters` group, which `englishTableLabels` already has. The Filters menu renders only when all three are there. It holds one section per column that declares `filter`, all closed when the menu opens. Under the menus, each filter that is on gets a button that says what it keeps and clears it. The package root also exports the `ColumnFilter` type the handler takes.
 
 ```tsx
 // Assumes Part also has `qty: number`. A builder of its own, since one builder
@@ -112,6 +112,6 @@ parseTableState(window.location.search, COLUMN_IDS, PART_COLUMNS);
 serializeTableState(state, window.location.search, PART_COLUMNS);
 ```
 
-The table applies `state.filters` with or without the controls, before it sorts. The lists are built from `rows`, so they follow your search, and they show the accessor's value, not what `renderCell` draws. Bounds are inclusive, and a row with a blank value is in no range. Keep the same `state.filters` array between changes, as `applyTableAction` does, because a new one filters and sorts again. `englishTableLabels.emptyAnnouncement` mentions only the search, so override it if a filter can empty your table.
+The table applies `state.filters` with or without the controls, before it sorts. The lists are built from `rows`, so they follow your search, and they show the accessor's value, not what `renderCell` draws. A typed bound applies after a pause of 150 ms, or as the menu closes, unless the press that closes it clears a filter. Bounds are inclusive, and a row with a blank value is in no range. Keep the same `state.filters` array between changes, as `applyTableAction` does, because a new one filters and sorts again. `englishTableLabels.emptyAnnouncement` mentions only the search, so override it if a filter can empty your table.
 
 Without the last argument, filters are neither read from the address nor written to it, and a `filter.` parameter of your own is carried through. With it, every key opening with `filter.` belongs to the table. Pass it to both functions or neither: with it on the parse alone, a filter the user has cleared stays in the address, and with it on the write alone, a link's filters are removed unread. If your page shows no filter controls, leave it out. Otherwise a link could filter the table with no way for the user to undo it.

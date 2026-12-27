@@ -82,12 +82,12 @@ async function reload(page: Page): Promise<void> {
   await waitForRows(page);
 }
 
-/** The width panel's disclosure, the last on the page in every catalog. */
+/** The column menu, the last disclosure on the page in every catalog. */
 function panel(page: Page): Locator {
   return page.locator("details").last();
 }
 
-/** Opens the width panel by keyboard and waits for its sliders. */
+/** Opens the column menu by keyboard and waits for its sliders. */
 async function openPanel(page: Page): Promise<Locator> {
   await panel(page).locator("summary").press("Enter");
   const sliders = page.getByRole("slider");
@@ -212,10 +212,13 @@ test("the keyboard alone widens a column, and a reload keeps it", async ({
   await load(page, "/");
   const before = await measure(page);
 
-  await page.getByText("Column widths").focus();
+  await panel(page).locator("summary").focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("slider")).toHaveCount(before.cells.length);
-  await page.keyboard.press("Tab");
+  // Past a checkbox per column.
+  for (let stop = 0; stop <= before.cells.length; stop += 1) {
+    await page.keyboard.press("Tab");
+  }
   const city = page.getByRole("slider", { name: "Width of City" });
   await expect(city).toBeFocused();
   await pressTimes(city, "ArrowRight", 5);
@@ -281,7 +284,6 @@ test("a column shown again has the width it was given", async ({ page }) => {
   );
   const { cells } = await measure(page);
 
-  await page.getByText("Columns", { exact: true }).click();
   const country = page.getByRole("checkbox", { name: "Country", exact: true });
   await country.uncheck();
   await expect(page.locator("thead th")).toHaveCount(cells.length - 1);

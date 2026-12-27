@@ -27,6 +27,29 @@ const DIRECCION: Readonly<Record<SortedDirection, string>> = {
   desc: "descendente",
 };
 
+/** Una columna y los valores por los que se filtra. */
+function valoresDeFiltro(
+  tag: string,
+  columnLabel: string,
+  values: readonly string[],
+): string {
+  return `${columnLabel}: ${listFormatFor(tag).format(values)}`;
+}
+
+/** Una columna y los límites entre los que se filtra. */
+function rangoDeFiltro(
+  tag: string,
+  columnLabel: string,
+  min: number | undefined,
+  max: number | undefined,
+): string {
+  return `${columnLabel}: ${selectRange(tag, min, max, {
+    atLeast: (low) => `${low} o más`,
+    atMost: (high) => `${high} o menos`,
+    between: (low, high) => `de ${low} a ${high}`,
+  })}`;
+}
+
 /** Varias ordenaciones en una sola frase, la primera delante. */
 function listaDeOrden(sorts: readonly SortedColumn[]): string {
   return sorts
@@ -101,25 +124,23 @@ export const es = {
     widthSize: (tag: string, pixels: number) =>
       `${numberFormatFor(tag).format(pixels)} píxeles`,
     resetWidths: "Restablecer el ancho de las columnas",
+    filterPanel: "Filtros",
     filterControl: (columnLabel: string) => `Filtrar por ${columnLabel}`,
     filterFind: "Buscar un valor",
     filterBlank: "(vacío)",
+    filterValues: valoresDeFiltro,
+    filterRange: rangoDeFiltro,
     clearValues: (
       tag: string,
       columnLabel: string,
       values: readonly string[],
-    ) => `Quitar ${columnLabel}: ${listFormatFor(tag).format(values)}`,
+    ) => `Quitar ${valoresDeFiltro(tag, columnLabel, values)}`,
     clearRange: (
       tag: string,
       columnLabel: string,
       min: number | undefined,
       max: number | undefined,
-    ) =>
-      `Quitar ${columnLabel}: ${selectRange(tag, min, max, {
-        atLeast: (low) => `${low} o más`,
-        atMost: (high) => `${high} o menos`,
-        between: (low, high) => `de ${low} a ${high}`,
-      })}`,
+    ) => `Quitar ${rangoDeFiltro(tag, columnLabel, min, max)}`,
     filterMinimum: "Mínimo",
     filterMaximum: "Máximo",
     clearAll: "Quitar todos los filtros",

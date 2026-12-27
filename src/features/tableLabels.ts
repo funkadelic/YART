@@ -49,9 +49,14 @@ export function buildTableLabels(
       reset: common.resetWidths,
     },
     filters: {
+      panel: common.filterPanel,
       control: common.filterControl,
       find: common.filterFind,
       blank: common.filterBlank,
+      values: (columnLabel, values) =>
+        common.filterValues(tag, columnLabel, values),
+      range: (columnLabel, min, max) =>
+        common.filterRange(tag, columnLabel, min, max),
       clearValues: (columnLabel, values) =>
         common.clearValues(tag, columnLabel, values),
       clearRange: (columnLabel, min, max) =>

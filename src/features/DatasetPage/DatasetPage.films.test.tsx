@@ -300,6 +300,6 @@ describe("DatasetPage on the films page and a filter link", () => {
       String(FILM_FIXTURE.length + 1),
     );
     expect(window.location.search).toBe("");
-    expect(screen.queryByText(/^Filter by/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Filters")).not.toBeInTheDocument();
   });
 });

@@ -113,6 +113,14 @@ describe("the catalogs", () => {
         common.clearRange("en-US", "Population", 25, 500),
         `the ${id} catalog`,
       ).toMatch(/Population(?=.*25)(?=.*500)/s);
+      expect(
+        common.filterValues("en-US", "Country", ["Japan", "Chile"]),
+        `the ${id} catalog`,
+      ).toMatch(/Country(?=.*Japan)(?=.*Chile)/s);
+      expect(
+        common.filterRange("en-US", "Population", 25, 500),
+        `the ${id} catalog`,
+      ).toMatch(/Population(?=.*25)(?=.*500)/s);
       expect(common.columnWidth("Country"), `the ${id} catalog`).toContain(
         "Country",
       );
@@ -136,6 +144,23 @@ describe("the catalogs", () => {
           /Country(?=.*Population)/s,
         );
       }
+    }
+  });
+
+  // A voice user says the visible text, so the button's name has to hold it. The
+  // pseudo-locale brackets each string whole, so it cannot nest one in another.
+  it("holds each chip's text inside the sentence that names it", () => {
+    for (const id of CATALOG_IDS.filter((other) => other !== "ar-XB")) {
+      const { common } = CATALOGS[id];
+
+      expect(
+        common.clearValues("en-US", "Country", ["Japan", "Chile"]),
+        `the ${id} catalog`,
+      ).toContain(common.filterValues("en-US", "Country", ["Japan", "Chile"]));
+      expect(
+        common.clearRange("en-US", "Population", 25, undefined),
+        `the ${id} catalog`,
+      ).toContain(common.filterRange("en-US", "Population", 25, undefined));
     }
   });
 

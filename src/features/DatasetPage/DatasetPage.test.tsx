@@ -1469,7 +1469,7 @@ describe("DatasetPage", () => {
       await shiftClick(user, "Population");
       expect(window.location.search).toBe("?sort=country&sort=population");
 
-      await user.click(screen.getByText("Sort", { selector: "summary" }));
+      await user.click(screen.getByText("Sort"));
       await user.selectOptions(
         await screen.findByRole("combobox", { name: "Sort direction 2" }),
         "desc",
@@ -1590,7 +1590,7 @@ describe("DatasetPage", () => {
     /** Opens the width panel, once its sliders are up. */
     async function openPanel() {
       const user = userEvent.setup({ delay: null });
-      await user.click(screen.getByText("Column widths"));
+      await user.click(screen.getByText("Columns"));
       await screen.findAllByRole("slider");
       return user;
     }
@@ -1643,6 +1643,8 @@ describe("DatasetPage", () => {
       const address = window.location.search;
       const rowIndexes = renderedRowIndexes();
 
+      // Those two clicks closed the menu.
+      await openPanel();
       slide("City", 30);
 
       expect(saved()).toMatchObject({

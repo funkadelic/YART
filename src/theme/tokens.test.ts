@@ -225,9 +225,9 @@ function contrastRatio(a: string, b: string): number {
 
 /**
  * The semantic pairings the app actually renders, curated instead of the full
- * cross product. Muted text, the accent and the error color never sit on the
- * hover fill, only inherited body text does, and the focus ring sits outside the
- * border box on the parent surface rather than on the fill it surrounds.
+ * cross product. Muted text and the error color never sit on the hover fill, only
+ * body text and a menu's count do, and the focus ring sits outside the border box
+ * on the parent surface rather than on the fill it surrounds.
  *
  * Four text pairs are absent because axe decides them by value in the real-engine
  * sweep, and CONTRAST-OVERLAP.md records that measurement per pair.
@@ -246,6 +246,7 @@ const PAIRS: Array<[string, string, number]> = [
   ],
   ["--yart-color-accent", "--yart-color-surface", TEXT_CONTRAST_MINIMUM],
   ["--yart-color-accent", "--yart-color-surface-raised", TEXT_CONTRAST_MINIMUM],
+  ["--yart-color-accent", "--yart-color-surface-hover", TEXT_CONTRAST_MINIMUM],
   ["--yart-color-error", "--yart-color-surface", TEXT_CONTRAST_MINIMUM],
   ["--yart-color-error", "--yart-color-surface-raised", TEXT_CONTRAST_MINIMUM],
   [

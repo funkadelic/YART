@@ -4,7 +4,9 @@
 - Icons are hidden from assistive technology, since the header text already carries the meaning
 - Live regions announce sort changes and result counts
 - With several sorts, `aria-sort` sits on the first sorted header alone, which is what the ARIA specification asks for. The table caption and the sort announcement state the whole order, and the position number in a header is hidden from assistive technology, so the button keeps its column's name
-- The Sort control is made of labeled native selects
+- The Filters, Sort and Columns menus are native `details` elements. Escape closes one and returns focus to its button, and it closes when keyboard focus leaves it. Inside Filters each column is a section of its own, closed until opened, so the values of a closed one are not in the Tab order
+- The button that clears a filter is named by a sentence containing the text it shows. Pressing it moves focus to the Filters button, since the pressed one goes away
+- The Sort menu is made of labeled native selects
 - Each row reports its position in the whole result set rather than its position on the page
 - While columns are hidden, the table reports its full column count and each cell its place in it
 - Under forced colors the borders, the focus ring and the chosen theme segment are repainted from the user's own palette
@@ -18,10 +20,11 @@
 On code changes, CI checks the running app against a set of automated rules in a real browser, because measuring contrast needs a layout engine. Any violation fails the build. The sweep covers:
 
 - the loading, failed, empty, sorted and paged views
-- the column control and the width control open
-- a filter on, with its controls open
-- two sorts, with the sort control open
+- a hidden column, a changed width, a filter and two sorts, each with its menu open
+- the buttons that clear a filter
 - both themes and a right-to-left reading direction
 - a narrow screen, where the contrast rule is off
+
+With a menu open, the contrast rule cannot decide the text its panel lies over, so the sweeps with every menu closed cover that text. The rule is also off for the menu open right to left.
 
 Automated rules cannot establish conformance, so the sweep catches regressions but does not prove the list above.
