@@ -74,6 +74,84 @@ describe("the mock server", () => {
     );
   });
 
+  /** The answer's year list. */
+  const years = ({ filterValues }: PageAnswer) =>
+    required(filterValues[0], "a year list").values;
+
+  /** The years of some films as the list shows them: oldest first, blank last. */
+  const yearsOf = (films: typeof FILM_FIXTURE) => [
+    ...[...new Set(films.flatMap(({ year }) => year ?? []))]
+      .sort((a, b) => a - b)
+      .map(String),
+    ...(films.some(({ year }) => year === null) ? [""] : []),
+  ];
+
+  /** The fixture films a test keeps, as identities in order. */
+  const kept = (keep: (film: (typeof FILM_FIXTURE)[number]) => boolean) =>
+    ids(FILM_FIXTURE.filter(keep)).sort();
+
+  /** Every film a query matches, as identities in order. */
+  async function matched(query: string) {
+    const answer = await page(`${query}&size=100`);
+    expect(answer.rowCount).toBe(answer.rows.length);
+    return ids(answer.rows).sort();
+  }
+
+  it("takes two years as alternatives", async () => {
+    expect(await matched("filter.year=2011&filter.year=1974")).toEqual(
+      kept(({ year }) => year === 2011 || year === 1974),
+    );
+  });
+
+  it("narrows by a runtime range on top, bounds included", async () => {
+    const query =
+      "filter.year=2011&filter.year=1974&filter.runtime=min.112&filter.runtime=max.114";
+
+    const found = await matched(query);
+
+    expect(found).toEqual(
+      kept(
+        ({ year, runtime }) =>
+          (year === 2011 || year === 1974) &&
+          runtime !== null &&
+          runtime >= 112 &&
+          runtime <= 114,
+      ),
+    );
+    // The two films sitting on the bounds.
+    expect(found).toEqual(expect.arrayContaining(["Q1365", "Q595"]));
+  });
+
+  it("puts a film without a runtime in no range", async () => {
+    expect(FILM_FIXTURE.some(({ runtime }) => runtime === null)).toBe(true);
+
+    expect(await matched("filter.runtime=min.0")).toEqual(
+      kept(({ runtime }) => runtime !== null),
+    );
+  });
+
+  it("lists a blank year last, as the empty string", async () => {
+    expect(FILM_FIXTURE.some(({ year }) => year === null)).toBe(true);
+
+    const answer = await page("");
+
+    expect(answer.filterValues).toEqual([
+      { columnId: "year", values: yearsOf(FILM_FIXTURE) },
+    ]);
+    expect(years(answer).at(-1)).toBe("");
+  });
+
+  it("lists the years of the search, not of the runtime range", async () => {
+    const searched = FILM_FIXTURE.filter(({ title }) =>
+      title.toLowerCase().includes("the"),
+    );
+
+    const answer = await page("q=the&filter.runtime=min.200");
+
+    expect(answer.rowCount).toBeLessThan(searched.length);
+    expect(years(answer)).toEqual(yearsOf(searched));
+  });
+
   it.each(["locale=xx", "locale=%00"])(
     "answers %s in the base order",
     async (query) => {

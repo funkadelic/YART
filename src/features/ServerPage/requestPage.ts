@@ -1,11 +1,13 @@
-import type { ServerMode } from "yet-another-react-table";
+import type { ColumnFilterValues, ServerMode } from "yet-another-react-table";
 
 import type { Film } from "../../api/getFilms";
 import { DatasetError } from "../../data/loadEnvelope";
+import type { FilmColumnId } from "../films/filmColumns";
 
-/** The server's answer: one page of films, the total, and which page it is. */
+/** The server's answer: one page of films, the total, its place and the lists. */
 export interface PageAnswer extends ServerMode {
   readonly rows: readonly Film[];
+  readonly filterValues: readonly ColumnFilterValues<FilmColumnId>[];
 }
 
 /** The one start of the mock server, shared by every request. */

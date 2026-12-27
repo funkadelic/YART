@@ -50,12 +50,19 @@ beforeEach(() => {
 });
 
 /** Ten films whose titles say which page they belong to. */
-function pageOf(page: number) {
+function pageOf(page: number, years = ["1957", "1974", "1994"]) {
   const rows = FILM_FIXTURE.slice(0, 10).map((film, at) => ({
     ...film,
     title: `Page ${page} film ${at + 1}`,
   }));
-  return Response.json({ rows, rowCount: 35, page, pageSize: 10 });
+  const filterValues = [{ columnId: "year", values: years }];
+  return Response.json({
+    rows,
+    rowCount: 35,
+    page,
+    pageSize: 10,
+    filterValues,
+  });
 }
 
 /** Lets one request's outcome run all the way to the screen. */
@@ -73,9 +80,9 @@ async function request(at: number) {
 }
 
 /** Answers the request at a position with a page. */
-async function answer(at: number, page: number) {
+async function answer(at: number, page: number, years?: string[]) {
   const { resolve } = await request(at);
-  await settle(() => resolve(pageOf(page)));
+  await settle(() => resolve(pageOf(page, years)));
 }
 
 /** Mounts the page, telling the caller about every commit. */
@@ -319,6 +326,77 @@ describe("ServerPage address", () => {
   });
 });
 
+/** Opens the Filters menu and its year section. */
+async function openYears(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByText(en.common.filterPanel));
+  await user.click(
+    await screen.findByText(en.common.filterControl(en.films.columns.year)),
+  );
+}
+
+/** The checkbox of one year in the open section. */
+const yearBox = (year: string) => screen.getByRole("checkbox", { name: year });
+
+describe("ServerPage filters", () => {
+  it("asks once for a checked year, from the first page", async () => {
+    window.history.replaceState(null, "", "?page=2");
+    const user = userEvent.setup();
+    await mount();
+    await answer(0, 2);
+    await openYears(user);
+
+    await user.click(yearBox("1974"));
+
+    expect(window.location.search).toBe("?filter.year=1974");
+    const { query } = await request(1);
+    expect(query.getAll("filter.year")).toEqual(["1974"]);
+    expect(query.get("page")).toBeNull();
+    expect(sent).toHaveLength(2);
+  });
+
+  it("keeps the open year section and its boxes when a new list arrives", async () => {
+    const user = userEvent.setup();
+    await mount();
+    await answer(0, 1);
+    await openYears(user);
+    await user.click(yearBox("1974"));
+    const box = yearBox("1974");
+
+    // Still there while the page loads.
+    expect(yearBox("1957")).toBeInTheDocument();
+    await answer(1, 1, ["1974", "1999"]);
+
+    expect(yearBox("1974")).toBe(box);
+    expect(box).toBeChecked();
+    expect(yearBox("1999")).not.toBeChecked();
+  });
+
+  it("offers a linked year's chip and section with the first answer", async () => {
+    window.history.replaceState(null, "", "?filter.year=1974");
+    const user = userEvent.setup();
+    await mount();
+    await request(0);
+    const chip = () =>
+      screen.queryByRole("button", {
+        name: en.common.clearValues("en-US", en.films.columns.year, ["1974"]),
+      });
+
+    expect(screen.queryByText(en.common.filterPanel)).not.toBeInTheDocument();
+    expect(chip()).not.toBeInTheDocument();
+
+    await answer(0, 1);
+    await openYears(user);
+    expect(yearBox("1974")).toBeChecked();
+
+    await user.click(chip()!);
+
+    const { query } = await request(1);
+    expect(query.has("filter.year")).toBe(false);
+    expect(window.location.search).toBe("");
+    expect(sent).toHaveLength(2);
+  });
+});
+
 describe("ServerPage columns", () => {
   it("hides a column without asking the server again", async () => {
     const user = userEvent.setup();
@@ -367,7 +445,15 @@ describe("ServerPage copy", () => {
     await mount();
     const { resolve } = await request(0);
     await settle(() =>
-      resolve(Response.json({ rows: [], rowCount: 0, page: 1, pageSize: 10 })),
+      resolve(
+        Response.json({
+          rows: [],
+          rowCount: 0,
+          page: 1,
+          pageSize: 10,
+          filterValues: [],
+        }),
+      ),
     );
 
     expect(

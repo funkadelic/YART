@@ -15,15 +15,12 @@ import {
 import { useLocale } from "../../hooks/useLocale";
 import { datasetErrorText } from "../../i18n/datasetErrorText";
 import styles from "../DatasetPage/DatasetPage.module.scss";
-import {
-  FILM_COLUMN_IDS,
-  buildFilmColumns,
-  filmRowId,
-} from "../films/filmColumns";
+import { FILM_COLUMN_IDS, filmRowId } from "../films/filmColumns";
 import { RootLayout } from "../RootLayout";
 import { buildSearchLabels, buildTableLabels } from "../tableLabels";
 import { useTableView } from "../useTableView";
 import { requestPage, type PageAnswer } from "./requestPage";
+import { buildServerColumns } from "./serverColumns";
 
 /** An answer beside the request it answered. */
 interface Answered {
@@ -38,7 +35,13 @@ interface Failed {
 }
 
 /** What the table is given before the first answer. */
-const NO_ANSWER: PageAnswer = { rows: [], rowCount: 0, page: 0, pageSize: 0 };
+const NO_ANSWER: PageAnswer = {
+  rows: [],
+  rowCount: 0,
+  page: 0,
+  pageSize: 0,
+  filterValues: [],
+};
 
 /** The request state the shell keeps, and the two ways to move it. */
 interface ServerViewProps {
@@ -86,7 +89,10 @@ function ServerView({
     () => buildSearchLabels(catalog, "films"),
     [catalog],
   );
-  const columns = useMemo(() => buildFilmColumns(catalog, tag), [catalog, tag]);
+  const columns = useMemo(
+    () => buildServerColumns(catalog, tag),
+    [catalog, tag],
+  );
   // The address does not wait for a sort: it names what was asked for.
   const { state, tableProps, searchBox, focusSearch } = useTableView({
     page: "server",
@@ -145,6 +151,7 @@ function ServerView({
           search={<SearchInput {...searchBox} labels={searchLabels} />}
           server={shown}
           rows={shown.rows}
+          filterValues={shown.filterValues}
           columns={columns}
           getRowId={filmRowId}
           {...tableProps}

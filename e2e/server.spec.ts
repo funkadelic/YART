@@ -137,6 +137,48 @@ test("a view survives a reload and a Back from another page", async ({
   );
 });
 
+/** A linked year and runtime, on either film page. */
+const FILTERED = "?filter.year=1994&filter.runtime=min.120";
+
+/** The film table's name at a count. */
+const tableOf = (page: Page, count: string) =>
+  page.getByRole("table", { name: new RegExp(`with ${count} entries`) });
+
+test("the server page filters a linked view and lets the chips undo it", async ({
+  page,
+}) => {
+  await page.goto(`/server.html${FILTERED}`);
+  await expect(tableOf(page, "27")).toBeVisible({
+    timeout: DATASET_READY_TIMEOUT_MS,
+  });
+  const chips = page.getByRole("button", { name: /^Clear (Year|Runtime):/ });
+  await expect(chips).toHaveCount(2);
+
+  await page.getByRole("button", { name: /^Clear Runtime:/ }).click();
+
+  await expect(tableOf(page, "118")).toBeVisible();
+  await expect(chips).toHaveCount(1);
+  await page.getByText("Filters", { exact: true }).click();
+  await page.getByText("Filter by Year").click();
+  await expect(page.getByRole("checkbox", { name: "1994" })).toBeChecked();
+  // The server sends the years oldest first.
+  await expect(
+    page
+      .getByRole("group", { name: "Filter by Year" })
+      .locator("label")
+      .first(),
+  ).toHaveText("1911");
+});
+
+test("the films page drops the same filters", async ({ page }) => {
+  await page.goto(`/movies.html${FILTERED}`);
+
+  await expect(tableOf(page, "8,945")).toBeVisible({
+    timeout: DATASET_READY_TIMEOUT_MS,
+  });
+  await expect(page.getByText("Filters", { exact: true })).toHaveCount(0);
+});
+
 test("the header row stays in view while a wide server page scrolls", async ({
   page,
 }) => {

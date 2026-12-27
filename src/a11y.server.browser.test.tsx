@@ -4,7 +4,11 @@ import axe from "axe-core";
 import { describe, expect, it, vi } from "vitest";
 
 import { ServerPage } from "./features/ServerPage/ServerPage";
-import { describeViolations, incompleteRuleIds } from "./test/axeSweep";
+import {
+  describeViolations,
+  incompleteRuleIds,
+  withoutMenuOverlap,
+} from "./test/axeSweep";
 import { answeringFetch } from "./test/serverStub";
 
 // The shipped stylesheets, without which the contrast rule reads engine defaults.
@@ -20,7 +24,15 @@ vi.mock("./features/ServerPage/mocks/browser", () => ({
 const EXPECTED_INCOMPLETE: readonly string[] = Object.freeze([]);
 
 /** Every state swept, in order, written by hand so it can disagree with the run. */
-const SWEPT_STATES = Object.freeze(["light", "dark", "paged", "rtl"]);
+const SWEPT_STATES = Object.freeze([
+  "light",
+  "dark",
+  "paged",
+  "filtered",
+  "chips",
+  "empty",
+  "rtl",
+]);
 
 /** The one catalog that ships reading right to left. */
 const RTL_CATALOG_ID = "ar-XB";
@@ -34,15 +46,22 @@ const DATASET_TIMEOUT = 20_000;
 /** Above the table wait, so that wait fails with its own message. */
 const WALK_TIMEOUT = 60_000;
 
-/** Waits for the asked page to arrive, then holds the document to the rules. */
-async function sweep(state: string): Promise<void> {
-  await waitFor(
+/** Waits for the asked page's rows to be on screen. */
+const tableSettled = () =>
+  waitFor(
     () =>
       expect(
         screen.getByRole("table").parentElement!.getAttribute("aria-busy"),
       ).toBe("false"),
     { timeout: DATASET_TIMEOUT },
   );
+
+/** Waits for the answer to arrive, then holds the document to the rules. */
+async function sweep(
+  state: string,
+  settled: () => Promise<unknown> = tableSettled,
+): Promise<void> {
+  await settled();
   // A stuck header overlaps a row, which leaves the contrast rule undecided.
   window.scrollTo(0, 0);
   const results = await axe.run(document, {
@@ -52,7 +71,9 @@ async function sweep(state: string): Promise<void> {
   // Without this, a sweep that decided nothing reads like a clean page.
   expect(results.passes.length, state).toBeGreaterThan(0);
   expect(describeViolations(results), state).toEqual([]);
-  expect(incompleteRuleIds(results), state).toEqual(EXPECTED_INCOMPLETE);
+  expect(incompleteRuleIds(withoutMenuOverlap(results)), state).toEqual(
+    EXPECTED_INCOMPLETE,
+  );
 
   sweptStates.push(state);
 }
@@ -60,7 +81,7 @@ async function sweep(state: string): Promise<void> {
 describe("server page accessibility in a real engine", () => {
   // One mount, and every state reached through the control a user would press.
   it(
-    "reports no violation in either theme, on a page past the first, or reading right to left",
+    "reports no violation in either theme, paged, filtered, empty or reading right to left",
     { timeout: WALK_TIMEOUT },
     async () => {
       const user = userEvent.setup();
@@ -89,6 +110,35 @@ describe("server page accessibility in a real engine", () => {
       await user.click(screen.getByRole("button", { name: "Go to next page" }));
       await screen.findByText(/^Page 2 of /);
       await sweep("paged");
+
+      // Narrowed to one value, so the list's scroll edge cuts no row off.
+      await user.click(screen.getByText("Filters"));
+      await user.click(await screen.findByText("Filter by Year"));
+      await user.type(
+        await screen.findByRole("searchbox", { name: "Find a value" }),
+        "1994",
+      );
+      await user.click(screen.getByRole("checkbox", { name: "1994" }));
+      await screen.findByRole("table", { name: /118 entries/ });
+      await sweep("filtered");
+
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+      screen.getByRole("button", { name: "Clear Year: 1994" });
+      await sweep("chips");
+
+      await user.type(
+        screen.getByRole("textbox", { name: "Search" }),
+        "no film is called this",
+      );
+      const emptied = () =>
+        screen.findByText(
+          "No films found for that search or filter",
+          undefined,
+          { timeout: DATASET_TIMEOUT },
+        );
+      await sweep("empty", emptied);
+      await user.clear(screen.getByRole("textbox", { name: "Search" }));
 
       // Found by role alone, since its name follows the language it changes.
       await user.selectOptions(
