@@ -15,7 +15,7 @@ The host fetches, cancels and retries. It learns what to ask for from the `Table
 
 The lists of a value filter are a prop of their own, `filterValues`, an array with one entry per column, as record 22 keeps the filters themselves. They are not on the column, because a new column array rebuilds everything keyed on it, the sort cache of record 9 included.
 
-What was asked for shows at once: the page number, the page size, the sort arrows and the filter buttons. What describes the rows waits for them: their numbers, the total and the announcements. Until then the old rows stay, marked busy as in record 9. `onSortSettled` is called after every answer that arrives without an error, paging included. A failure replaces the table, and focus that was in the table or its page controls moves to the retry button.
+What was asked for shows at once: the page number, the page size, the sort arrows and the filter buttons. What describes the rows waits for them: their numbers, the total and the announcements. Until then the old rows stay, marked busy as in record 9, and after an empty answer the `loading` label shows. `onSortSettled` is called when loading ends without an error, and when the sorts change with nothing loading. A failure replaces the table, and focus that was in the table or its page controls moves to the retry button.
 
 ## Consequences
 
@@ -25,7 +25,9 @@ Clamping a page past the end moves to the server. The table shows the page the s
 
 A `"values"` column without a list loses its filter section. A filter already set on it keeps the button that clears it.
 
-While a page loads after a search, the page count is still the old one.
+While a page loads after a search, the page count is still the old one, and the page number stops at its last page.
+
+If rows are deleted between two requests, an answer can take away the page button that was pressed, and focus goes to the body. That is accepted, since it needs the data to shrink to a page or less at that moment.
 
 The table shows the rows in whatever order they arrive, so a server that sorts wrongly looks like a table that does. The server also has to apply the three sorts of record 24.
 

@@ -171,13 +171,13 @@ Zero rows with a positive `rowCount` is not an empty result. The table stays, wi
 
 Derive `loading` during render, as the example does, so it is true from the first render in which the wanted request differs from the one on screen. Set by your effect, it would arrive a render late. The table's effects run before yours, so it would report a new sort as settled, and announce it, over the old rows.
 
-Until the answer arrives the old rows stay, marked busy, and the controls keep working.
+Until the answer arrives the old rows stay, marked busy, and the controls keep working. After an empty answer there are no old rows, so the `loading` label shows instead.
 
-- The page number, page size, sort arrows, caption wording and filter buttons follow `state` at once
+- The page number, page size, sort arrows, caption wording and filter buttons follow `state` at once. The page number stops at the last page of the total on screen
 - The row numbers and total given to assistive technology, the announcements and `onSortSettled` wait for the rows
 - After a search or a filter, the page count stays the old one until the answer arrives
 
-`onSortSettled` is called after every answer that arrives without an error, paging included.
+`onSortSettled` is called when loading ends without an error, and when the sorts change with nothing loading. Paging therefore calls it too, but a page served from your own cache with the same sorts does not.
 
 ## Filter lists
 

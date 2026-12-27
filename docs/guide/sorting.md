@@ -53,4 +53,4 @@ flowchart TD
     given --> settled
 ```
 
-`onSortSettled` runs when the sorts in `state` become the order on screen, so a caller that writes the address can wait for it. In [server mode](server-mode.md#while-a-page-loads) the server sorts, and the call comes after every answer, paging included. [Decision record 9](../adr/0009-cold-sort-across-frames.md) has the reasoning.
+`onSortSettled` runs when the sorts in `state` become the order on screen, so a caller that writes the address can wait for it. In [server mode](server-mode.md#while-a-page-loads) the server sorts, and the call comes when loading ends without an error, paging included. [Decision record 9](../adr/0009-cold-sort-across-frames.md) has the reasoning.

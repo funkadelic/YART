@@ -19,24 +19,24 @@ const PART_LABELS: DataTableLabels = {
 
 ## `DataTableLabels`
 
-| Entry                     | Type                                 | Where it appears                                                                                   |
-| ------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| `loading`                 | `string`                             | In place of the table until the rows have arrived once                                             |
-| `empty`                   | `string`                             | In place of the table when there are no rows to show                                               |
-| `emptyAnnouncement`       | `string`                             | Announced by the results live region for that same empty result                                    |
-| `results`                 | `(shown, total) => string`           | The results region: rows on this page out of rows matched                                          |
-| `caption`                 | `(total, sortSummary) => string`     | The table caption; `sortSummary` is the output of the next two entries                             |
-| `unsorted`                | `string`                             | Passed to `caption` while no column is sorted                                                      |
-| `sortSummary`             | `(columnLabel, direction) => string` | Passed to `caption` while a column is sorted                                                       |
-| `sortedAnnouncement`      | `(columnLabel, direction) => string` | Announced after a column is sorted                                                                 |
-| `sortClearedAnnouncement` | `string`                             | Announced after a sort is removed                                                                  |
-| `error`                   | `(message) => string`                | The error alert, wrapping the `errorMessage` prop                                                  |
-| `retry`                   | `string`                             | The retry button, shown when `onRetry` is passed                                                   |
-| `columnVisibility`        | `string`                             | Optional. The name of the column menu, shown when `onHiddenColumnsChange` is passed                |
-| `filters`                 | `FilterLabels`                       | Optional. The filter controls' strings, below; the controls render only with `onFiltersChange` too |
-| `columnWidths`            | `ColumnWidthLabels`                  | Optional. The width controls' strings, below; they render only with `onColumnWidthsChange` too     |
-| `sorts`                   | `SortLabels`                         | Optional. The strings for several sorts, below; used only with `onSortsChange` too                 |
-| `pagination`              | `PaginationLabels`                   | The page controls, below                                                                           |
+| Entry                     | Type                                 | Where it appears                                                                                                  |
+| ------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `loading`                 | `string`                             | In place of the table until the rows have arrived once, and while an empty answer from a server is being replaced |
+| `empty`                   | `string`                             | In place of the table when there are no rows to show                                                              |
+| `emptyAnnouncement`       | `string`                             | Announced by the results live region for that same empty result                                                   |
+| `results`                 | `(shown, total) => string`           | The results region: rows on this page out of rows matched                                                         |
+| `caption`                 | `(total, sortSummary) => string`     | The table caption; `sortSummary` is the output of the next two entries                                            |
+| `unsorted`                | `string`                             | Passed to `caption` while no column is sorted                                                                     |
+| `sortSummary`             | `(columnLabel, direction) => string` | Passed to `caption` while a column is sorted                                                                      |
+| `sortedAnnouncement`      | `(columnLabel, direction) => string` | Announced after a column is sorted                                                                                |
+| `sortClearedAnnouncement` | `string`                             | Announced after a sort is removed                                                                                 |
+| `error`                   | `(message) => string`                | The error alert, wrapping the `errorMessage` prop                                                                 |
+| `retry`                   | `string`                             | The retry button, shown when `onRetry` is passed                                                                  |
+| `columnVisibility`        | `string`                             | Optional. The name of the column menu, shown when `onHiddenColumnsChange` is passed                               |
+| `filters`                 | `FilterLabels`                       | Optional. The filter controls' strings, below; the controls render only with `onFiltersChange` too                |
+| `columnWidths`            | `ColumnWidthLabels`                  | Optional. The width controls' strings, below; they render only with `onColumnWidthsChange` too                    |
+| `sorts`                   | `SortLabels`                         | Optional. The strings for several sorts, below; used only with `onSortsChange` too                                |
+| `pagination`              | `PaginationLabels`                   | The page controls, below                                                                                          |
 
 ## `FilterLabels`
 

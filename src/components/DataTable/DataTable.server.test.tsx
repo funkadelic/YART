@@ -235,7 +235,8 @@ describe("DataTable in server mode", () => {
     const asked = { page: value, pageSize: value };
 
     expect(serverView(server, asked, false)).toEqual(expected);
-    expect(serverView(server, asked, true)).toEqual(expected);
+    // Only the server may name a page past the last one.
+    expect(serverView(server, asked, true)).toEqual({ ...expected, page: 1 });
   });
 
   it("writes no NaN into the table", () => {
@@ -387,6 +388,35 @@ describe("DataTable while a server page loads", () => {
     rerender(at(searched, { server: { ...FIRST, rowCount: 40 } }));
     expect(changes.takeRecords()).toHaveLength(1);
     expect(results).toHaveTextContent(englishTableLabels.results(10, 40));
+  });
+
+  it("keeps to the last page while a view past it is asked for again", () => {
+    const past = { ...BY_SKU, page: 999 };
+    const server = { ...FIRST, page: 895 };
+    const { rerender } = render(at(past, { server }));
+    const status = screen.getByText(pagination.pageStatus(895, 895));
+    const changes = watch(status);
+
+    rerender(at(past, { server, loading: true }));
+    rerender(at(past, { server }));
+
+    expect(changes.takeRecords()).toHaveLength(0);
+  });
+
+  it("reads as loading after an empty answer, and announces a second one", () => {
+    const none = { rows: [], server: { ...FIRST, rowCount: 0 } };
+    const { container, rerender } = render(at(BY_SKU, none));
+    const { results } = regions(container);
+    expect(results).toHaveTextContent(englishTableLabels.emptyAnnouncement);
+
+    rerender(at(BY_SKU, { ...none, loading: true }));
+    expect(screen.getByText(englishTableLabels.loading)).toBeInTheDocument();
+    expect(screen.queryByText(englishTableLabels.empty)).toBeNull();
+    expect(results).toBeEmptyDOMElement();
+
+    rerender(at(BY_SKU, none));
+    expect(screen.getByText(englishTableLabels.empty)).toBeInTheDocument();
+    expect(results).toHaveTextContent(englishTableLabels.emptyAnnouncement);
   });
 
   it("keeps the old sort through a failure and names the new one after", () => {

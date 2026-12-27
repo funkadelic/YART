@@ -11,8 +11,8 @@ function whole(value: number, floor: number): number {
 }
 
 /**
- * The total and first row of the page on screen, and the pager's position, which
- * follows what was asked for while that is loading.
+ * The total and first row of the page on screen, and the pager's position. While
+ * loading that is the page asked for, but never one past the last.
  */
 export function serverView(
   server: ServerMode,
@@ -21,10 +21,12 @@ export function serverView(
 ) {
   const total = whole(server.rowCount, 0);
   const { page, pageSize } = loading ? asked : server;
+  const totalPages = Math.max(1, Math.ceil(total / whole(pageSize, 1)));
+  const wanted = whole(page, 1);
   return {
     total,
     firstRow: (whole(server.page, 1) - 1) * whole(server.pageSize, 1) + 1,
-    page: whole(page, 1),
-    totalPages: Math.max(1, Math.ceil(total / whole(pageSize, 1))),
+    page: loading ? Math.min(wanted, totalPages) : wanted,
+    totalPages,
   };
 }

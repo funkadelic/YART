@@ -56,7 +56,10 @@ const NO_SORT_KEYS: readonly never[] = [];
 
 /** Entries that weave a value take the value, never an assembled word. */
 export interface DataTableLabels {
-  /** Shown in place of the whole view until the rows have arrived once. */
+  /**
+   * Shown in place of the whole view until the rows have arrived once, and while
+   * a server's empty answer is being replaced.
+   */
   readonly loading: string;
   /** Replaces the table when a search matched nothing. */
   readonly empty: string;
@@ -157,7 +160,7 @@ export interface DataTableProps<T, Id extends string> {
   readonly onRetry?: (() => void) | undefined;
   /**
    * Called whenever the sorts in state become the order on screen. With `server`
-   * set, that is each time an answer arrives without an error.
+   * set, that is when loading ends without an error, or they change while idle.
    */
   readonly onSortSettled?:
     | ((
@@ -505,7 +508,8 @@ export function DataTable<T, Id extends string>({
       view.rows.length,
       view.total,
     ),
-    served ? loading && errorMessage === null : undefined,
+    // Not over an empty answer, so a second one in a row is still spoken.
+    served ? loading && errorMessage === null && !view.empty : undefined,
   );
 
   // The four views the table can show. The order is the precedence: a failure
@@ -520,7 +524,7 @@ export function DataTable<T, Id extends string>({
         heldFocus={heldFocus}
       />
     );
-  } else if (!datasetReady || (sorting && sortedRows.length === 0)) {
+  } else if (!datasetReady || ((sorting || asking) && view.total === 0)) {
     // Gated on datasetReady. Gating on loading would let the empty-result copy
     // claim a search matched nothing before one was made. A cold sort with
     // nothing settled to show reads as loading rather than as no results.
