@@ -22,13 +22,13 @@ const projectRoot = join(here.dirname, "..");
  * server instead of the build. That is the difference between a ten second fix
  * and an issue filed about a flaky suite.
  *
- * ponytail: this checks both entry documents only, not staleness. A build older
+ * ponytail: this checks the entry documents only, not staleness. A build older
  * than the sources still passes. Compare modification times if that ever bites.
  */
 export default function globalSetup(): void {
   // Named one at a time, so a build that dropped an entry says which one
   // instead of reporting a count.
-  for (const shell of ["index.html", "movies.html"]) {
+  for (const shell of ["index.html", "movies.html", "server.html"]) {
     if (!existsSync(join(projectRoot, "dist", shell))) {
       throw new Error(
         `dist/${shell} is missing. The end-to-end suite serves an existing build. Run: npm run build`,

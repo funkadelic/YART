@@ -441,10 +441,10 @@ function literalValue(node: ts.Node, file: ts.SourceFile): unknown {
 }
 
 /** Every shell the site ships, one per page. */
-const SHELLS = ["index.html", "movies.html"];
+const SHELLS = ["index.html", "movies.html", "server.html"];
 
 /** How many of those are committed, and therefore always readable. */
-const COMMITTED_SHELLS = 2;
+const COMMITTED_SHELLS = 3;
 
 /**
  * Each entry module beside the real-engine sweep that mounts the same page
@@ -453,6 +453,7 @@ const COMMITTED_SHELLS = 2;
 const BROWSER_SWEEPS = [
   { entry: "src/index.tsx", sweep: "src/a11y.browser.test.tsx" },
   { entry: "src/movies.tsx", sweep: "src/a11y.films.browser.test.tsx" },
+  { entry: "src/server.tsx", sweep: "src/a11y.server.browser.test.tsx" },
 ];
 
 /**
