@@ -339,3 +339,43 @@ test("the header reaches the server page and leads on from it", async ({
 
   await expect(page).toHaveURL("/movies.html");
 });
+
+test("a mock server that failed to start starts on a retry", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    // Fails in the first document only.
+    if (sessionStorage.getItem("failed")) return;
+    sessionStorage.setItem("failed", "1");
+    navigator.serviceWorker.register = () =>
+      Promise.reject(new TypeError("The script did not load"));
+  });
+  await page.goto("/server.html?sort=title&page=2");
+  const retry = page.getByRole("button", { name: "Try again" });
+  await expect(retry).toBeVisible();
+
+  await retry.click();
+
+  await expect(
+    page.getByRole("table", { name: /8,945 entries/ }),
+  ).toBeVisible();
+  await expect(page.getByText("Page 2 of 895")).toBeVisible();
+  await expect(page).toHaveURL("/server.html?sort=title&page=2");
+});
+
+test("a first visit loads the page once", async ({ page }) => {
+  await page.goto("/server.html");
+  await expect(
+    page.getByRole("table", { name: /8,945 entries/ }),
+  ).toBeVisible();
+
+  const visits = await page.evaluate(() =>
+    (
+      performance.getEntriesByType(
+        "navigation",
+      ) as PerformanceNavigationTiming[]
+    ).map(({ type }) => type),
+  );
+
+  expect(visits).toEqual(["navigate"]);
+});

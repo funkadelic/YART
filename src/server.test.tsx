@@ -43,6 +43,22 @@ describe("server page bootstrap", () => {
     container?.remove();
     container = null;
     actEnvironment.IS_REACT_ACT_ENVIRONMENT = previousActEnvironment;
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
+
+  it("reloads the page when asked to start again after a failed start", async () => {
+    const reload = vi.fn();
+    vi.stubGlobal("location", { reload });
+    start.mockRejectedValueOnce(new TypeError("No script"));
+    const { startWorker } = await import("./features/ServerPage/mocks/browser");
+
+    await expect(startWorker()).rejects.toThrow("No script");
+    expect(reload).not.toHaveBeenCalled();
+
+    void startWorker();
+    expect(reload).toHaveBeenCalledOnce();
+    expect(setupWorker).toHaveBeenCalledOnce();
   });
 
   it("mounts into the root and starts the mock server for this page alone", async () => {
