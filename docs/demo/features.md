@@ -6,7 +6,7 @@ What the two demo pages do. Everything here holds for both, except column filter
 
 - Search cities by city name, ascii name, country name, or country code
 - The Capital column is rendered but not searched, because a cell holds only an upstream classification code, `primary`, `admin`, or `minor`, or nothing. Its column filter picks among those four
-- Search films by title only, so a director or genre a reader types matches nothing
+- Search films by title only, so a director or genre a user types matches nothing
 - Empty state when a search or a filter matches nothing
 - A failed dataset load replaces the table with the message and a retry control
 - Search is debounced by 150ms after the last keystroke, using a hand-rolled `useDebouncedCallback` hook rather than a utility library

@@ -62,6 +62,6 @@ flowchart TD
 `DatasetPage` does three things the hook above leaves out. It listens for `popstate`, waits for a large sort to reach the screen, and catches the error a browser throws when it limits history writes.
 
 - Written with `replaceState` rather than `pushState`, so one Back press leaves the site instead of walking back through positions nobody asked to record
-- One address is one view, per resolved locale: the query string carries the search term, the sorts, the page, the page size, the hidden columns and the column filters, and the resolved locale is deliberately not among them, so two readers opening the same link see the same rows in the order and the number format their own locale produces. Putting the locale in the address would force the sender's language on the recipient and would make the locale part of the table's view state
+- One address is one view, per resolved locale: the query string carries the search term, the sorts, the page, the page size, the hidden columns and the column filters, and the resolved locale is deliberately not among them, so two users opening the same link get the same search, sorts and filters, with text ordered and numbers formatted by their own locale. Putting the locale in the address would force the sender's language on the recipient and would make the locale part of the table's view state
 
 Decision records [2](../adr/0002-url-holds-the-view-state.md) and [11](../adr/0011-address-waits-for-a-settled-sort.md) have the reasoning.

@@ -7,7 +7,7 @@
 - The Sort control is made of labeled native selects
 - Each row reports its position in the whole result set rather than its position on the page
 - While columns are hidden, the table reports its full column count and each cell its place in it
-- Under forced colors the borders, the focus ring and the chosen theme segment are repainted from the reader's own palette
+- Under forced colors the borders, the focus ring and the chosen theme segment are repainted from the user's own palette
 - The table scrolls horizontally on narrow viewports instead of overflowing, and becomes a named tab stop there so keyboard users can scroll it
 - With `pinFirstColumn`, the first visible column stays in view during that sideways scroll. It takes at most 45% of the table's visible width, and long names wrap inside it. When keyboard focus lands on a control hidden behind it, the table scrolls sideways to show the control and the page stays put
 - With `stickyHeader`, on screens wider than 768px the header row stays in view while the page scrolls, unless a wrapper around the table clips or scrolls on its own. A link or form control tabbed to inside a cell scrolls clear of a header up to two lines tall
