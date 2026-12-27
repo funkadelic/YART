@@ -10,8 +10,8 @@ TypeScript infers all of a call's type arguments or none of them. The compiler c
 
 ```tsx
 // A builder rather than a constant, because both halves of a column follow the
-// reader: the label comes out of the catalog and the population cell is grouped
-// by the reader's own rule. The collator is fused into the default comparator
+// user: the label comes out of the catalog and the population cell is grouped
+// by the user's own rule. The collator is fused into the default comparator
 // here, which is what keeps the sort module free of any of this.
 export function buildCityColumns(catalog: Catalog, tag: string) {
   const col = columns<City>(collatorFor(tag));
@@ -58,7 +58,7 @@ const { schedule, cancel } = useDebouncedCallback(
 );
 ```
 
-Canceling covers a back navigation that lands inside the window. Without it, the term the reader typed a moment ago lands on top of the view they navigated back to.
+Canceling covers a back navigation that lands inside the window. Without it, the term the user typed a moment ago lands on top of the view they navigated back to.
 
 Running the commit and its result as React transitions was measured against this delay, and came out slower on two of eight timings. [Decision record 17](adr/0017-search-keeps-its-debounce.md) has the numbers.
 
@@ -72,7 +72,7 @@ Nothing writes a corrected page back into state. A result set that narrows rende
 
 ## Why nothing reports from production
 
-The demo sends no error reports and no Web Vitals. A failure shows only to the reader who hit it, and performance is measured in CI by the benchmarks, the latency spec and Lighthouse. A static page with no server has nowhere to send a report of its own, and a hosted service would add a dependency and a privacy notice to a page that collects nothing. [Decision record 19](adr/0019-nothing-reports-from-production.md) has the trade-off. A host using the package reports through its own error boundary.
+The demo sends no error reports and no Web Vitals. A failure shows only to the user who hit it, and performance is measured in CI by the benchmarks, the latency spec and Lighthouse. A static page with no server has nowhere to send a report of its own, and a hosted service would add a dependency and a privacy notice to a page that collects nothing. [Decision record 19](adr/0019-nothing-reports-from-production.md) has the trade-off. A host using the package reports through its own error boundary.
 
 ## What a real backend would change
 

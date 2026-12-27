@@ -42,4 +42,4 @@ The suite runs in Chromium. Safari is where a client-only app breaks, and `light
 
 It is deferred on cost and on a constraint: CI installs one browser binary on purpose, and every spec pulls a multi-megabyte dataset with a single worker, so the wall clock grows with each engine added. Adding an engine means rewriting that constraint.
 
-Revisit when a bug reaches a reader through an engine the suite never runs.
+Revisit when a bug reaches a user through an engine the suite never runs.

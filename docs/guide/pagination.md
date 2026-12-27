@@ -1,6 +1,6 @@
 # Pagination
 
-The table slices the page itself, so pass it every matching row. `onPageChange` and `onPageSizeChange` report what the reader picked, and a `pageSize` action returns the table to page 1.
+The table slices the page itself, so pass it every matching row. `onPageChange` and `onPageSizeChange` report what the user picked, and a `pageSize` action returns the table to page 1.
 
 ## Page sizes
 
