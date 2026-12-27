@@ -30,6 +30,7 @@ import { useColumnWidths } from "./useColumnWidths.js";
 import { useInlineOverflow } from "../../hooks/useInlineOverflow.js";
 import { useSortedRows } from "../../hooks/useSortedRows.js";
 import { paginate } from "../paginate.js";
+import { serverView, type ServerMode } from "./serverMode.js";
 import styles from "./DataTable.module.scss";
 
 export type { ColumnWidthLabels, FilterLabels, PaginationLabels, SortLabels };
@@ -39,6 +40,9 @@ export type { ColumnWidthLabels, FilterLabels, PaginationLabels, SortLabels };
  * numbers it as row one, so every body row sits one place after it.
  */
 const HEADER_ROW_COUNT = 1;
+
+/** Sorts nothing, so the hook hands a server's rows back as they came. */
+const NO_SORT_KEYS: readonly never[] = [];
 
 /** Entries that weave a value take the value, never an assembled word. */
 export interface DataTableLabels {
@@ -84,7 +88,13 @@ export interface DataTableLabels {
 
 /** The props the table takes; every string of its own UI arrives through `labels`, while headers and cells come from `columns`. */
 export interface DataTableProps<T, Id extends string> {
+  /** The whole collection, or with `server` set, the one page to show. */
   readonly rows: readonly T[];
+  /**
+   * Makes `rows` one page that a server searched, filtered, sorted and cut, and
+   * it is shown as given.
+   */
+  readonly server?: ServerMode | undefined;
   readonly columns: readonly Column<T, Id>[];
   /**
    * Must be injective: it keys the rows and breaks ties in the sort. Keep its
@@ -284,6 +294,30 @@ function sortSummary(
   return labels.sortSummary(first.columnLabel, first.direction);
 }
 
+/** The rows to render and the numbers describing them, from a server or sliced here. */
+function pageView<T>(
+  server: ServerMode | undefined,
+  rows: readonly T[],
+  page: number,
+  pageSize: number,
+  asking: boolean,
+) {
+  if (server) {
+    const view = serverView(server, { page, pageSize }, asking);
+    // A total decides, since a page past the end is empty without the result being.
+    return { ...view, rows, empty: view.total === 0 };
+  }
+  const slice = paginate(rows, page, pageSize);
+  return {
+    rows: slice.paginatedData,
+    total: rows.length,
+    firstRow: (slice.effectivePage - 1) * pageSize + 1,
+    page: slice.effectivePage,
+    totalPages: slice.totalPages,
+    empty: slice.paginatedData.length === 0,
+  };
+}
+
 /**
  * Renders a collection as a sortable, paginated table, holding nothing itself.
  * Cells come from the descriptors and words from the labels, so nothing here
@@ -291,6 +325,7 @@ function sortSummary(
  */
 export function DataTable<T, Id extends string>({
   rows,
+  server,
   columns,
   getRowId,
   state,
@@ -316,10 +351,11 @@ export function DataTable<T, Id extends string>({
     () => activeFilters(columns, state.filters),
     [columns, state.filters],
   );
+  const served = server !== undefined;
   // Filtered before the sort, so everything below counts what the sort returns.
   const filteredRows = useMemo(
-    () => filterRows(rows, columns, filters),
-    [rows, columns, filters],
+    () => (served ? rows : filterRows(rows, columns, filters)),
+    [served, rows, columns, filters],
   );
 
   const columnIds = useMemo(() => columns.map(({ id }) => id), [columns]);
@@ -329,12 +365,17 @@ export function DataTable<T, Id extends string>({
     onSortsChange,
     labels.sorts,
   );
-  const { sortedRows, sorting } = useSortedRows(filteredRows, keys, getRowId);
+  const { sortedRows, sorting } = useSortedRows(
+    filteredRows,
+    served ? NO_SORT_KEYS : keys,
+    getRowId,
+  );
 
   // The clamped page is for reading, never stored.
-  const { paginatedData, totalPages, effectivePage } = useMemo(
-    () => paginate(sortedRows, state.page, state.pageSize),
-    [sortedRows, state.page, state.pageSize],
+  const asking = served && loading;
+  const view = useMemo(
+    () => pageView(server, sortedRows, state.page, state.pageSize, asking),
+    [server, sortedRows, state.page, state.pageSize, asking],
   );
 
   // An effect event, so an inline callback is called when the sort settles and
@@ -392,7 +433,7 @@ export function DataTable<T, Id extends string>({
     // claim a search matched nothing before one was made. A cold sort with
     // nothing settled to show reads as loading rather than as no results.
     body = <div className={styles.loading}>{labels.loading}</div>;
-  } else if (paginatedData.length === 0) {
+  } else if (view.empty) {
     body = <div className={styles.noResults}>{labels.empty}</div>;
   } else {
     body = (
@@ -411,13 +452,13 @@ export function DataTable<T, Id extends string>({
           <table
             ref={tableRef}
             className={styles.table}
-            aria-rowcount={sortedRows.length + HEADER_ROW_COUNT}
+            aria-rowcount={view.total + HEADER_ROW_COUNT}
             onFocus={pinFirstColumn ? revealFocused : undefined}
             // a11y: with columns hidden, the table states its full width.
             aria-colcount={hiddenIds.length > 0 ? columns.length : undefined}
           >
             <caption id={captionId} className={styles.srOnly}>
-              {labels.caption(sortedRows.length, sortSummary(labels, sorted))}
+              {labels.caption(view.total, sortSummary(labels, sorted))}
             </caption>
             <TableHead
               columns={columns}
@@ -431,21 +472,19 @@ export function DataTable<T, Id extends string>({
               onSortToggle={several?.toggle}
             />
             <TableBody
-              rows={paginatedData}
+              rows={view.rows}
               columns={columns}
               hiddenIds={hiddenIds}
               pinnedId={pinnedId}
               getRowId={getRowId}
-              firstRowIndex={
-                (effectivePage - 1) * state.pageSize + 1 + HEADER_ROW_COUNT
-              }
+              firstRowIndex={view.firstRow + HEADER_ROW_COUNT}
             />
           </table>
         </div>
 
         <Pagination
-          page={effectivePage}
-          totalPages={totalPages}
+          page={view.page}
+          totalPages={view.totalPages}
           pageSize={state.pageSize}
           onPageChange={onPageChange}
           onPageSizeChange={onPageSizeChange}
@@ -473,8 +512,8 @@ export function DataTable<T, Id extends string>({
         {resultsAnnouncement(
           labels,
           errorMessage === null && !busy && datasetReady,
-          paginatedData.length,
-          sortedRows.length,
+          view.rows.length,
+          view.total,
         )}
       </div>
 
@@ -497,7 +536,7 @@ export function DataTable<T, Id extends string>({
         widths={widths}
         widthLabels={widths.panelLabels}
         pinnedId={pinnedId}
-        pageRows={paginatedData}
+        pageRows={view.rows}
         table={table}
       />
 

@@ -11,6 +11,7 @@ import { columns } from "./column";
 import type { ColumnOptions } from "./column";
 import type { ColumnWidths } from "./columnWidths";
 import type { DataTableLabels, DataTableProps } from "./DataTable";
+import type { ServerMode } from "./serverMode";
 import type { TableState } from "./tableState";
 
 /**
@@ -199,4 +200,19 @@ export type AssertWideWidthsAreRequired = Expect<
 
 export type AssertNarrowWidthsAreRequired = Expect<
   IsRequired<ColumnWidths, "narrow">
+>;
+
+/** Server mode is opted into, so an existing consumer passes nothing new. */
+export type AssertServerModeIsOptional = Expect<
+  Not<IsRequired<WidgetTableProps, "server">>
+>;
+
+export type AssertServerRowCountIsRequired = Expect<
+  IsRequired<ServerMode, "rowCount">
+>;
+
+export type AssertServerPageIsRequired = Expect<IsRequired<ServerMode, "page">>;
+
+export type AssertServerPageSizeIsRequired = Expect<
+  IsRequired<ServerMode, "pageSize">
 >;

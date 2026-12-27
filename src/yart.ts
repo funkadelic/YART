@@ -8,6 +8,7 @@ export type {
   PaginationLabels,
   SortLabels,
 } from "./components/DataTable/DataTable.js";
+export type { ServerMode } from "./components/DataTable/serverMode.js";
 export type {
   ColumnShare,
   ColumnSize,

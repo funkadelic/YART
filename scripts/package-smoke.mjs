@@ -231,6 +231,30 @@ if (filterTraces.some((trace) => html.includes(trace) || !filtered.includes(trac
 if (!filtered.includes("<td>Mr. Fusion</td>") || filtered.includes("<td>Flux capacitor</td>")) {
   throw new Error("the filter kept the wrong rows");
 }
+const served = renderToString(
+  <DataTable
+    rows={rows}
+    columns={cols}
+    getRowId={(row) => row.sku}
+    state={DEFAULT_TABLE_STATE}
+    server={{ rowCount: 8945, page: 3, pageSize: 10 }}
+    onSortChange={noop}
+    onPageChange={noop}
+    onPageSizeChange={noop}
+    loading={false}
+    datasetReady={true}
+    errorMessage={null}
+    labels={englishTableLabels}
+  />,
+);
+
+if (
+  !served.includes('aria-rowcount="8946"') ||
+  !served.includes('aria-rowindex="22"') ||
+  !html.includes('aria-rowcount="3"')
+) {
+  throw new Error("server mode did not show the page it was given");
+}
 console.log(\`rendered \${html.length} chars\`);
 `;
 
@@ -250,6 +274,7 @@ const TYPES = `import type {
   FilterLabels,
   PaginationLabels,
   SearchInputLabels,
+  ServerMode,
   SortDirection,
   SortLabels,
   TableAction,
@@ -275,6 +300,7 @@ export type PublicTypes = [
   FilterLabels,
   PaginationLabels,
   SearchInputLabels,
+  ServerMode,
   SortDirection,
   SortLabels,
   TableAction<string>,
