@@ -129,10 +129,11 @@
       z-index: 1;
     }
 
-    // Keeps a z-index in a cell from painting over the header.
+    // Keeps a z-index in a cell from painting over the header. A z-index on
+    // the tbody would not: WebKit gives it no stacking context.
     > tbody {
-      position: relative;
-      z-index: 0;
+      position: relative; // holds a cell's absolute content
+      isolation: isolate;
     }
   }
 
