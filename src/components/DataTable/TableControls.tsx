@@ -4,6 +4,8 @@ import {
   FilterChips,
   FilterFields,
   focusSummary,
+  hasSection,
+  type ColumnFilterValues,
   type FilterLabels,
   type PendingBounds,
 } from "./ColumnFilters.js";
@@ -22,8 +24,10 @@ interface TableControlsProps<T, Id extends string> {
   readonly search: ReactNode;
   /** Whether the rows have arrived, which the menus wait for. */
   readonly ready: boolean;
-  /** The rows the value lists are read from, before any filter. */
-  readonly rows: readonly T[];
+  /** Every row, before any filter, or undefined when the table holds one page. */
+  readonly rows: readonly T[] | undefined;
+  /** The host's value lists. */
+  readonly filterValues: readonly ColumnFilterValues<Id>[] | undefined;
   readonly columns: readonly Column<T, Id>[];
   /** The filters that apply, as activeFilters gives them. */
   readonly filters: readonly ColumnFilter<Id>[];
@@ -121,6 +125,7 @@ export function TableControls<T, Id extends string>({
   search,
   ready,
   rows,
+  filterValues,
   columns,
   filters,
   onFiltersChange,
@@ -140,13 +145,17 @@ export function TableControls<T, Id extends string>({
   const controlsRef = useRef<HTMLDivElement>(null);
   const panels = useRef(new Set<PendingBounds>());
 
-  const filtering =
-    ready &&
-    onFiltersChange &&
-    filterLabels &&
-    columns.some(({ filter }) => filter !== undefined)
+  const clearable =
+    ready && onFiltersChange && filterLabels
       ? { change: onFiltersChange, labels: filterLabels }
       : undefined;
+  const filtering = columns.some((column) =>
+    hasSection(column, rows, filterValues),
+  )
+    ? clearable
+    : undefined;
+  // Apart from the menu, so a filter on a column with no list can be cleared.
+  const chips = filters.length > 0 ? clearable : undefined;
   const visibility =
     ready && onHiddenColumnsChange && visibilityLabel !== undefined
       ? { change: onHiddenColumnsChange, label: visibilityLabel }
@@ -154,7 +163,7 @@ export function TableControls<T, Id extends string>({
   const sorting = ready ? several : undefined;
   const sliders = ready ? widthLabels : undefined;
   const menus = filtering || sorting || visibility || sliders;
-  if (!menus && !search) return null;
+  if (!menus && !search && !chips) return null;
 
   return (
     <div ref={controlsRef} className={styles.controls}>
@@ -171,6 +180,7 @@ export function TableControls<T, Id extends string>({
                 {() => (
                   <FilterFields
                     rows={rows}
+                    filterValues={filterValues}
                     columns={columns}
                     filters={filters}
                     onFiltersChange={filtering.change}
@@ -211,17 +221,17 @@ export function TableControls<T, Id extends string>({
           </div>
         ) : null}
       </div>
-      {filtering ? (
+      {chips ? (
         <FilterChips
           columns={columns}
           filters={filters}
           onClear={(left) => {
             // The pressed chip goes away, so focus moves to the first menu.
             focusSummary(controlsRef.current);
-            filtering.change(left);
+            chips.change(left);
           }}
           panels={panels}
-          labels={filtering.labels}
+          labels={chips.labels}
         />
       ) : null}
     </div>

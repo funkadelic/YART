@@ -1,9 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { englishTableLabels } from "../../englishLabels";
 import { collatorFor } from "../../i18n/format";
+import { toggleDetails } from "../../test/toggleDetails";
 import { columns } from "./column";
 import { DataTable, type DataTableProps } from "./DataTable";
 import { serverView } from "./serverMode";
@@ -448,5 +449,222 @@ describe("DataTable while a server page loads", () => {
 
     rerender(at(BY_SKU, client));
     expect(results).toHaveTextContent(shown);
+  });
+});
+
+/** A second builder, since one issues each id once. */
+const ranged = columns<Part>(collatorFor("en-US"));
+
+/** The value list on bins beside a range on quantity. */
+const RANGED = [
+  ranged.key("sku", { label: "SKU" }),
+  ranged.key("bin", { label: "Bin", filter: "values" }),
+  ranged.key("qty", { label: "Quantity", filter: "range" }),
+];
+
+const { filters: filterLabels } = englishTableLabels;
+
+/** The bin filter on the named values. */
+const bins = (...values: string[]) =>
+  ({ columnId: "bin", type: "values", values }) as const;
+
+/** A bin list as a host passes it. */
+const listOf = (...values: string[]) => [{ columnId: "bin" as const, values }];
+
+/** A state with these filters on. */
+const filteredBy = (
+  ...filters: NonNullable<TableState<PartId>["filters"]>
+): TableState<PartId> => ({ ...DEFAULT_TABLE_STATE, filters });
+
+/** Whether the Filters menu is offered. */
+const filtersMenu = () => screen.queryByText(filterLabels!.panel);
+
+/** Opens the Filters menu and the bin section, and returns its group. */
+async function openBins(user: ReturnType<typeof userEvent.setup>) {
+  toggleDetails(filterLabels!.panel, true);
+  const name = filterLabels!.control("Bin");
+  await user.click(screen.getByText(name));
+  return screen.findByRole("group", { name });
+}
+
+/** The labels beside the group's boxes, in order. */
+const listed = (group: HTMLElement) =>
+  within(group)
+    .queryAllByRole("checkbox")
+    .map((box) => box.closest("label")!.textContent);
+
+describe("DataTable with value lists from the host", () => {
+  it("lists them in the host's order and reports the whole next list", async () => {
+    const user = userEvent.setup();
+    const onFiltersChange = vi.fn();
+    const qty = { columnId: "qty", type: "range", min: 2 } as const;
+    render(
+      <DataTable
+        {...props}
+        columns={RANGED}
+        state={filteredBy(qty)}
+        server={SERVER}
+        filterValues={listOf("west", "east", "mid")}
+        onFiltersChange={onFiltersChange}
+      />,
+    );
+
+    const group = await openBins(user);
+    expect(listed(group)).toEqual(["west", "east", "mid"]);
+
+    await user.click(within(group).getByRole("checkbox", { name: "east" }));
+    expect(onFiltersChange).toHaveBeenLastCalledWith([
+      bins("east"),
+      { ...qty, max: undefined },
+    ]);
+  });
+
+  it("shows a repeated value as one box", async () => {
+    const user = userEvent.setup();
+    render(
+      <DataTable
+        {...props}
+        server={SERVER}
+        filterValues={listOf("east", "east", "west")}
+      />,
+    );
+
+    expect(listed(await openBins(user))).toEqual(["east", "west"]);
+  });
+
+  it("follows a new list while open and leaves the columns alone", async () => {
+    const user = userEvent.setup();
+    const before = [...RANGED];
+    const table = (values: string[]) => (
+      <DataTable
+        {...props}
+        columns={RANGED}
+        server={SERVER}
+        filterValues={listOf(...values)}
+      />
+    );
+    const { rerender } = render(table(["east", "west"]));
+    const group = await openBins(user);
+
+    rerender(table(["mid", "east"]));
+
+    expect(listed(group)).toEqual(["mid", "east"]);
+    RANGED.forEach((column, index) => expect(column).toBe(before[index]));
+  });
+
+  it("lists a chosen value the list lacks first, so it can be unchecked", async () => {
+    const user = userEvent.setup();
+    const onFiltersChange = vi.fn();
+    render(
+      <DataTable
+        {...props}
+        state={filteredBy(bins("north"))}
+        server={SERVER}
+        filterValues={listOf("east", "west")}
+        onFiltersChange={onFiltersChange}
+      />,
+    );
+
+    const group = await openBins(user);
+    expect(listed(group)).toEqual(["north", "east", "west"]);
+    await user.click(within(group).getByRole("checkbox", { name: "north" }));
+    expect(onFiltersChange).toHaveBeenLastCalledWith([]);
+  });
+
+  it("offers no menu without a list or a range", () => {
+    render(<DataTable {...props} server={SERVER} />);
+
+    expect(filtersMenu()).not.toBeInTheDocument();
+  });
+
+  it("offers only the range section beside a column with no list", () => {
+    render(<DataTable {...props} columns={RANGED} server={SERVER} />);
+    toggleDetails(filterLabels!.panel, true);
+
+    expect(
+      screen.getByText(filterLabels!.control("Quantity")),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(filterLabels!.control("Bin")),
+    ).not.toBeInTheDocument();
+  });
+
+  it("still clears a filter on a column with no list, from its chip", async () => {
+    const user = userEvent.setup();
+    const onFiltersChange = vi.fn();
+    render(
+      <DataTable
+        {...props}
+        state={filteredBy(bins("north"))}
+        server={SERVER}
+        onFiltersChange={onFiltersChange}
+        onHiddenColumnsChange={vi.fn()}
+      />,
+    );
+    expect(filtersMenu()).not.toBeInTheDocument();
+
+    await user.click(button(filterLabels!.clearValues("Bin", ["north"])));
+
+    expect(onFiltersChange).toHaveBeenLastCalledWith([]);
+    expect(
+      screen.getByText(englishTableLabels.columnVisibility!).closest("summary"),
+    ).toHaveFocus();
+  });
+
+  it("shows a chip in a table with no menu and no search box", () => {
+    render(
+      <DataTable
+        {...props}
+        state={filteredBy(bins("north"))}
+        server={SERVER}
+      />,
+    );
+
+    expect(document.querySelector("details")).toBeNull();
+    expect(
+      button(filterLabels!.clearValues("Bin", ["north"])),
+    ).toBeInTheDocument();
+  });
+
+  it("puts a list above the values in the rows without the prop", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <DataTable {...props} filterValues={listOf("east", "west")} />,
+    );
+    const group = await openBins(user);
+    expect(listed(group)).toEqual(["east", "west"]);
+
+    rerender(<DataTable {...props} />);
+    expect(listed(group)).toEqual(["north", "south"]);
+  });
+
+  it("keeps an open menu when the rows go empty without the prop", () => {
+    const { rerender } = render(<DataTable {...props} />);
+    toggleDetails(filterLabels!.panel, true);
+    const menu = filtersMenu()!.closest("details");
+
+    rerender(<DataTable {...props} rows={[]} />);
+
+    expect(filtersMenu()!.closest("details")).toBe(menu);
+    expect(screen.getByText(filterLabels!.control("Bin"))).toBeInTheDocument();
+  });
+
+  it("keeps the section for an empty list, with a chosen value in it", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <DataTable {...props} server={SERVER} filterValues={listOf()} />,
+    );
+    const group = await openBins(user);
+    expect(listed(group)).toEqual([]);
+
+    rerender(
+      <DataTable
+        {...props}
+        state={filteredBy(bins("north"))}
+        server={SERVER}
+        filterValues={listOf()}
+      />,
+    );
+    expect(listed(group)).toEqual(["north"]);
   });
 });

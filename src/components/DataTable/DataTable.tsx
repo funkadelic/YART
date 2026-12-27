@@ -22,7 +22,7 @@ import { TableHead } from "./TableHead.js";
 import { TableBody } from "./TableBody.js";
 import { TableControls } from "./TableControls.js";
 import type { ColumnWidthLabels } from "./ColumnWidthPanel.js";
-import type { FilterLabels } from "./ColumnFilters.js";
+import type { ColumnFilterValues, FilterLabels } from "./ColumnFilters.js";
 import type { SortedColumn, SortLabels } from "./SortPanel.js";
 import { Pagination, type PaginationLabels } from "./Pagination.js";
 import { tableSorts } from "./tableSorts.js";
@@ -33,7 +33,13 @@ import { paginate } from "../paginate.js";
 import { serverView, type ServerMode } from "./serverMode.js";
 import styles from "./DataTable.module.scss";
 
-export type { ColumnWidthLabels, FilterLabels, PaginationLabels, SortLabels };
+export type {
+  ColumnFilterValues,
+  ColumnWidthLabels,
+  FilterLabels,
+  PaginationLabels,
+  SortLabels,
+};
 
 /**
  * The one header row this table renders. ARIA counts it in aria-rowcount and
@@ -132,6 +138,12 @@ export interface DataTableProps<T, Id extends string> {
   /** Shows the filter controls, given a filters label group too. */
   readonly onFiltersChange?:
     ((filters: readonly ColumnFilter<NoInfer<Id>>[]) => void) | undefined;
+  /**
+   * Value lists for a table that does not hold every row. With `server` set, a
+   * value-filtered column without an entry gets no section.
+   */
+  readonly filterValues?:
+    readonly ColumnFilterValues<NoInfer<Id>>[] | undefined;
   readonly loading: boolean;
   // False until the underlying collection has arrived at least once.
   readonly datasetReady: boolean;
@@ -353,6 +365,7 @@ export function DataTable<T, Id extends string>({
   columnWidths,
   onColumnWidthsChange,
   onFiltersChange,
+  filterValues,
   loading,
   datasetReady,
   errorMessage,
@@ -550,7 +563,8 @@ export function DataTable<T, Id extends string>({
       <TableControls
         search={search}
         ready={datasetReady}
-        rows={rows}
+        rows={served ? undefined : rows}
+        filterValues={filterValues}
         columns={columns}
         filters={filters}
         onFiltersChange={onFiltersChange}

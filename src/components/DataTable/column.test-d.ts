@@ -9,6 +9,7 @@
 import { collatorFor } from "../../i18n/format";
 import { columns } from "./column";
 import type { ColumnOptions } from "./column";
+import type { ColumnFilterValues } from "./ColumnFilters";
 import type { ColumnWidths } from "./columnWidths";
 import type { DataTableLabels, DataTableProps } from "./DataTable";
 import type { ServerMode } from "./serverMode";
@@ -215,4 +216,17 @@ export type AssertServerPageIsRequired = Expect<IsRequired<ServerMode, "page">>;
 
 export type AssertServerPageSizeIsRequired = Expect<
   IsRequired<ServerMode, "pageSize">
+>;
+
+/** A table that holds every row reads its own lists, so none is asked for. */
+export type AssertFilterValuesAreOptional = Expect<
+  Not<IsRequired<WidgetTableProps, "filterValues">>
+>;
+
+export type AssertFilterValuesColumnIsRequired = Expect<
+  IsRequired<ColumnFilterValues, "columnId">
+>;
+
+export type AssertFilterValuesListIsRequired = Expect<
+  IsRequired<ColumnFilterValues, "values">
 >;
