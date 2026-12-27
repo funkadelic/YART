@@ -47,6 +47,72 @@ interface TableControlsProps<T, Id extends string> {
   readonly table: HTMLTableElement | null;
 }
 
+interface ColumnsMenuProps<T, Id extends string> extends Pick<
+  TableControlsProps<T, Id>,
+  | "columns"
+  | "hiddenIds"
+  | "visibleColumns"
+  | "widths"
+  | "pinnedId"
+  | "pageRows"
+  | "table"
+> {
+  /** The checkboxes' handler and label, or undefined without them. */
+  readonly visibility:
+    | {
+        readonly change: (hiddenColumnIds: readonly Id[]) => void;
+        readonly label: string;
+      }
+    | undefined;
+  /** The sliders' labels, or undefined without them. */
+  readonly sliders: ColumnWidthLabels | undefined;
+}
+
+/** The checkboxes and the sliders in one menu, named by the first there is. */
+function ColumnsMenu<T, Id extends string>({
+  columns,
+  hiddenIds,
+  visibility,
+  visibleColumns,
+  widths,
+  sliders,
+  pinnedId,
+  pageRows,
+  table,
+}: ColumnsMenuProps<T, Id>) {
+  const label = visibility?.label ?? sliders?.control;
+  if (label === undefined) return null;
+
+  return (
+    <Menu icon={ColumnsIcon} label={label}>
+      {(labelId) => (
+        <>
+          {visibility ? (
+            <ColumnVisibility
+              columns={columns}
+              hiddenIds={hiddenIds}
+              onHiddenColumnsChange={visibility.change}
+              labelledBy={labelId}
+            />
+          ) : null}
+          {sliders ? (
+            <WidthFields
+              columns={visibleColumns}
+              widths={widths}
+              pinnedId={pinnedId}
+              rows={pageRows}
+              table={table}
+              labels={sliders}
+              // Beside the checkboxes, a heading of its own names it.
+              labelledBy={visibility ? undefined : labelId}
+            />
+          ) : null}
+        </>
+      )}
+    </Menu>
+  );
+}
+
 /**
  * The search box and the filter, sort and column menus in one row, and a row of
  * chips while a filter is on. Each menu needs its handler and its labels.
@@ -87,8 +153,7 @@ export function TableControls<T, Id extends string>({
       : undefined;
   const sorting = ready ? several : undefined;
   const sliders = ready ? widthLabels : undefined;
-  const columnsLabel = visibility?.label ?? sliders?.control;
-  const menus = filtering || sorting || columnsLabel !== undefined;
+  const menus = filtering || sorting || visibility || sliders;
   if (!menus && !search) return null;
 
   return (
@@ -132,34 +197,17 @@ export function TableControls<T, Id extends string>({
                 )}
               </Menu>
             ) : null}
-            {columnsLabel === undefined ? null : (
-              <Menu icon={ColumnsIcon} label={columnsLabel}>
-                {(labelId) => (
-                  <>
-                    {visibility ? (
-                      <ColumnVisibility
-                        columns={columns}
-                        hiddenIds={hiddenIds}
-                        onHiddenColumnsChange={visibility.change}
-                        labelledBy={labelId}
-                      />
-                    ) : null}
-                    {sliders ? (
-                      <WidthFields
-                        columns={visibleColumns}
-                        widths={widths}
-                        pinnedId={pinnedId}
-                        rows={pageRows}
-                        table={table}
-                        labels={sliders}
-                        // Beside the checkboxes, a heading of its own names it.
-                        labelledBy={visibility ? undefined : labelId}
-                      />
-                    ) : null}
-                  </>
-                )}
-              </Menu>
-            )}
+            <ColumnsMenu
+              columns={columns}
+              hiddenIds={hiddenIds}
+              visibility={visibility}
+              visibleColumns={visibleColumns}
+              widths={widths}
+              sliders={sliders}
+              pinnedId={pinnedId}
+              pageRows={pageRows}
+              table={table}
+            />
           </div>
         ) : null}
       </div>
