@@ -195,4 +195,4 @@ It does not fetch, cancel, retry or cache. Retries are yours to write, and `erro
 
 `rowCount` is required, so a server that cannot count its matches is not supported.
 
-The demo's [server page](https://funkadelic.github.io/YART/server.html) runs server mode against a mock server.
+The demo's [server page](https://funkadelic.github.io/YART/server.html) runs server mode against a mock server, and [decision record 26](../adr/0026-one-page-from-a-server.md) has the reasoning.
