@@ -10,8 +10,9 @@ import {
 import { ChevronDownIcon } from "../icons.js";
 import styles from "./TableControls.module.scss";
 
-/** What a tap always sends a click to. */
-const CLICKABLE = "a, button, input, label, select, summary, textarea";
+/** What a tap always sends a click to, which a disabled control is not. */
+const CLICKABLE =
+  "a, label, summary, :is(button, input, select, textarea):enabled";
 
 /**
  * Closes an open menu on Escape, and on a click or a keyboard focus outside it.
@@ -119,10 +120,15 @@ export function Menu({ icon: Glyph, label, count = 0, children }: MenuProps) {
 
   useLayoutEffect(() => {
     if (!open) return;
-    const fit = () => fitToRow(menuRef.current!);
+    const menu = menuRef.current!;
+    const fit = () => fitToRow(menu);
     fit();
-    window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
+    if (typeof ResizeObserver === "undefined") return;
+    // The menus too, since a count that changes in one moves the others.
+    const observer = new ResizeObserver(fit);
+    observer.observe(menu.parentElement!);
+    observer.observe(menu.parentElement!.parentElement!);
+    return () => observer.disconnect();
   }, [open]);
 
   useEffect(() => {

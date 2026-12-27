@@ -284,6 +284,25 @@ for (const locale of ["en", "ar-XB"]) {
     }
   });
 
+  test(`an open menu follows its container as it narrows in ${locale}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(WIDE);
+    await load(page, "/", locale);
+    await menus(page).last().locator("> summary").click();
+    const main = page.locator("main");
+
+    await main.evaluate((el) => (el.style.inlineSize = "24rem"));
+
+    await expect
+      .poll(async () => {
+        const own = (await panel(page).boundingBox())!;
+        const host = (await main.boundingBox())!;
+        return own.x >= host.x && own.x + own.width <= host.x + host.width;
+      })
+      .toBe(true);
+  });
+
   for (const viewport of [WIDE, PHONE]) {
     test(`each menu opens over the table at ${viewport.width} px in ${locale}`, async ({
       page,

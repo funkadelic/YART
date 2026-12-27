@@ -7,6 +7,10 @@ import { englishTableLabels } from "../../englishLabels";
 import { collatorFor } from "../../i18n/format";
 import { layOutHeader } from "../../test/headerCells";
 import { required } from "../../test/required";
+import {
+  installResizeObserverStub,
+  resize,
+} from "../../test/resizeObserverStub";
 import { toggleDetails } from "../../test/toggleDetails";
 import { columns } from "./column";
 import { DataTable, type DataTableProps } from "./DataTable";
@@ -75,6 +79,9 @@ function Host({
         onFiltersChange={setFilters}
       />
       <input aria-label="Host field" />
+      <button type="button" disabled>
+        Host disabled
+      </button>
       <button type="button">Host button</button>
     </>
   );
@@ -194,6 +201,12 @@ describe("a table menu", () => {
       false,
     ],
     ["waits for the click of a touch on a button", "touch", outside, true],
+    [
+      "closes for a touch on a disabled control",
+      "touch",
+      () => screen.getByRole("button", { name: "Host disabled" }),
+      false,
+    ],
     ["waits for the click of a mouse", "mouse", () => document.body, true],
     [
       "stays open for a touch inside",
@@ -238,15 +251,20 @@ describe("a table menu", () => {
         });
       },
     );
+    installResizeObserverStub();
     render(<Host />);
     toggleDetails("Sort", true);
-    expect(menu("Sort").className.includes("fitted")).toBe(fitted);
+    const menus = required(menu("Sort").parentElement ?? undefined, "menus");
+    const isFitted = () => menu("Sort").className.includes("fitted");
+    expect(isFitted()).toBe(fitted);
 
-    panel.left = 100;
-    panel.right = 400;
-    fireEvent(window, new Event("resize"));
-
-    expect(menu("Sort").className).not.toContain("fitted");
+    // The row's own size, then a count that moves the button within it.
+    Object.assign(panel, { left: 100, right: 400 });
+    resize(required(menus.parentElement ?? undefined, "row"));
+    expect(isFitted()).toBe(false);
+    Object.assign(panel, { left: 120, right: 420 });
+    resize(menus);
+    expect(isFitted()).toBe(true);
   });
 
   it("closes in a shadow root for keyboard focus, and waits for a tap's click", () => {

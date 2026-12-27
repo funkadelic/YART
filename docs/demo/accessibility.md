@@ -4,7 +4,7 @@
 - Icons are hidden from assistive technology, since the header text already carries the meaning
 - Live regions announce sort changes and result counts
 - With several sorts, `aria-sort` sits on the first sorted header alone, which is what the ARIA specification asks for. The table caption and the sort announcement state the whole order, and the position number in a header is hidden from assistive technology, so the button keeps its column's name
-- The Filters, Sort and Columns menus are native `details` elements. Escape closes one and returns focus to its button, and it closes when keyboard focus leaves it. Inside Filters each column is a closed section, so nobody tabs through one column's values to reach the next
+- The Filters, Sort and Columns menus are native `details` elements. Escape closes one and returns focus to its button, and it closes when keyboard focus leaves it. Inside Filters each column is a section of its own, closed until opened, so the values of a closed one are not in the Tab order
 - The button that clears a filter is named by a sentence containing the text it shows. Pressing it moves focus to the Filters button, since the pressed one goes away
 - The Sort menu is made of labeled native selects
 - Each row reports its position in the whole result set rather than its position on the page

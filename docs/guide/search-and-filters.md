@@ -45,37 +45,37 @@ export function SearchablePartsTable({ parts }: { parts: readonly Part[] }) {
   }, [parts, state.query]);
 
   return (
-    <>
-      <SearchInput
-        value={term}
-        onChange={handleSearch}
-        labels={englishSearchLabels}
-      />
-      <DataTable
-        rows={matching}
-        columns={PART_COLUMNS}
-        getRowId={partId}
-        state={state}
-        onSortChange={(columnId) =>
-          setState((s) => applyTableAction(s, { type: "sort", columnId }))
-        }
-        onPageChange={(page) =>
-          setState((s) => applyTableAction(s, { type: "page", page }))
-        }
-        onPageSizeChange={(pageSize) =>
-          setState((s) => applyTableAction(s, { type: "pageSize", pageSize }))
-        }
-        loading={false}
-        datasetReady
-        errorMessage={null}
-        labels={englishTableLabels}
-      />
-    </>
+    <DataTable
+      search={
+        <SearchInput
+          value={term}
+          onChange={handleSearch}
+          labels={englishSearchLabels}
+        />
+      }
+      rows={matching}
+      columns={PART_COLUMNS}
+      getRowId={partId}
+      state={state}
+      onSortChange={(columnId) =>
+        setState((s) => applyTableAction(s, { type: "sort", columnId }))
+      }
+      onPageChange={(page) =>
+        setState((s) => applyTableAction(s, { type: "page", page }))
+      }
+      onPageSizeChange={(pageSize) =>
+        setState((s) => applyTableAction(s, { type: "pageSize", pageSize }))
+      }
+      loading={false}
+      datasetReady
+      errorMessage={null}
+      labels={englishTableLabels}
+    />
   );
 }
 ```
 
-`term` is what the box shows and `state.query` is the trimmed term the rows are filtered by. `SearchInput` is optional; any input that dispatches a `query` action works. To put the box in one row with the Filters, Sort and Columns menus, pass it to the table as `search` instead of rendering it above. Over a large collection, delay the `query` action with `useDebouncedCallback`, as `DatasetPage` does at 150 ms.
+`term` is what the box shows and `state.query` is the trimmed term the rows are filtered by. `SearchInput` is optional; any input that dispatches a `query` action works. Passed as `search`, the box shares a row with the Filters, Sort and Columns menus. You can also render it anywhere else on the page. Over a large collection, delay the `query` action with `useDebouncedCallback`, as `DatasetPage` does at 150 ms.
 
 ## Filtering columns
 
