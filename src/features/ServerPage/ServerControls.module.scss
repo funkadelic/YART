@@ -3,7 +3,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--yart-space-2) var(--yart-space-3);
+  min-inline-size: 0;
+  margin: 0;
   margin-block-end: var(--yart-space-3);
+  padding: 0;
+  border: 0;
   font-size: var(--yart-font-size-sm);
 }
 
@@ -42,8 +46,4 @@
 .button[aria-disabled="true"] {
   border-style: dashed;
   cursor: default;
-}
-
-.status {
-  margin: 0;
 }

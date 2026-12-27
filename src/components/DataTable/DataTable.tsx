@@ -365,6 +365,54 @@ function useHeldText(text: string, hold: boolean | undefined): string {
 }
 
 /**
+ * Whether to show the loading label. Not decided by loading alone, or a refetch
+ * would replace the table; work over an empty result has nothing else to show.
+ */
+function nothingYet(
+  datasetReady: boolean,
+  working: boolean,
+  total: number,
+): boolean {
+  return !datasetReady || (working && total === 0);
+}
+
+/** What the two live regions could say, and what decides whether they may. */
+interface Announcements {
+  readonly sort: string;
+  readonly results: string;
+  readonly served: boolean;
+  readonly sorting: boolean;
+  readonly loading: boolean;
+  readonly failed: boolean;
+  readonly empty: boolean;
+}
+
+/**
+ * a11y: a server's page holds both announcements until it arrives, so an
+ * unchanged one is not spoken again. A sort that failed stays unannounced.
+ */
+function useAnnouncements({
+  sort,
+  results,
+  served,
+  sorting,
+  loading,
+  failed,
+  empty,
+}: Announcements) {
+  const sortText = useHeldText(
+    sorting ? "" : sort,
+    served ? loading || failed : undefined,
+  );
+  const resultsText = useHeldText(
+    results,
+    // Not over an empty answer, so a second one in a row is still spoken.
+    served ? loading && !failed && !empty : undefined,
+  );
+  return { sortText, resultsText };
+}
+
+/**
  * Renders a collection as a sortable, paginated table, holding nothing itself.
  * Cells come from the descriptors and words from the labels, so nothing here
  * knows which collection it is showing.
@@ -434,9 +482,8 @@ export function DataTable<T, Id extends string>({
   // By value, because a caller may build the list again on every render.
   const laterSorts = laterSortsKey(thenSortBy);
   // A server's rows have to arrive, without an error, before their sort shows.
-  const settled = served
-    ? datasetReady && !loading && errorMessage === null
-    : !sorting;
+  const arrived = datasetReady && !loading && errorMessage === null;
+  const settled = served ? arrived : !sorting;
   useEffect(() => {
     if (settled) reportSortSettled();
   }, [settled, sortColumnId, sortDirection, laterSorts]);
@@ -450,6 +497,9 @@ export function DataTable<T, Id extends string>({
   const pinnedId = pinFirstColumn
     ? firstVisibleId(columns, hiddenIds)
     : undefined;
+  const onTableFocus = pinFirstColumn ? revealFocused : undefined;
+  // a11y: with columns hidden, the table states its full width.
+  const fullWidth = hiddenIds.length > 0 ? columns.length : undefined;
   const visibleColumns = columns.filter(({ id }) => !hiddenIds.includes(id));
   const widths = useColumnWidths({
     columnIds,
@@ -495,22 +545,20 @@ export function DataTable<T, Id extends string>({
     ? ({ role: "region", "aria-labelledby": captionId, tabIndex: 0 } as const)
     : undefined;
 
-  // a11y: a server's page holds both announcements until it arrives, so an
-  // unchanged one is not spoken again. A sort that failed stays unannounced.
-  const sortText = useHeldText(
-    sorting ? "" : sortAnnouncement(labels, sorted, state.hasSorted),
-    served ? loading || errorMessage !== null : undefined,
-  );
-  const resultsText = useHeldText(
-    resultsAnnouncement(
+  const { sortText, resultsText } = useAnnouncements({
+    sort: sortAnnouncement(labels, sorted, state.hasSorted),
+    results: resultsAnnouncement(
       labels,
-      errorMessage === null && !busy && datasetReady,
+      arrived && !sorting,
       view.rows.length,
       view.total,
     ),
-    // Not over an empty answer, so a second one in a row is still spoken.
-    served ? loading && errorMessage === null && !view.empty : undefined,
-  );
+    served,
+    sorting,
+    loading,
+    failed: errorMessage !== null,
+    empty: view.empty,
+  });
 
   // The four views the table can show. The order is the precedence: a failure
   // outranks a pending load, and both outrank a result.
@@ -524,10 +572,7 @@ export function DataTable<T, Id extends string>({
         heldFocus={heldFocus}
       />
     );
-  } else if (!datasetReady || ((sorting || asking) && view.total === 0)) {
-    // Gated on datasetReady. Gating on loading would let the empty-result copy
-    // claim a search matched nothing before one was made. A cold sort with
-    // nothing settled to show reads as loading rather than as no results.
+  } else if (nothingYet(datasetReady, sorting || asking, view.total)) {
     body = <div className={styles.loading}>{labels.loading}</div>;
   } else if (view.empty) {
     body = <div className={styles.noResults}>{labels.empty}</div>;
@@ -549,9 +594,8 @@ export function DataTable<T, Id extends string>({
             ref={tableRef}
             className={styles.table}
             aria-rowcount={view.total + HEADER_ROW_COUNT}
-            onFocus={pinFirstColumn ? revealFocused : undefined}
-            // a11y: with columns hidden, the table states its full width.
-            aria-colcount={hiddenIds.length > 0 ? columns.length : undefined}
+            onFocus={onTableFocus}
+            aria-colcount={fullWidth}
           >
             <caption id={captionId} className={styles.srOnly}>
               {labels.caption(view.total, sortSummary(labels, sorted))}

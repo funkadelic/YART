@@ -65,7 +65,7 @@ interface ColumnsMenuProps<T, Id extends string> extends Pick<
   readonly visibility:
     | {
         readonly change: (hiddenColumnIds: readonly Id[]) => void;
-        readonly label: string;
+        readonly labels: string;
       }
     | undefined;
   /** The sliders' labels, or undefined without them. */
@@ -84,7 +84,7 @@ function ColumnsMenu<T, Id extends string>({
   pageRows,
   table,
 }: ColumnsMenuProps<T, Id>) {
-  const label = visibility?.label ?? sliders?.control;
+  const label = visibility?.labels ?? sliders?.control;
   if (label === undefined) return null;
 
   return (
@@ -117,6 +117,16 @@ function ColumnsMenu<T, Id extends string>({
   );
 }
 
+/** A control's handler beside its labels, once the rows are in and both are given. */
+function control<Change, Labels>(
+  ready: boolean,
+  change: Change | undefined,
+  labels: Labels | undefined,
+) {
+  if (!ready || !change || labels === undefined) return undefined;
+  return { change, labels };
+}
+
 /**
  * The search box and the filter, sort and column menus in one row, and a row of
  * chips while a filter is on. Each menu needs its handler and its labels.
@@ -145,10 +155,7 @@ export function TableControls<T, Id extends string>({
   const controlsRef = useRef<HTMLDivElement>(null);
   const panels = useRef(new Set<PendingBounds>());
 
-  const clearable =
-    ready && onFiltersChange && filterLabels
-      ? { change: onFiltersChange, labels: filterLabels }
-      : undefined;
+  const clearable = control(ready, onFiltersChange, filterLabels);
   const filtering = columns.some((column) =>
     hasSection(column, rows, filterValues),
   )
@@ -156,10 +163,7 @@ export function TableControls<T, Id extends string>({
     : undefined;
   // Apart from the menu, so a filter on a column with no list can be cleared.
   const chips = filters.length > 0 ? clearable : undefined;
-  const visibility =
-    ready && onHiddenColumnsChange && visibilityLabel !== undefined
-      ? { change: onHiddenColumnsChange, label: visibilityLabel }
-      : undefined;
+  const visibility = control(ready, onHiddenColumnsChange, visibilityLabel);
   const sorting = ready ? several : undefined;
   const sliders = ready ? widthLabels : undefined;
   const menus = filtering || sorting || visibility || sliders;

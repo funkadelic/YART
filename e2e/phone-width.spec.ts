@@ -49,7 +49,9 @@ for (const { path, menus } of PAGES) {
         await expect(page.locator("details[open] > div")).toHaveCount(1);
         const nested = await page.locator("details details > summary").all();
         for (const summary of nested) await summary.click();
-        await expect(page.locator("fieldset:visible")).toHaveCount(groups);
+        await expect(
+          page.locator("details[open] fieldset:visible"),
+        ).toHaveCount(groups);
 
         for (const width of PHONE_WIDTHS) {
           await page.setViewportSize({ width, height: PHONE_HEIGHT });

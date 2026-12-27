@@ -24,10 +24,11 @@ async function startMockServer() {
 
 /** Starts the mock server once. A failed start is dropped, so Retry tries again. */
 function startOnce() {
-  return (worker ??= startMockServer().catch((cause: unknown) => {
+  worker ??= startMockServer().catch((cause: unknown) => {
     worker = undefined;
     throw cause;
-  }));
+  });
+  return worker;
 }
 
 /** A request that got no answer to use. */

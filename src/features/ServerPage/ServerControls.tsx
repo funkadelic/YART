@@ -34,7 +34,7 @@ export function ServerControls({
   const { server } = catalog;
 
   return (
-    <div role="group" aria-labelledby={headingId} className={styles.controls}>
+    <fieldset aria-labelledby={headingId} className={styles.controls}>
       <span id={headingId} className={styles.heading}>
         {server.controls}
       </span>
@@ -63,10 +63,8 @@ export function ServerControls({
       >
         {server.failNext}
       </button>
-      {/* a11y: says retries are going on while the table only reads busy. */}
-      <p role="status" className={styles.status}>
-        {server.status(tag, retries, canceled)}
-      </p>
-    </div>
+      {/* a11y: a live region, so retries are heard while the table only reads busy. */}
+      <output>{server.status(tag, retries, canceled)}</output>
+    </fieldset>
   );
 }
