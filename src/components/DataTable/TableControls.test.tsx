@@ -94,6 +94,27 @@ const outside = () => screen.getByRole("button", { name: "Host button" });
 const buttons = () =>
   [...document.querySelectorAll("summary")].map((s) => s.textContent);
 
+describe("the search slot", () => {
+  it("shows before the menus from the first render, and stays the same box", () => {
+    const search = <input aria-label="Search" />;
+    const view = render(
+      <DataTable {...props} search={search} datasetReady={false} />,
+    );
+    const box = screen.getByRole("textbox", { name: "Search" });
+    box.focus();
+    expect(document.querySelector("summary")).toBeNull();
+
+    view.rerender(<DataTable {...props} search={search} />);
+
+    expect(screen.getByRole("textbox", { name: "Search" })).toBe(box);
+    expect(box).toHaveFocus();
+    expect(
+      box.compareDocumentPosition(menu("Filters")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+});
+
 describe("a table menu", () => {
   it("closes on Escape alone, and hands focus back to its button", () => {
     render(<Host />);
@@ -188,6 +209,69 @@ describe("a table menu", () => {
     fireEvent.pointerUp(target(), { pointerType });
 
     expect(menu("Sort").open).toBe(open);
+  });
+
+  it("follows the keyboard again after a press that became a scroll", () => {
+    render(<Host />);
+    toggleDetails("Sort", true);
+    fireEvent.pointerDown(document.body, { pointerType: "touch" });
+    fireEvent.pointerCancel(document.body, { pointerType: "touch" });
+
+    act(() => outside().focus());
+
+    expect(menu("Sort").open).toBe(false);
+  });
+
+  it.each([
+    ["past the row's end", { left: 200, right: 500 }, true],
+    ["past its start", { left: -20, right: 280 }, true],
+    ["inside it", { left: 100, right: 400 }, false],
+  ])("fits a panel that lands %s", (_label, panel, fitted) => {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        const box = this.className.includes("panel")
+          ? panel
+          : { left: 0, right: 400 };
+        return DOMRect.fromRect({
+          x: box.left,
+          width: box.right - box.left,
+        });
+      },
+    );
+    render(<Host />);
+    toggleDetails("Sort", true);
+    expect(menu("Sort").className.includes("fitted")).toBe(fitted);
+
+    panel.left = 100;
+    panel.right = 400;
+    fireEvent(window, new Event("resize"));
+
+    expect(menu("Sort").className).not.toContain("fitted");
+  });
+
+  it("closes in a shadow root for keyboard focus, and waits for a tap's click", () => {
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = host.attachShadow({ mode: "open" });
+    const container = root.appendChild(document.createElement("div"));
+    const view = render(<Host />, { container });
+    const details = required(root.querySelectorAll("details")[1], "Sort");
+    act(() => {
+      details.open = true;
+      details.dispatchEvent(new Event("toggle"));
+    });
+    const button = required(
+      [...root.querySelectorAll("button")].at(-1),
+      "host",
+    );
+
+    fireEvent.pointerDown(button, { pointerType: "touch" });
+    fireEvent.pointerUp(button, { pointerType: "touch" });
+    expect(details.open).toBe(true);
+    act(() => button.focus());
+    expect(details.open).toBe(false);
+
+    view.unmount();
+    host.remove();
   });
 
   it("stays open for a checkbox that goes away as it is pressed", async () => {

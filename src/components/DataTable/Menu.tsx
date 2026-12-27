@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 import { ChevronDownIcon } from "../icons.js";
 import styles from "./TableControls.module.scss";
 
@@ -20,6 +28,8 @@ function closeFromOutside(menu: HTMLDetailsElement): () => void {
 
   /** By path, which still names the menu when it sits in a shadow root. */
   const isInside = (event: Event) => event.composedPath().includes(menu);
+  /** What the event hit, which a shadow root hides from `target`. */
+  const hit = (event: Event) => event.composedPath()[0] as Element;
 
   window.addEventListener(
     "pointerdown",
@@ -39,13 +49,14 @@ function closeFromOutside(menu: HTMLDetailsElement): () => void {
       if (
         event.pointerType === "touch" &&
         !pressedInside &&
-        !(event.target as Element).closest(CLICKABLE)
+        !hit(event).closest(CLICKABLE)
       ) {
         menu.open = false;
       }
     },
     options,
   );
+  window.addEventListener("pointercancel", () => (pressing = false), options);
   window.addEventListener(
     "click",
     (event) => {
@@ -54,16 +65,13 @@ function closeFromOutside(menu: HTMLDetailsElement): () => void {
     },
     options,
   );
-  window.addEventListener(
-    "focusin",
-    (event) => {
-      if (pressing || isInside(event)) return;
-      if ((event.target as Element).matches(":focus-visible")) {
-        menu.open = false;
-      }
-    },
-    options,
-  );
+  const closeOnFocus = (event: Event) => {
+    if (pressing || isInside(event)) return;
+    if (hit(event).matches(":focus-visible")) menu.open = false;
+  };
+  window.addEventListener("focusin", closeOnFocus, options);
+  // Focus moving within a shadow root never reaches the window.
+  menu.getRootNode().addEventListener("focusin", closeOnFocus, options);
   window.addEventListener(
     "keydown",
     (event) => {
@@ -82,7 +90,20 @@ function closeFromOutside(menu: HTMLDetailsElement): () => void {
   return () => listeners.abort();
 }
 
+/** Lines the panel up with the row's end where it would pass the row's edge. */
+function fitToRow(menu: HTMLDetailsElement): void {
+  menu.classList.remove(styles.fitted!);
+  const row = menu.parentElement!.parentElement!.getBoundingClientRect();
+  const panel = menu.lastElementChild!.getBoundingClientRect();
+  menu.classList.toggle(
+    styles.fitted!,
+    panel.right > row.right || panel.left < row.left,
+  );
+}
+
 interface MenuProps {
+  /** The glyph before the label, left out where the row is short of room. */
+  readonly icon: ComponentType<{ readonly className?: string | undefined }>;
   readonly label: string;
   /** How many of what it holds are on. Zero shows nothing. */
   readonly count?: number;
@@ -91,10 +112,18 @@ interface MenuProps {
 }
 
 /** A native disclosure whose panel opens over the table, mounted while open. */
-export function Menu({ label, count = 0, children }: MenuProps) {
+export function Menu({ icon: Glyph, label, count = 0, children }: MenuProps) {
   const labelId = useId();
   const menuRef = useRef<HTMLDetailsElement>(null);
   const [open, setOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const fit = () => fitToRow(menuRef.current!);
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [open]);
 
   useEffect(() => {
     if (open) return closeFromOutside(menuRef.current!);
@@ -107,6 +136,7 @@ export function Menu({ label, count = 0, children }: MenuProps) {
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary className={styles.menuSummary}>
+        <Glyph className={styles.glyph} />
         <span id={labelId}>{label}</span>
         {count > 0 ? <span className={styles.count}>{count}</span> : null}
         <ChevronDownIcon className={styles.icon} />

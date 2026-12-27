@@ -103,3 +103,31 @@ export function LastPageIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** The filter menu, a funnel. */
+export function FilterIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 5h16l-6 7.5V19l-4-2v-4.5z" />
+    </Icon>
+  );
+}
+
+/** The sort menu, one arrow each way. */
+export function SortIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5" />
+    </Icon>
+  );
+}
+
+/** The column menu, a frame split in three. */
+export function ColumnsIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="4" y="5" width="16" height="14" rx="1.5" />
+      <path d="M9.5 5v14M14.5 5v14" />
+    </Icon>
+  );
+}

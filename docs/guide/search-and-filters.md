@@ -75,7 +75,7 @@ export function SearchablePartsTable({ parts }: { parts: readonly Part[] }) {
 }
 ```
 
-`term` is what the box shows and `state.query` is the trimmed term the rows are filtered by. `SearchInput` is optional; any input that dispatches a `query` action works. Over a large collection, delay the `query` action with `useDebouncedCallback`, as `DatasetPage` does at 150 ms.
+`term` is what the box shows and `state.query` is the trimmed term the rows are filtered by. `SearchInput` is optional; any input that dispatches a `query` action works. To put the box in one row with the Filters, Sort and Columns menus, pass it to the table as `search` instead of rendering it above. Over a large collection, delay the `query` action with `useDebouncedCallback`, as `DatasetPage` does at 150 ms.
 
 ## Filtering columns
 

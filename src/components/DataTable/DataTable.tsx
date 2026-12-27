@@ -108,6 +108,8 @@ export interface DataTableProps<T, Id extends string> {
   /** Shows the column control, given a columnVisibility label too. */
   readonly onHiddenColumnsChange?:
     ((hiddenColumnIds: readonly NoInfer<Id>[]) => void) | undefined;
+  /** A search box to show in one row with the menus, before them. */
+  readonly search?: ReactNode;
   /** Keeps the header row in view as the page scrolls, on wide screens. */
   readonly stickyHeader?: boolean | undefined;
   /** Keeps the first visible column in view while the table scrolls sideways. */
@@ -283,6 +285,7 @@ export function DataTable<T, Id extends string>({
   onPageChange,
   onPageSizeChange,
   onHiddenColumnsChange,
+  search,
   stickyHeader,
   pinFirstColumn,
   columnWidths,
@@ -463,26 +466,26 @@ export function DataTable<T, Id extends string>({
 
       {/* a11y: outside the view below, so an empty result neither closes a
           menu nor drops focus from it. */}
-      {datasetReady ? (
-        <TableControls
-          rows={rows}
-          columns={columns}
-          filters={filters}
-          onFiltersChange={onFiltersChange}
-          filterLabels={labels.filters}
-          sorts={sorts}
-          several={several}
-          hiddenIds={hiddenIds}
-          onHiddenColumnsChange={onHiddenColumnsChange}
-          visibilityLabel={labels.columnVisibility}
-          visibleColumns={visibleColumns}
-          widths={widths}
-          widthLabels={widths.panelLabels}
-          pinnedId={pinnedId}
-          pageRows={paginatedData}
-          table={table}
-        />
-      ) : null}
+      <TableControls
+        search={search}
+        ready={datasetReady}
+        rows={rows}
+        columns={columns}
+        filters={filters}
+        onFiltersChange={onFiltersChange}
+        filterLabels={labels.filters}
+        sorts={sorts}
+        several={several}
+        hiddenIds={hiddenIds}
+        onHiddenColumnsChange={onHiddenColumnsChange}
+        visibilityLabel={labels.columnVisibility}
+        visibleColumns={visibleColumns}
+        widths={widths}
+        widthLabels={widths.panelLabels}
+        pinnedId={pinnedId}
+        pageRows={paginatedData}
+        table={table}
+      />
 
       {body}
     </>

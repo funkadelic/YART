@@ -28,7 +28,7 @@ What the two demo pages do. Everything here holds for both, except column filter
 
 ## Menus above the table
 
-- Filters, Sort and Columns sit in one row above the table, and each opens over the table without moving it. The films page has no Filters menu
+- Filters, Sort and Columns sit in one row with the search box, or under it on a phone, and each opens over the table without moving it. The films page has no Filters menu
 - The Filters and Sort buttons show how many filters or sorts are on
 - Escape closes a menu and returns focus to its button. A click outside closes it too, and so does tabbing out
 

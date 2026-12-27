@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import type { Column } from "./column.js";
 import {
   FilterChips,
@@ -9,6 +9,7 @@ import {
 } from "./ColumnFilters.js";
 import { ColumnVisibility } from "./ColumnVisibility.js";
 import { WidthFields, type ColumnWidthLabels } from "./ColumnWidthPanel.js";
+import { ColumnsIcon, FilterIcon, SortIcon } from "../icons.js";
 import { Menu } from "./Menu.js";
 import { SortFields } from "./SortPanel.js";
 import type { ColumnFilter, ColumnSort } from "./tableState.js";
@@ -17,6 +18,10 @@ import type { DrawnWidths } from "./useColumnWidths.js";
 import styles from "./TableControls.module.scss";
 
 interface TableControlsProps<T, Id extends string> {
+  /** The host's search box, which shares the row from the first render on. */
+  readonly search: ReactNode;
+  /** Whether the rows have arrived, which the menus wait for. */
+  readonly ready: boolean;
   /** The rows the value lists are read from, before any filter. */
   readonly rows: readonly T[];
   readonly columns: readonly Column<T, Id>[];
@@ -43,10 +48,12 @@ interface TableControlsProps<T, Id extends string> {
 }
 
 /**
- * The filter, sort and column menus in one row, and a row of chips while a
- * filter is on. Each is there only with its handler and its labels.
+ * The search box and the filter, sort and column menus in one row, and a row of
+ * chips while a filter is on. Each menu needs its handler and its labels.
  */
 export function TableControls<T, Id extends string>({
+  search,
+  ready,
   rows,
   columns,
   filters,
@@ -68,76 +75,93 @@ export function TableControls<T, Id extends string>({
   const panels = useRef(new Set<PendingBounds>());
 
   const filtering =
+    ready &&
     onFiltersChange &&
     filterLabels &&
     columns.some(({ filter }) => filter !== undefined)
       ? { change: onFiltersChange, labels: filterLabels }
       : undefined;
   const visibility =
-    onHiddenColumnsChange && visibilityLabel !== undefined
+    ready && onHiddenColumnsChange && visibilityLabel !== undefined
       ? { change: onHiddenColumnsChange, label: visibilityLabel }
       : undefined;
-  const columnsLabel = visibility?.label ?? widthLabels?.control;
-  if (!filtering && !several && columnsLabel === undefined) return null;
+  const sorting = ready ? several : undefined;
+  const sliders = ready ? widthLabels : undefined;
+  const columnsLabel = visibility?.label ?? sliders?.control;
+  const menus = filtering || sorting || columnsLabel !== undefined;
+  if (!menus && !search) return null;
 
   return (
     <div ref={controlsRef} className={styles.controls}>
-      <div className={styles.menus}>
-        {filtering ? (
-          <Menu label={filtering.labels.panel} count={filters.length}>
-            {() => (
-              <FilterFields
-                rows={rows}
-                columns={columns}
-                filters={filters}
-                onFiltersChange={filtering.change}
-                panels={panels}
-                labels={filtering.labels}
-              />
-            )}
-          </Menu>
-        ) : null}
-        {several ? (
-          <Menu label={several.labels.control} count={sorts.length}>
-            {(labelId) => (
-              <SortFields
-                columns={columns}
-                sorts={sorts}
-                onSortsChange={several.change}
-                labels={several.labels}
-                labelledBy={labelId}
-              />
-            )}
-          </Menu>
-        ) : null}
-        {columnsLabel === undefined ? null : (
-          <Menu label={columnsLabel}>
-            {(labelId) => (
-              <>
-                {visibility ? (
-                  <ColumnVisibility
+      <div className={styles.row}>
+        {search ? <div className={styles.search}>{search}</div> : null}
+        {menus ? (
+          <div className={styles.menus}>
+            {filtering ? (
+              <Menu
+                icon={FilterIcon}
+                label={filtering.labels.panel}
+                count={filters.length}
+              >
+                {() => (
+                  <FilterFields
+                    rows={rows}
                     columns={columns}
-                    hiddenIds={hiddenIds}
-                    onHiddenColumnsChange={visibility.change}
+                    filters={filters}
+                    onFiltersChange={filtering.change}
+                    panels={panels}
+                    labels={filtering.labels}
+                  />
+                )}
+              </Menu>
+            ) : null}
+            {sorting ? (
+              <Menu
+                icon={SortIcon}
+                label={sorting.labels.control}
+                count={sorts.length}
+              >
+                {(labelId) => (
+                  <SortFields
+                    columns={columns}
+                    sorts={sorts}
+                    onSortsChange={sorting.change}
+                    labels={sorting.labels}
                     labelledBy={labelId}
                   />
-                ) : null}
-                {widthLabels ? (
-                  <WidthFields
-                    columns={visibleColumns}
-                    widths={widths}
-                    pinnedId={pinnedId}
-                    rows={pageRows}
-                    table={table}
-                    labels={widthLabels}
-                    // Beside the checkboxes, a heading of its own names it.
-                    labelledBy={visibility ? undefined : labelId}
-                  />
-                ) : null}
-              </>
+                )}
+              </Menu>
+            ) : null}
+            {columnsLabel === undefined ? null : (
+              <Menu icon={ColumnsIcon} label={columnsLabel}>
+                {(labelId) => (
+                  <>
+                    {visibility ? (
+                      <ColumnVisibility
+                        columns={columns}
+                        hiddenIds={hiddenIds}
+                        onHiddenColumnsChange={visibility.change}
+                        labelledBy={labelId}
+                      />
+                    ) : null}
+                    {sliders ? (
+                      <WidthFields
+                        columns={visibleColumns}
+                        widths={widths}
+                        pinnedId={pinnedId}
+                        rows={pageRows}
+                        table={table}
+                        labels={sliders}
+                        // Beside the checkboxes, a heading of its own names it.
+                        labelledBy={visibility ? undefined : labelId}
+                      />
+                    ) : null}
+                  </>
+                )}
+              </Menu>
             )}
-          </Menu>
-        )}
+          </div>
+        ) : null}
       </div>
       {filtering ? (
         <FilterChips

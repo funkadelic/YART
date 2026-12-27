@@ -239,6 +239,51 @@ test.describe("by touch", () => {
 });
 
 for (const locale of ["en", "ar-XB"]) {
+  test(`the search box shares a row with the menus only where they fit in ${locale}`, async ({
+    page,
+  }) => {
+    /** The search box and the last menu's button, by their edges. */
+    const boxes = async () => {
+      const search = await page.locator("main input[type=text]").boundingBox();
+      const last = await menus(page).last().boundingBox();
+      return { search: search!, last: last! };
+    };
+    await page.setViewportSize(WIDE);
+    await load(page, "/", locale);
+
+    const wide = await boxes();
+    expect(wide.last.y).toBe(wide.search.y);
+    expect(wide.last.height).toBe(wide.search.height);
+    expect(wide.last.x > wide.search.x).toBe(locale === "en");
+
+    await page.setViewportSize(PHONE);
+    const phone = await boxes();
+    expect(phone.last.y).toBeGreaterThanOrEqual(
+      phone.search.y + phone.search.height,
+    );
+  });
+
+  test(`a menu stays inside a narrow container on a wide screen in ${locale}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(WIDE);
+    await load(page, "/", locale);
+    await page
+      .locator("main")
+      .evaluate((el) => (el.style.inlineSize = "24rem"));
+
+    for (const menu of await menus(page).all()) {
+      await menu.locator("> summary").click();
+      const fits = await panel(page).evaluate((el) => {
+        const own = el.getBoundingClientRect();
+        const host = document.querySelector("main")!.getBoundingClientRect();
+        return own.left >= host.left && own.right <= host.right;
+      });
+      expect(fits).toBe(true);
+      await page.keyboard.press("Escape");
+    }
+  });
+
   for (const viewport of [WIDE, PHONE]) {
     test(`each menu opens over the table at ${viewport.width} px in ${locale}`, async ({
       page,
