@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.3.0](https://github.com/funkadelic/YART/compare/v0.2.0...v0.3.0) (2026-12-27)
+
+
+### Added
+
+* group the table controls into three menus ([#225](https://github.com/funkadelic/YART/issues/225)) ([774c345](https://github.com/funkadelic/YART/commit/774c34536e89d052358362d81092067681ed6e2d))
+* resize table columns ([#216](https://github.com/funkadelic/YART/issues/216)) ([5b24b43](https://github.com/funkadelic/YART/commit/5b24b43b173fee833555c9d6f35e6a234117370f))
+* sort by several columns ([#217](https://github.com/funkadelic/YART/issues/217)) ([0f93052](https://github.com/funkadelic/YART/commit/0f9305287378015ee760568203f384b8b0520a14))
+
+
+### Fixed
+
+* keep a typed range bound when a press on clear ends elsewhere ([#210](https://github.com/funkadelic/YART/issues/210)) ([47c71e0](https://github.com/funkadelic/YART/commit/47c71e05e449103dd0beecb8005961c533a66f73))
+
+
+### Documentation
+
+* list the pinned column's limits ([#214](https://github.com/funkadelic/YART/issues/214)) ([929dab2](https://github.com/funkadelic/YART/commit/929dab277fbd56d2be3de3cc415c5dcd2344b3c7))
+* publish the guides as a site ([#219](https://github.com/funkadelic/YART/issues/219)) ([31fe801](https://github.com/funkadelic/YART/commit/31fe801acf407d953accc7e6e7a14461c91691bb))
+* say users instead of readers ([#224](https://github.com/funkadelic/YART/issues/224)) ([2273946](https://github.com/funkadelic/YART/commit/2273946293b552f1a1372bd92d95688c15d90bea))
+* split the README into guides under docs/ ([#218](https://github.com/funkadelic/YART/issues/218)) ([6990bff](https://github.com/funkadelic/YART/commit/6990bfff2c820caba44c3e3e7f5748a087c0b2aa))
+
 ## [0.2.0](https://github.com/funkadelic/YART/compare/v0.1.4...v0.2.0) (2026-12-26)
 
 ### What's new
