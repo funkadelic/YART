@@ -27,6 +27,29 @@ const ORDRE: Readonly<Record<SortedDirection, string>> = {
 /** U+202F, as an escape: inline it is indistinguishable from a space. */
 const NARROW_NO_BREAK_SPACE = "\u202F";
 
+/** Une colonne et les valeurs retenues par son filtre. */
+function valeursDeFiltre(
+  tag: string,
+  columnLabel: string,
+  values: readonly string[],
+): string {
+  return `${columnLabel}${NARROW_NO_BREAK_SPACE}: ${listFormatFor(tag).format(values)}`;
+}
+
+/** Une colonne et les bornes retenues par son filtre. */
+function plageDeFiltre(
+  tag: string,
+  columnLabel: string,
+  min: number | undefined,
+  max: number | undefined,
+): string {
+  return `${columnLabel}${NARROW_NO_BREAK_SPACE}: ${selectRange(tag, min, max, {
+    atLeast: (low) => `${low} ou plus`,
+    atMost: (high) => `${high} ou moins`,
+    between: (low, high) => `de ${low} à ${high}`,
+  })}`;
+}
+
 /** Plusieurs tris en une seule phrase, le premier en tête. */
 function listeDeTri(sorts: readonly SortedColumn[]): string {
   return sorts
@@ -102,31 +125,23 @@ export const fr = {
     widthSize: (tag: string, pixels: number) =>
       `${numberFormatFor(tag).format(pixels)} pixels`,
     resetWidths: "Réinitialiser la largeur des colonnes",
+    filterPanel: "Filtres",
     filterControl: (columnLabel: string) => `Filtrer par ${columnLabel}`,
     filterFind: "Rechercher une valeur",
     filterBlank: "(vide)",
+    filterValues: valeursDeFiltre,
+    filterRange: plageDeFiltre,
     clearValues: (
       tag: string,
       columnLabel: string,
       values: readonly string[],
-    ) =>
-      `Effacer ${columnLabel}${NARROW_NO_BREAK_SPACE}: ${listFormatFor(tag).format(values)}`,
+    ) => `Effacer ${valeursDeFiltre(tag, columnLabel, values)}`,
     clearRange: (
       tag: string,
       columnLabel: string,
       min: number | undefined,
       max: number | undefined,
-    ) =>
-      `Effacer ${columnLabel}${NARROW_NO_BREAK_SPACE}: ${selectRange(
-        tag,
-        min,
-        max,
-        {
-          atLeast: (low) => `${low} ou plus`,
-          atMost: (high) => `${high} ou moins`,
-          between: (low, high) => `de ${low} à ${high}`,
-        },
-      )}`,
+    ) => `Effacer ${plageDeFiltre(tag, columnLabel, min, max)}`,
     filterMinimum: "Minimum",
     filterMaximum: "Maximum",
     clearAll: "Effacer tous les filtres",

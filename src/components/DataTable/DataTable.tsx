@@ -20,13 +20,10 @@ import {
 } from "./tableState.js";
 import { TableHead } from "./TableHead.js";
 import { TableBody } from "./TableBody.js";
-import { ColumnVisibility } from "./ColumnVisibility.js";
-import {
-  ColumnWidthPanel,
-  type ColumnWidthLabels,
-} from "./ColumnWidthPanel.js";
-import { ColumnFilters, type FilterLabels } from "./ColumnFilters.js";
-import { SortPanel, type SortedColumn, type SortLabels } from "./SortPanel.js";
+import { TableControls } from "./TableControls.js";
+import type { ColumnWidthLabels } from "./ColumnWidthPanel.js";
+import type { FilterLabels } from "./ColumnFilters.js";
+import type { SortedColumn, SortLabels } from "./SortPanel.js";
 import { Pagination, type PaginationLabels } from "./Pagination.js";
 import { tableSorts } from "./tableSorts.js";
 import { useColumnWidths } from "./useColumnWidths.js";
@@ -464,39 +461,28 @@ export function DataTable<T, Id extends string>({
         )}
       </div>
 
-      {/* a11y: outside the view below, so an empty result neither closes the
-          control nor drops focus from it. */}
-      <ColumnVisibility
-        columns={columns}
-        hiddenIds={hiddenIds}
-        onHiddenColumnsChange={onHiddenColumnsChange}
-        datasetReady={datasetReady}
-        label={labels.columnVisibility}
-      />
-      <SortPanel
-        columns={columns}
-        sorts={sorts}
-        onSortsChange={several?.change}
-        datasetReady={datasetReady}
-        labels={several?.labels}
-      />
-      <ColumnFilters
-        rows={rows}
-        columns={columns}
-        filters={filters}
-        onFiltersChange={onFiltersChange}
-        datasetReady={datasetReady}
-        labels={labels.filters}
-      />
-      <ColumnWidthPanel
-        columns={visibleColumns}
-        widths={widths}
-        pinnedId={pinnedId}
-        rows={paginatedData}
-        table={table}
-        datasetReady={datasetReady}
-        labels={widths.panelLabels}
-      />
+      {/* a11y: outside the view below, so an empty result neither closes a
+          menu nor drops focus from it. */}
+      {datasetReady ? (
+        <TableControls
+          rows={rows}
+          columns={columns}
+          filters={filters}
+          onFiltersChange={onFiltersChange}
+          filterLabels={labels.filters}
+          sorts={sorts}
+          several={several}
+          hiddenIds={hiddenIds}
+          onHiddenColumnsChange={onHiddenColumnsChange}
+          visibilityLabel={labels.columnVisibility}
+          visibleColumns={visibleColumns}
+          widths={widths}
+          widthLabels={widths.panelLabels}
+          pinnedId={pinnedId}
+          pageRows={paginatedData}
+          table={table}
+        />
+      ) : null}
 
       {body}
     </>

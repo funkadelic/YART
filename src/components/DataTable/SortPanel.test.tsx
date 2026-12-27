@@ -84,7 +84,7 @@ function Harness({
 /** Opens the panel and returns a user for it, once the toggle lands. */
 const open = async () => {
   const user = userEvent.setup({ delay: null });
-  await user.click(screen.getByText("Sort", { selector: "summary" }));
+  await user.click(screen.getByText("Sort"));
   await screen.findByRole("group", { name: "Sort" });
   return user;
 };
@@ -129,7 +129,7 @@ describe("SortPanel", () => {
     expect(container.querySelector("details")).toBeNull();
   });
 
-  it("sits after the column control and before the filters", () => {
+  it("sits after the filters and before the column menu", () => {
     const filtering = columns<Part>(collatorFor("en-US"));
     render(
       <DataTable
@@ -147,7 +147,7 @@ describe("SortPanel", () => {
 
     expect(
       [...document.querySelectorAll("summary")].map((s) => s.textContent),
-    ).toEqual(["Columns", "Sort", "Filter by Bin"]);
+    ).toEqual(["Filters", "Sort2", "Columns"]);
   });
 
   it("shows a row per sort and one empty row after them", async () => {

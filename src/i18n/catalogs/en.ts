@@ -30,6 +30,29 @@ const DIRECTION: Readonly<Record<SortedDirection, string>> = {
   desc: "descending",
 };
 
+/** A column and the values it is filtered to. */
+function filterValues(
+  tag: string,
+  columnLabel: string,
+  values: readonly string[],
+): string {
+  return `${columnLabel}: ${listFormatFor(tag).format(values)}`;
+}
+
+/** A column and the bounds it is filtered to. */
+function filterRange(
+  tag: string,
+  columnLabel: string,
+  min: number | undefined,
+  max: number | undefined,
+): string {
+  return `${columnLabel}: ${selectRange(tag, min, max, {
+    atLeast: (low) => `${low} or more`,
+    atMost: (high) => `${high} or less`,
+    between: (low, high) => `${low} to ${high}`,
+  })}`;
+}
+
 /** Several sorts as one phrase, first sort first. */
 function sortList(sorts: readonly SortedColumn[]): string {
   return sorts
@@ -141,25 +164,23 @@ export const en = {
     widthSize: (tag: string, pixels: number) =>
       `${numberFormatFor(tag).format(pixels)} pixels`,
     resetWidths: "Reset column widths",
+    filterPanel: "Filters",
     filterControl: (columnLabel: string) => `Filter by ${columnLabel}`,
     filterFind: "Find a value",
     filterBlank: "(blank)",
+    filterValues,
+    filterRange,
     clearValues: (
       tag: string,
       columnLabel: string,
       values: readonly string[],
-    ) => `Clear ${columnLabel}: ${listFormatFor(tag).format(values)}`,
+    ) => `Clear ${filterValues(tag, columnLabel, values)}`,
     clearRange: (
       tag: string,
       columnLabel: string,
       min: number | undefined,
       max: number | undefined,
-    ) =>
-      `Clear ${columnLabel}: ${selectRange(tag, min, max, {
-        atLeast: (low) => `${low} or more`,
-        atMost: (high) => `${high} or less`,
-        between: (low, high) => `${low} to ${high}`,
-      })}`,
+    ) => `Clear ${filterRange(tag, columnLabel, min, max)}`,
     filterMinimum: "Minimum",
     filterMaximum: "Maximum",
     clearAll: "Clear all filters",

@@ -56,6 +56,16 @@ export function ChevronDownIcon(props: IconProps) {
   );
 }
 
+/** Ends a control that removes something. */
+export function CloseIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M7 7l10 10" />
+      <path d="M17 7L7 17" />
+    </Icon>
+  );
+}
+
 /** The previous-page control. */
 export function ChevronLeftIcon(props: IconProps) {
   return (

@@ -9,7 +9,7 @@ import {
 } from "./tableState.js";
 
 /** Several sorts, for a table that can show and change them. */
-interface SeveralSorts<Id extends string> {
+export interface SeveralSorts<Id extends string> {
   readonly labels: SortLabels;
   readonly change: (sorts: readonly ColumnSort<Id>[]) => void;
   /** Takes a Shift+click. */

@@ -274,6 +274,15 @@ describe("buildTableLabels filters", () => {
     expect(filters.clearValues("Pays", ["Japon"])).toBe(
       "Effacer Pays\u202F: Japon",
     );
+    expect(filters.values("Pays", ["Japon"])).toBe("Pays\u202F: Japon");
+    expect(filters.range("Population", 1000000, undefined)).toBe(
+      fr.common.filterRange("fr-FR", "Population", 1000000, undefined),
+    );
+    expect([
+      filtersOf(en, "en-US").panel,
+      filtersOf(es, "es-ES").panel,
+      filters.panel,
+    ]).toEqual(["Filters", "Filtros", "Filtres"]);
     expect(filters.clearRange("Population", 1000000, undefined)).toBe(
       fr.common.clearRange("fr-FR", "Population", 1000000, undefined),
     );

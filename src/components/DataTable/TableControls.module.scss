@@ -1,0 +1,194 @@
+.controls,
+.slider {
+  display: flex;
+  flex-direction: column;
+}
+
+.controls {
+  gap: var(--yart-space-2);
+  margin-block-end: var(--yart-space-3);
+}
+
+// Flex also drops a summary's native marker, except in Safari.
+.menus,
+.chips,
+.menuSummary,
+.sectionSummary,
+.chip,
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--yart-space-2);
+}
+
+.menus,
+.chips {
+  flex-wrap: wrap;
+}
+
+// On a phone the panel is placed against the row instead of its button.
+.menus,
+.menu {
+  position: relative;
+}
+
+// The fields too, because the browser's dark fill leaves a border short of 3:1.
+.menuSummary,
+.reset,
+.chip,
+.field,
+.panel {
+  box-sizing: border-box;
+  color: var(--yart-color-text);
+  background-color: var(--yart-color-surface-raised);
+  border: 1px solid var(--yart-color-border-strong);
+  border-radius: var(--yart-radius-sm);
+}
+
+// Font properties too, so the buttons match the summaries beside them.
+.menuSummary,
+.reset,
+.chip,
+.clearAll {
+  max-inline-size: 100%;
+  font-family: inherit;
+  font-size: var(--yart-font-size-sm);
+  line-height: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  // No double-tap wait, so a tap's click lands before a held bound applies.
+  touch-action: manipulation;
+}
+
+.menuSummary,
+.reset,
+.field {
+  padding: var(--yart-space-1-5) var(--yart-space-3);
+}
+
+.menuSummary:hover,
+.reset:hover,
+.chip:hover {
+  background-color: var(--yart-color-surface-hover);
+}
+
+.controls summary::-webkit-details-marker {
+  display: none;
+}
+
+.icon {
+  flex-shrink: 0;
+}
+
+.count,
+.heading {
+  font-weight: 600;
+}
+
+.count {
+  color: var(--yart-color-accent);
+}
+
+// Over the table, whose own stacking stays at 1 or inside its scroller. Forced
+// colors drops the shadow and keeps the border.
+.panel {
+  position: absolute;
+  inset-block-start: calc(100% + var(--yart-space-1));
+  inset-inline-start: 0;
+  z-index: 2;
+  inline-size: 20rem;
+  padding: var(--yart-space-3);
+  font-size: var(--yart-font-size-sm);
+  box-shadow: 0 0.25rem 1rem
+    light-dark(var(--yart-color-border-strong), var(--yart-color-surface));
+}
+
+// The browser's default minimum stops a fieldset shrinking on a phone.
+.fields,
+.heading {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fields + .fields {
+  margin-block-start: var(--yart-space-4);
+}
+
+.heading,
+.field,
+.slider {
+  margin-block-end: var(--yart-space-2);
+}
+
+.section + .section {
+  border-block-start: 1px solid var(--yart-color-rule);
+}
+
+.sectionSummary {
+  justify-content: space-between;
+  padding-block: var(--yart-space-2);
+  cursor: pointer;
+}
+
+.field {
+  inline-size: 100%;
+  font: inherit;
+
+  &::placeholder {
+    color: var(--yart-color-text-muted);
+  }
+}
+
+.bounds {
+  display: flex;
+  gap: var(--yart-space-2);
+}
+
+.bound {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+// The padding keeps a focus ring clear of the scroll edge.
+.list {
+  max-block-size: 15rem;
+  overflow-y: auto;
+  padding: var(--yart-space-1);
+}
+
+// a11y: the smallest target size, which a bare range input falls short of.
+.slider > input,
+.chip,
+.clearAll {
+  min-block-size: 24px;
+}
+
+.chip,
+.clearAll {
+  padding: var(--yart-space-1) var(--yart-space-2);
+}
+
+.chipText {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.clearAll {
+  color: var(--yart-color-text);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+}
+
+@media (width <= 768px) {
+  .menu {
+    position: static;
+  }
+
+  .panel {
+    max-inline-size: 100%;
+  }
+}

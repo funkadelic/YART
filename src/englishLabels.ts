@@ -1,4 +1,7 @@
-import type { DataTableLabels } from "./components/DataTable/DataTable.js";
+import type {
+  DataTableLabels,
+  FilterLabels,
+} from "./components/DataTable/DataTable.js";
 import type { SortDirection } from "./components/DataTable/tableState.js";
 import type { SearchInputLabels } from "./components/SearchInput.js";
 import {
@@ -35,6 +38,18 @@ function count(value: number): string {
   return numberFormatFor(TAG).format(value);
 }
 
+/** A column and the values it is filtered to. */
+const filterValues: FilterLabels["values"] = (columnLabel, values) =>
+  `${columnLabel}: ${listFormatFor(TAG).format(values)}`;
+
+/** A column and the bounds it is filtered to. */
+const filterRange: FilterLabels["range"] = (columnLabel, min, max) =>
+  `${columnLabel}: ${selectRange(TAG, min, max, {
+    atLeast: (low) => `${low} or more`,
+    atMost: (high) => `${high} or less`,
+    between: (low, high) => `${low} to ${high}`,
+  })}`;
+
 /** English table copy. Spread it and override the entries you need. */
 export const englishTableLabels: DataTableLabels = {
   loading: "Loading...",
@@ -52,17 +67,16 @@ export const englishTableLabels: DataTableLabels = {
   unsorted: "not sorted",
   columnVisibility: "Columns",
   filters: {
+    panel: "Filters",
     control: (columnLabel) => `Filter by ${columnLabel}`,
     find: "Find a value",
     blank: "(blank)",
+    values: filterValues,
+    range: filterRange,
     clearValues: (columnLabel, values) =>
-      `Clear ${columnLabel}: ${listFormatFor(TAG).format(values)}`,
+      `Clear ${filterValues(columnLabel, values)}`,
     clearRange: (columnLabel, min, max) =>
-      `Clear ${columnLabel}: ${selectRange(TAG, min, max, {
-        atLeast: (low) => `${low} or more`,
-        atMost: (high) => `${high} or less`,
-        between: (low, high) => `${low} to ${high}`,
-      })}`,
+      `Clear ${filterRange(columnLabel, min, max)}`,
     minimum: "Minimum",
     maximum: "Maximum",
     clearAll: "Clear all filters",

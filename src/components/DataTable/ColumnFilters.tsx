@@ -6,7 +6,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type MouseEvent,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -14,22 +13,33 @@ import type { Column } from "./column.js";
 import { activeFilters, distinctValues } from "./filterRows.js";
 import type { ColumnFilter } from "./tableState.js";
 import { useDebouncedCallback } from "../../hooks/useDebouncedCallback.js";
-import styles from "./ColumnFilters.module.scss";
+import { ChevronDownIcon, CloseIcon } from "../icons.js";
+import styles from "./TableControls.module.scss";
 
 /** The strings of the filter controls. */
 export interface FilterLabels {
+  /** Names the menu that holds every column's filter. */
+  readonly panel: string;
   /** Names the disclosure that filters one column. */
   readonly control: (columnLabel: string) => string;
   /** Names the box that narrows a long list of values. */
   readonly find: string;
   /** Stands for the empty value, which its cell shows as nothing. */
   readonly blank: string;
-  /** Says which values are chosen, on the button that clears them. */
+  /** Says which values are chosen, as the text of the button that clears them. */
+  readonly values: (columnLabel: string, values: readonly string[]) => string;
+  /** Says which bounds are set, at least one, as the text of the same button. */
+  readonly range: (
+    columnLabel: string,
+    min: number | undefined,
+    max: number | undefined,
+  ) => string;
+  /** Names the button that clears a column's values, containing their text. */
   readonly clearValues: (
     columnLabel: string,
     values: readonly string[],
   ) => string;
-  /** Says which bounds are set, at least one, on the button that clears them. */
+  /** Names the button that clears a column's bounds, containing their text. */
   readonly clearRange: (
     columnLabel: string,
     min: number | undefined,
@@ -62,7 +72,7 @@ function listsValues<T, Id extends string>(
 }
 
 /** Focuses the first disclosure inside, before a pressed control removes itself. */
-function focusSummary(scope: Element | null): void {
+export function focusSummary(scope: Element | null): void {
   scope?.querySelector("summary")?.focus();
 }
 
@@ -72,18 +82,19 @@ interface DisclosureProps {
   readonly children: (summaryId: string) => ReactNode;
 }
 
-/** A native disclosure whose panel mounts only while it is open. */
-export function Disclosure({ label, children }: DisclosureProps) {
+/** One column's native disclosure, whose fields mount only while it is open. */
+function Disclosure({ label, children }: DisclosureProps) {
   const summaryId = useId();
   const [open, setOpen] = useState(false);
 
   return (
     <details
-      className={styles.control}
+      className={styles.section}
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary id={summaryId} className={styles.summary}>
+      <summary id={summaryId} className={styles.sectionSummary}>
         {label}
+        <ChevronDownIcon className={styles.icon} />
       </summary>
       {open ? children(summaryId) : null}
     </details>
@@ -121,7 +132,7 @@ function ValueList({
   );
 
   return (
-    <fieldset className={styles.panel} aria-labelledby={labelledBy}>
+    <fieldset className={styles.fields} aria-labelledby={labelledBy}>
       {narrows ? (
         <input
           type="search"
@@ -216,7 +227,7 @@ function writeBounds(
 }
 
 /** What a clear button does to a bound that has not applied yet. */
-interface PendingBounds {
+export interface PendingBounds {
   /** Keeps it from applying until the pointer is released. */
   readonly hold: () => void;
   /** Puts back the bounds that apply. */
@@ -328,7 +339,7 @@ function RangeFields({
   ];
 
   return (
-    <fieldset className={styles.panel} aria-labelledby={labelledBy}>
+    <fieldset className={styles.fields} aria-labelledby={labelledBy}>
       <div className={styles.bounds}>
         {fields.map(({ end, ref, label, initial }) => (
           <label key={end} className={styles.bound}>
@@ -350,155 +361,142 @@ function RangeFields({
   );
 }
 
-/** The clear button's text for one column's filter. */
-function clearLabel<Id extends string>(
+/** A filter as its chip shows it, and the sentence that names the chip. */
+function chipLabels<Id extends string>(
   labels: FilterLabels,
   columnLabel: string,
   filter: ColumnFilter<Id>,
-): string {
+): { readonly text: string; readonly name: string } {
   if (filter.type === "range") {
-    return labels.clearRange(columnLabel, filter.min, filter.max);
+    const { min, max } = filter;
+    return {
+      text: labels.range(columnLabel, min, max),
+      name: labels.clearRange(columnLabel, min, max),
+    };
   }
   const values = filter.values.map((value) =>
     value === "" ? labels.blank : value,
   );
-  return labels.clearValues(columnLabel, values);
+  return {
+    text: labels.values(columnLabel, values),
+    name: labels.clearValues(columnLabel, values),
+  };
 }
 
-interface FilterPartProps<T, Id extends string> {
-  readonly rows: readonly T[];
-  readonly column: Column<T, Id>;
-  readonly filter: ColumnFilter<Id> | undefined;
-  /** Replaces this column's filter with one that may be empty. */
-  readonly onChange: (filter: ColumnFilter<Id>) => void;
-  readonly onClear: (event: MouseEvent<HTMLButtonElement>) => void;
-  readonly panels: Panels;
-  readonly labels: FilterLabels;
-}
-
-/** One column's disclosure, and its clear button while the filter is on. */
-function FilterPart<T, Id extends string>({
-  rows,
-  column,
-  filter,
-  onChange,
-  onClear,
-  panels,
-  labels,
-}: FilterPartProps<T, Id>) {
-  const bounds = filter?.type === "range" ? filter : undefined;
-
-  return (
-    <div className={styles.part}>
-      {listsValues(column) ? (
-        <ValuesDisclosure
-          rows={rows}
-          column={column}
-          chosen={filter?.type === "values" ? filter.values : []}
-          onChange={(values) =>
-            onChange({ columnId: column.id, type: "values", values })
-          }
-          labels={labels}
-        />
-      ) : (
-        <Disclosure label={labels.control(column.label)}>
-          {(summaryId) => (
-            <RangeFields
-              min={bounds?.min}
-              max={bounds?.max}
-              onChange={(next) =>
-                onChange({ columnId: column.id, type: "range", ...next })
-              }
-              labelledBy={summaryId}
-              labels={labels}
-              panels={panels}
-            />
-          )}
-        </Disclosure>
-      )}
-      {filter ? (
-        <button
-          type="button"
-          className={styles.clear}
-          // Held through the press, so no pending bound moves the button.
-          onPointerDown={() => holdPending(panels)}
-          onClick={onClear}
-        >
-          {clearLabel(labels, column.label, filter)}
-        </button>
-      ) : null}
-    </div>
-  );
-}
-
-interface ColumnFiltersProps<T, Id extends string> {
+interface FilterFieldsProps<T, Id extends string> {
   readonly rows: readonly T[];
   readonly columns: readonly Column<T, Id>[];
   /** The filters that apply, as activeFilters gives them. */
   readonly filters: readonly ColumnFilter<Id>[];
-  readonly onFiltersChange:
-    ((filters: readonly ColumnFilter<Id>[]) => void) | undefined;
-  readonly datasetReady: boolean;
-  readonly labels: FilterLabels | undefined;
+  readonly onFiltersChange: (filters: readonly ColumnFilter<Id>[]) => void;
+  readonly panels: Panels;
+  readonly labels: FilterLabels;
 }
 
 /**
- * One disclosure per column that declares a filter, hidden columns included,
- * each followed by a button that says what is on and clears it. Nothing until
- * the rows have arrived and both the handler and the labels are there.
+ * One disclosure per column that declares a filter, hidden columns included, so
+ * nobody tabs through one column's values to reach the next.
  */
-export function ColumnFilters<T, Id extends string>({
+export function FilterFields<T, Id extends string>({
   rows,
   columns,
   filters,
   onFiltersChange,
-  datasetReady,
+  panels,
   labels,
-}: ColumnFiltersProps<T, Id>) {
-  const panels = useRef(new Set<PendingBounds>());
-  const filterable = columns.filter((column) => column.filter !== undefined);
-  if (!datasetReady || !onFiltersChange || !labels || filterable.length === 0) {
-    return null;
-  }
+}: FilterFieldsProps<T, Id>) {
+  /** Replaces one column's filter with one that may be empty. */
+  const replace = (next: ColumnFilter<Id>) =>
+    onFiltersChange(
+      activeFilters(columns, [
+        ...filters.filter(({ columnId }) => columnId !== next.columnId),
+        next,
+      ]),
+    );
 
-  /** Reports the whole next list, never with an empty filter in it. */
-  const report = (next: readonly ColumnFilter<Id>[]) =>
-    onFiltersChange(activeFilters(columns, next));
-  const without = (columnId: Id) =>
-    filters.filter((filter) => filter.columnId !== columnId);
-
-  /** Clears one column, or all, after moving focus off the pressed button. */
-  const clear = (
-    event: MouseEvent<HTMLButtonElement>,
-    next: readonly ColumnFilter<Id>[],
-  ) => {
-    dropPending(panels);
-    // The button's parent is its column's part, or the whole row for all.
-    focusSummary(event.currentTarget.parentElement);
-    report(next);
-  };
-
-  return (
-    <div className={styles.filters}>
-      {filterable.map((column) => (
-        <FilterPart
-          key={column.id}
+  return columns.map((column) => {
+    if (column.filter === undefined) return null;
+    const { id: columnId } = column;
+    const filter = filters.find((one) => one.columnId === columnId);
+    if (listsValues(column)) {
+      return (
+        <ValuesDisclosure
+          key={columnId}
           rows={rows}
           column={column}
-          filter={filters.find(({ columnId }) => columnId === column.id)}
-          onChange={(filter) => report([...without(column.id), filter])}
-          onClear={(event) => clear(event, without(column.id))}
-          panels={panels}
+          chosen={filter?.type === "values" ? filter.values : []}
+          onChange={(values) => replace({ columnId, type: "values", values })}
           labels={labels}
         />
-      ))}
+      );
+    }
+    const bounds = filter?.type === "range" ? filter : undefined;
+    return (
+      <Disclosure key={columnId} label={labels.control(column.label)}>
+        {(summaryId) => (
+          <RangeFields
+            min={bounds?.min}
+            max={bounds?.max}
+            onChange={(next) => replace({ columnId, type: "range", ...next })}
+            labelledBy={summaryId}
+            labels={labels}
+            panels={panels}
+          />
+        )}
+      </Disclosure>
+    );
+  });
+}
+
+interface FilterChipsProps<T, Id extends string> extends Pick<
+  FilterFieldsProps<T, Id>,
+  "columns" | "filters" | "panels" | "labels"
+> {
+  /** Takes the filters left once a button is pressed. */
+  readonly onClear: (filters: readonly ColumnFilter<Id>[]) => void;
+}
+
+/** One button per filter that is on, and one for all of them from two on. */
+export function FilterChips<T, Id extends string>({
+  columns,
+  filters,
+  onClear,
+  panels,
+  labels,
+}: FilterChipsProps<T, Id>) {
+  if (filters.length === 0) return null;
+
+  /** What every button here does, given the filters it leaves. */
+  const clears = (left: readonly ColumnFilter<Id>[]) => ({
+    // Held through the press, so no pending bound moves the button.
+    onPointerDown: () => holdPending(panels),
+    onClick: () => {
+      dropPending(panels);
+      onClear(left);
+    },
+  });
+
+  return (
+    <div className={styles.chips}>
+      {filters.map((filter) => {
+        // Active filters are all on known columns.
+        const column = columns.find(({ id }) => id === filter.columnId)!;
+        const { text, name } = chipLabels(labels, column.label, filter);
+        return (
+          <button
+            key={column.id}
+            type="button"
+            className={styles.chip}
+            aria-label={name}
+            {...clears(filters.filter((other) => other !== filter))}
+          >
+            <span className={styles.chipText}>{text}</span>
+            <CloseIcon className={styles.icon} />
+          </button>
+        );
+      })}
       {filters.length > 1 ? (
-        <button
-          type="button"
-          className={styles.clear}
-          onPointerDown={() => holdPending(panels)}
-          onClick={(event) => clear(event, [])}
-        >
+        <button type="button" className={styles.clearAll} {...clears([])}>
           {labels.clearAll}
         </button>
       ) : null}
