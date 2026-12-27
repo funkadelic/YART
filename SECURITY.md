@@ -2,7 +2,7 @@
 
 ## Scope
 
-YART is a client-only static bundle. It has no server, no database, no authentication, no cookies, and no runtime configuration. The only request it makes is for its own dataset asset, served from the same origin as the page. There is no user data to expose and nothing to log into.
+YART is a client-only static bundle. It has no server, no database, no authentication, no cookies, and no runtime configuration. The requests its pages make for data go to their own origin. Each page fetches its dataset asset, and the server page also asks for `./api/films`, which a service worker scoped to that page answers, so the request never leaves the browser. There is no user data to expose and nothing to log into.
 
 The documentation pages under `/docs/` are built separately and contact other servers. Each page asks GitHub's API for the repository's release, star and fork counts, and a page with a diagram loads Mermaid from unpkg.
 

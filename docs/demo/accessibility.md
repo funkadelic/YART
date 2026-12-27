@@ -3,6 +3,10 @@
 - Sorting is a real button inside each column header, so Enter and Space work without a mouse, and the button is named for its column alone so a press does not re-announce the whole control
 - Icons are hidden from assistive technology, since the header text already carries the meaning
 - Live regions announce sort changes and result counts
+- While a page from a server is on its way, the table is marked busy and both announcements wait for the rows. One that comes back unchanged leaves its live region as it was, so paging does not write the count again
+- When a page from a server fails while focus is in the table or its page controls, focus moves to the "Try again" button. On the server page, pressing it puts focus in the search box, since the button goes away
+- The server page's "Fail the next request" is a toggle button. While a request carries the failure it is marked `aria-disabled` rather than disabled, so focus stays on it
+- The server page's status line is a live region, so retries are reported while the table only reads as busy
 - With several sorts, `aria-sort` sits on the first sorted header alone, which is what the ARIA specification asks for. The table caption and the sort announcement state the whole order, and the position number in a header is hidden from assistive technology, so the button keeps its column's name
 - The Filters, Sort and Columns menus are native `details` elements. Escape closes one and returns focus to its button, and it closes when keyboard focus leaves it. Inside Filters each column is a section of its own, closed until opened, so the values of a closed one are not in the Tab order
 - The button that clears a filter is named by a sentence containing the text it shows. Pressing it moves focus to the Filters button, since the pressed one goes away
@@ -21,6 +25,7 @@ On code changes, CI checks the running app against a set of automated rules in a
 
 - the loading, failed, empty, sorted and paged views
 - a hidden column, a changed width, a filter and two sorts, each with its menu open
+- on the server page, a filter by year, a page on its way over the old rows, and a failed page with its retry button
 - the buttons that clear a filter
 - both themes and a right-to-left reading direction
 - a narrow screen, where the contrast rule is off
