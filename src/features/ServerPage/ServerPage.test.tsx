@@ -242,6 +242,21 @@ describe("ServerPage requests", () => {
   });
 });
 
+describe("ServerPage copy", () => {
+  it("shows its own heading and says a filter can empty the view", async () => {
+    await mount();
+    const { resolve } = await request(0);
+    await settle(() =>
+      resolve(Response.json({ rows: [], rowCount: 0, page: 1, pageSize: 10 })),
+    );
+
+    expect(
+      screen.getByRole("heading", { name: en.server.appTitle }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(en.server.emptyAnnouncement)).toBeInTheDocument();
+  });
+});
+
 describe("ServerPage failures", () => {
   const { datasetError } = en.films;
 

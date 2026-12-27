@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { Header } from "./Header";
 
 describe("Header", () => {
-  it("links to both datasets and marks the one being shown", () => {
+  it("links to every page and marks the one being shown", () => {
     render(<Header domain="films" />);
 
     const nav = within(screen.getByRole("navigation", { name: "Datasets" }));
@@ -20,5 +20,10 @@ describe("Header", () => {
       "aria-current",
       "page",
     );
+    expect(nav.getByRole("link", { name: "Server mode" })).toHaveAttribute(
+      "href",
+      "./server.html",
+    );
+    expect(nav.getAllByRole("link")).toHaveLength(3);
   });
 });

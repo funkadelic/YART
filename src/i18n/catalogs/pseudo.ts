@@ -169,4 +169,17 @@ export const pseudo = {
       countries: pseudoize(en.films.columns.countries),
     },
   } satisfies DomainCatalog,
+  server: {
+    appTitle: pseudoize(en.server.appTitle),
+    nav: pseudoize(en.server.nav),
+    renderFailure: pseudoize(en.server.renderFailure),
+    emptyAnnouncement: pseudoize(en.server.emptyAnnouncement),
+    controls: pseudoize(en.server.controls),
+    delay: pseudoize(en.server.delay),
+    delayOption: (tag: string, ms: number) =>
+      pseudoize(en.server.delayOption(tag, ms)),
+    failNext: pseudoize(en.server.failNext),
+    status: (tag: string, retries: number, canceled: number) =>
+      pseudoize(en.server.status(tag, retries, canceled)),
+  },
 } satisfies Catalog;

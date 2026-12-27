@@ -83,3 +83,25 @@ test("the server page works without the .html in its address", async ({
 
   expect(await controllerScript(page)).toMatch(/\/mockServiceWorker\.js$/);
 });
+
+test("the header reaches the server page and leads on from it", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Datasets" });
+
+  await nav.getByRole("link", { name: "Server mode" }).click();
+
+  await expect(page).toHaveURL("/server.html");
+  await expect(nav.getByRole("link", { name: "Server mode" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(
+    page.getByRole("heading", { name: "Server Mode" }),
+  ).toBeVisible();
+
+  await nav.getByRole("link", { name: "Films" }).click();
+
+  await expect(page).toHaveURL("/movies.html");
+});

@@ -116,7 +116,7 @@ const FILM_ERROR_TEXT: DatasetErrorText = {
 
 /** An entry takes the tag only when it groups a number or picks a plural. */
 export const en = {
-  // The chrome, which names no domain and is read by both pages unchanged.
+  // The chrome, which names no domain and is read by every page unchanged.
   common: {
     themeGroup: "Theme",
     themeLight: "Light",
@@ -252,10 +252,31 @@ export const en = {
       countries: "Countries",
     },
   } satisfies DomainCatalog,
+  // A page and not a dataset, so it is no DomainCatalog.
+  server: {
+    appTitle: "Server Mode",
+    nav: "Server mode",
+    renderFailure:
+      "This part of the page could not be displayed. Showing it again may work.",
+    emptyAnnouncement: "No films found for that search or filter",
+    controls: "Mock server",
+    delay: "Response delay",
+    delayOption: (tag: string, ms: number) =>
+      `${numberFormatFor(tag).format(ms)} ms`,
+    failNext: "Fail the next request",
+    status: (tag: string, retries: number, canceled: number) => {
+      const number = numberFormatFor(tag);
+
+      return `Retries: ${number.format(retries)}. Canceled requests: ${number.format(canceled)}.`;
+    },
+  },
 };
 
 /** Derived from the base, so a missing key in another catalog fails to type. */
 export type Catalog = typeof en;
 
-/** Derived, so a third domain arrives here on its own. */
-export type DomainId = Exclude<keyof Catalog, "common">;
+/** Every page, each with its own title, nav label and fallback sentence. */
+export type PageId = Exclude<keyof Catalog, "common">;
+
+/** The pages that are a dataset. The server page borrows the films copy. */
+export type DomainId = Exclude<PageId, "server">;

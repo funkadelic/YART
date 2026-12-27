@@ -207,4 +207,21 @@ export const es = {
       countries: "Países",
     },
   } satisfies DomainCatalog,
+  server: {
+    appTitle: "Modo servidor",
+    nav: "Modo servidor",
+    renderFailure:
+      "Esta parte de la página no se pudo mostrar. Volver a mostrarla puede funcionar.",
+    emptyAnnouncement: "No se encontraron películas para esa búsqueda o filtro",
+    controls: "Servidor simulado",
+    delay: "Retraso de la respuesta",
+    delayOption: (tag: string, ms: number) =>
+      `${numberFormatFor(tag).format(ms)} ms`,
+    failNext: "Hacer fallar la próxima solicitud",
+    status: (tag: string, retries: number, canceled: number) => {
+      const number = numberFormatFor(tag);
+
+      return `Reintentos: ${number.format(retries)}. Solicitudes canceladas: ${number.format(canceled)}.`;
+    },
+  },
 } satisfies Catalog;

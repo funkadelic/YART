@@ -57,7 +57,7 @@ export function ServerPage() {
   const [failed, setFailed] = useState<Failed | null>(null);
 
   return (
-    <RootLayout domain="films">
+    <RootLayout domain="server">
       <ServerView
         answered={answered}
         failed={failed}
@@ -76,8 +76,12 @@ function ServerView({
   onFailure,
 }: ServerViewProps) {
   const { catalog, tag } = useLocale();
+  // The film copy, except that this page's empty view can come from a filter.
   const labels = useMemo(
-    () => buildTableLabels(catalog, "films", tag),
+    () => ({
+      ...buildTableLabels(catalog, "films", tag),
+      emptyAnnouncement: catalog.server.emptyAnnouncement,
+    }),
     [catalog, tag],
   );
   const columns = useMemo(() => buildFilmColumns(catalog, tag), [catalog, tag]);
@@ -153,7 +157,7 @@ function ServerView({
 
   return (
     <>
-      <h1>{catalog.films.appTitle}</h1>
+      <h1>{catalog.server.appTitle}</h1>
       <div className={styles.container}>
         <DataTable
           server={shown}

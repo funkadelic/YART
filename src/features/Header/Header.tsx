@@ -1,23 +1,24 @@
 import { useLocale } from "../../hooks/useLocale";
-import type { DomainId } from "../../i18n/catalogs/en";
+import type { PageId } from "../../i18n/catalogs/en";
 import styles from "./Header.module.css";
 import { LocaleControl } from "./LocaleControl";
 import { ThemeControl } from "./ThemeControl";
 
 /**
- * Where each dataset lives. Relative, because the build serves from two bases.
- * Total over the domain union, so a third page cannot be left out of the nav.
+ * Where each page lives. Relative, because the build serves from two bases.
+ * Total over the page union, so a new page cannot be left out of the nav.
  */
-const PAGES: Readonly<Record<DomainId, string>> = {
+const PAGES: Readonly<Record<PageId, string>> = {
   cities: "./",
   films: "./movies.html",
+  server: "./server.html",
 };
 
-const DOMAIN_IDS = Object.keys(PAGES) as readonly DomainId[];
+const PAGE_IDS = Object.keys(PAGES) as readonly PageId[];
 
 interface HeaderProps {
   /** The page being shown, whose link carries aria-current. */
-  readonly domain: DomainId;
+  readonly domain: PageId;
 }
 
 export function Header({ domain }: HeaderProps) {
@@ -42,12 +43,12 @@ export function Header({ domain }: HeaderProps) {
       {/* The wordmark stays untranslated for the same reason the two names in
           the footer do. It is what the app calls itself, not copy about it. */}
       <span className={styles.title}>YART</span>
-      {/* Plain links, because the datasets are two documents. A select that
+      {/* Plain links, because each page is its own document. A select that
           navigated on change would be the on-input trap, and it would lose
           middle-click and open-in-new-tab. */}
       {/* a11y: named, because the pagination landmark is a nav as well. */}
       <nav className={styles.nav} aria-label={catalog.common.datasetNav}>
-        {DOMAIN_IDS.map((id) => (
+        {PAGE_IDS.map((id) => (
           <a
             key={id}
             className={styles.link}
