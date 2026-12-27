@@ -164,6 +164,32 @@ describe("a table menu", () => {
     },
   );
 
+  // Safari on iOS sends no click for a tap on plain content.
+  it.each([
+    [
+      "closes for a touch on plain content",
+      "touch",
+      () => document.body,
+      false,
+    ],
+    ["waits for the click of a touch on a button", "touch", outside, true],
+    ["waits for the click of a mouse", "mouse", () => document.body, true],
+    [
+      "stays open for a touch inside",
+      "touch",
+      () => screen.getByRole("group", { name: "Sort" }),
+      true,
+    ],
+  ])("%s", (_label, pointerType, target, open) => {
+    render(<Host />);
+    toggleDetails("Sort", true);
+
+    fireEvent.pointerDown(target(), { pointerType });
+    fireEvent.pointerUp(target(), { pointerType });
+
+    expect(menu("Sort").open).toBe(open);
+  });
+
   it("stays open for a checkbox that goes away as it is pressed", async () => {
     const user = userEvent.setup({ delay: null });
     render(<Host initial={[{ ...NORTH, values: ["east"] }]} />);

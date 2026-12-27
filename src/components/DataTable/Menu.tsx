@@ -2,6 +2,9 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDownIcon } from "../icons.js";
 import styles from "./TableControls.module.scss";
 
+/** What a tap always sends a click to. */
+const CLICKABLE = "a, button, input, label, select, summary, textarea";
+
 /**
  * Closes an open menu on Escape, and on a click or a keyboard focus outside it.
  * Its panel unmounts a task later, so the handler for the same click runs first.
@@ -31,6 +34,15 @@ function closeFromOutside(menu: HTMLDetailsElement): () => void {
     (event) => {
       pressing = false;
       pressedInside ||= isInside(event);
+      // Safari on iOS sends no click for a tap on plain content. A scroll ends
+      // in a pointercancel, so it never gets here.
+      if (
+        event.pointerType === "touch" &&
+        !pressedInside &&
+        !(event.target as Element).closest(CLICKABLE)
+      ) {
+        menu.open = false;
+      }
     },
     options,
   );
