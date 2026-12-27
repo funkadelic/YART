@@ -68,10 +68,14 @@ const SHELL_DATASET: Readonly<Record<string, string>> = {
 // that follows each regression has stopped being a gate.
 const JS_CHUNK_SIZE_CEILING_BYTES = 512000;
 
-// Limits on the total gzipped size of each file type. On 2026-12-26 the build
-// emitted 89,037 bytes of JavaScript and 3,375 of CSS. Raise a limit only in
-// the change that needs it.
-const GZIP_BUDGET_BYTES = { ".js": 90_000, ".css": 3_500 };
+// Limits on gzipped bytes: CSS over every file, JavaScript over the chunks each
+// page reaches. Raise a limit only in the change that needs it.
+const GZIP_BUDGET_BYTES = { ".css": 3_500 };
+// On 2026-12-27: index.html 88,263 bytes, movies.html 88,366, CSS 3,375.
+const JS_PAGE_BUDGET_BYTES: Readonly<Record<string, number>> = {
+  "index.html": 90_000,
+  "movies.html": 90_000,
+};
 
 // Each emitted dataset carries a content hash in its name, so a corrected
 // dataset reaches a returning visitor instead of their cache.
@@ -99,11 +103,21 @@ it(
     process.env.NODE_ENV = "production";
 
     try {
-      await build({
+      const built = await build({
         root: projectRoot,
         logLevel: "silent",
         build: { outDir, emptyOutDir: true },
       });
+
+      if (Array.isArray(built) || !("output" in built)) {
+        throw new Error("the build returned something other than one output");
+      }
+
+      const byFileName = new Map(
+        built.output.flatMap((item) =>
+          item.type === "chunk" ? [[item.fileName, item] as const] : [],
+        ),
+      );
 
       const assets = join(outDir, "assets");
       const emitted = readdirSync(assets);
@@ -145,6 +159,33 @@ it(
           total,
           `the gzipped ${extension} total is over its budget`,
         ).toBeLessThanOrEqual(budget);
+      }
+
+      for (const shell of SHELLS) {
+        const entry = [...byFileName.values()].find(
+          (chunk) =>
+            chunk.isEntry && chunk.facadeModuleId?.endsWith(`/${shell}`),
+        );
+        // A set visits what is added while it is being walked.
+        const reached = new Set([
+          required(entry, `an entry chunk for ${shell}`).fileName,
+        ]);
+        let total = 0;
+
+        for (const fileName of reached) {
+          const chunk = required(byFileName.get(fileName), `chunk ${fileName}`);
+          total += gzipSync(chunk.code).length;
+          for (const next of [...chunk.imports, ...chunk.dynamicImports]) {
+            reached.add(next);
+          }
+        }
+
+        expect(
+          total,
+          `the gzipped JavaScript for ${shell} is over its budget`,
+        ).toBeLessThanOrEqual(
+          required(JS_PAGE_BUDGET_BYTES[shell], `a budget for ${shell}`),
+        );
       }
 
       const datasets = emitted.filter((name) => name.endsWith(".json"));
