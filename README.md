@@ -12,6 +12,7 @@ A React table that sorts, filters and paginates large datasets in the browser, w
 - Sorting by up to three columns, by header click or from a menu of native selects
 - Pagination, a search box, and optional column filters, hidden columns and resizable columns
 - An optional sticky header, and a first column that can stay pinned on narrow screens
+- Rows from a server, one page at a time, with the searching, filtering and sorting done there
 - Search, sorts, page, filters and hidden columns carried in the address, so a link reopens them
 - Built for keyboard and screen reader use, with automated accessibility checks in a real browser in CI
 - Light, dark and forced colors, themed through CSS custom properties
@@ -108,7 +109,7 @@ Hold the state with `useState` and turn each callback into the next state with `
 
 Read it at [funkadelic.github.io/YART/docs](https://funkadelic.github.io/YART/docs/), or here:
 
-- **Using the package:** [getting started](docs/guide/getting-started.md), [columns](docs/guide/columns.md), [search and filters](docs/guide/search-and-filters.md), [sorting](docs/guide/sorting.md), [pagination](docs/guide/pagination.md), [shareable links](docs/guide/shareable-links.md), [styling](docs/guide/styling.md), [labels](docs/guide/labels.md), [props](docs/guide/props.md)
+- **Using the package:** [getting started](docs/guide/getting-started.md), [columns](docs/guide/columns.md), [search and filters](docs/guide/search-and-filters.md), [sorting](docs/guide/sorting.md), [pagination](docs/guide/pagination.md), [server mode](docs/guide/server-mode.md), [shareable links](docs/guide/shareable-links.md), [styling](docs/guide/styling.md), [labels](docs/guide/labels.md), [props](docs/guide/props.md)
 - **The demo:** [features](docs/demo/features.md), [accessibility](docs/demo/accessibility.md), [internationalization](docs/demo/internationalization.md), [adding a dataset](docs/demo/adding-a-dataset.md)
 - **Working on this repo:** [setup and scripts](docs/contributing/setup-and-scripts.md), [testing](docs/contributing/testing.md), [benchmarks](docs/contributing/benchmarks.md)
 - **Why it is built this way:** [design notes](docs/design-notes.md), [decision records](docs/adr/README.md), [front-end practices](docs/frontend-practices.md)
