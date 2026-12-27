@@ -46,6 +46,7 @@
     "vite.shared.ts",
     "vitest.stryker.config.ts",
     "playwright.config.ts",
+    "playwright.engines.config.ts",
     "eslint.config.js",
     "stryker.conf.js",
     "scripts"

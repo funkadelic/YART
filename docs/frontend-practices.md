@@ -19,6 +19,7 @@ The per-decision records are in [decision records](adr/README.md).
 - **Row semantics for the whole dataset.** The table renders one page, so assistive technology was told how many rows that page holds rather than how many the search found. `aria-rowcount` and `aria-rowindex` describe the full set and the absolute position of each row.
 - **Decision records.** The arguments behind the structure lived in planning files that are not committed, which left a reader with conclusions and no reasoning.
 - **An interaction latency gate.** `e2e/latency.spec.ts` slows the processor fourfold and fails CI when the median time to sort, page, change the page size, type a search or show its results goes over a budget set from a measured baseline. Sorting the whole dataset was the outlier, at 392 to 624 ms on hosted runners against a 1,000 ms budget, and [record 9](adr/0009-cold-sort-across-frames.md) covers how it came down to the same 200 ms budget as the rest.
+- **A weekly run in Firefox and WebKit.** `light-dark()`, logical properties, sticky cells and focus are where engines disagree, and pull requests run Chromium alone, since each engine adds a download and a full pass over a multi-megabyte dataset. Most of the end-to-end suite runs in the other two once a week without blocking a merge. The first pass found three bugs that do not show in Chromium.
 
 ## Weighed and deferred
 
@@ -35,11 +36,3 @@ Revisit by measuring a worker that owns the dataset and returns row ids, which a
 ### Row virtualization
 
 Covered in [record 8](adr/0008-no-row-virtualization.md). Pagination bounds the DOM, so a reviewer may look for virtualization, but the app does not need it at this page size.
-
-### Running the end-to-end suite on more than one engine
-
-The suite runs in Chromium. Safari is where a client-only app breaks, and `light-dark()` plus logical properties are where engines disagree.
-
-It is deferred on cost and on a constraint: CI installs one browser binary on purpose, and every spec pulls a multi-megabyte dataset with a single worker, so the wall clock grows with each engine added. Adding an engine means rewriting that constraint.
-
-Revisit when a bug reaches a user through an engine the suite never runs.
