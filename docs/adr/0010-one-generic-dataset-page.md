@@ -1,6 +1,6 @@
 # 10. One generic page serves both datasets
 
-Status: accepted
+Status: accepted, superseded in part by [27](0027-server-page-writes-its-address-at-once.md)
 Date recorded: 2026-09-29
 
 ## Context
