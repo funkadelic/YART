@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createPortal } from "react-dom";
 import { renderToString } from "react-dom/server";
@@ -449,6 +449,17 @@ describe("DataTable pinned column", () => {
     act(() => {
       screen.getByRole("button", { name: "SKU" }).focus();
     });
+    expect(scroller().style.scrollPaddingInlineStart).toBe("");
+  });
+
+  // Firefox and WebKit send no blur when a focused control is removed.
+  it("takes the pinned cell's room back at the next key press, without a blur", () => {
+    render(<DataTable {...props} pinFirstColumn />);
+
+    focusAt("Quantity", [0, 100], [100, 150]);
+    expect(scroller().style.scrollPaddingInlineStart).toBe("104px");
+    fireEvent.keyDown(document.body, { key: "Tab" });
+
     expect(scroller().style.scrollPaddingInlineStart).toBe("");
   });
 
