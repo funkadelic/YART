@@ -194,7 +194,8 @@ function ErrorRegion({
   // The button that takes over that focus.
   const retryRef = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
-    if (heldFocus.current) retryRef.current?.focus();
+    // a11y: drawn even after a mouse press, since the focus moved on its own.
+    if (heldFocus.current) retryRef.current?.focus({ focusVisible: true });
   }, [heldFocus]);
 
   return (

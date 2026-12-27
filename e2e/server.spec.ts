@@ -237,6 +237,8 @@ test("a request told to fail is retried three times, and Retry works", async ({
   );
   const retry = page.getByRole("button", { name: "Try again" });
   await expect(retry).toBeFocused();
+  // Drawn although every press here is a mouse click.
+  await expect(retry).toHaveCSS("outline-style", "solid");
   await expect(page.getByText("Columns", { exact: true })).toBeVisible();
 
   await retry.click();
