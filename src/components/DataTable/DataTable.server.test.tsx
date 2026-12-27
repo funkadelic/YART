@@ -255,3 +255,198 @@ function byQty(a: string, b: string): number {
   const qty = (sku: string) => PARTS.find((part) => part.sku === sku)!.qty;
   return qty(a) - qty(b);
 }
+
+/** The page a server has answered with, page one of the films' row count. */
+const FIRST = { rowCount: 8945, page: 1, pageSize: 10 };
+
+/** Sorted by stock number, as a reader who pressed that header left it. */
+const BY_SKU: TableState<PartId> = {
+  ...DEFAULT_TABLE_STATE,
+  sortColumnId: "sku",
+  sortDirection: "asc",
+  hasSorted: true,
+  pageSize: 10,
+};
+
+/** The same view sorted by quantity instead. */
+const BY_QTY: TableState<PartId> = { ...BY_SKU, sortColumnId: "qty" };
+
+/** The table as its host renders it, on page one unless told otherwise. */
+const at = (
+  state: TableState<PartId>,
+  extra?: Partial<DataTableProps<Part, PartId>>,
+) => <DataTable {...props} server={FIRST} state={state} {...extra} />;
+
+/** The two live regions, which lead the table's output. */
+function regions(container: HTMLElement) {
+  const [sort, results] = container.children as unknown as HTMLElement[];
+  return { sort: sort!, results: results! };
+}
+
+/** Collects every change to a region's content. */
+function watch(region: HTMLElement) {
+  const observer = new MutationObserver(() => {});
+  observer.observe(region, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
+  return observer;
+}
+
+describe("DataTable while a server page loads", () => {
+  const bySku = englishTableLabels.sortedAnnouncement("SKU", "asc");
+  const byQuantity = englishTableLabels.sortedAnnouncement("Quantity", "asc");
+  const counted = englishTableLabels.results(10, 8945);
+
+  it("moves the pager at once and leaves the rows described as they are", () => {
+    const { rerender } = render(at(BY_SKU));
+    const before = skus();
+
+    rerender(at({ ...BY_SKU, page: 2 }, { loading: true }));
+
+    expect(screen.getByText(pagination.pageStatus(2, 895))).toBeInTheDocument();
+    expect(caption()).toBe(
+      englishTableLabels.caption(
+        8945,
+        englishTableLabels.sortSummary("SKU", "asc"),
+      ),
+    );
+    expect(rowCount()).toBe("8946");
+    expect(firstRowIndex()).toBe("2");
+    expect(screen.getByRole("table").parentElement).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
+    expect(skus()).toEqual(before);
+  });
+
+  it("asks for the page after next on a second press", async () => {
+    const user = userEvent.setup();
+    const onPageChange = vi.fn();
+    const { rerender } = render(at(BY_SKU, { onPageChange }));
+
+    await user.click(button(pagination.nextPage));
+    expect(onPageChange).toHaveBeenLastCalledWith(2);
+
+    rerender(at({ ...BY_SKU, page: 2 }, { onPageChange, loading: true }));
+    await user.click(button(pagination.nextPage));
+    expect(onPageChange).toHaveBeenLastCalledWith(3);
+  });
+
+  it("follows a new page size at once, not the row places", () => {
+    const server = { ...FIRST, page: 3 };
+    const { rerender } = render(at(BY_SKU, { server }));
+
+    rerender(at({ ...BY_SKU, pageSize: 25 }, { server, loading: true }));
+
+    expect(screen.getByRole("combobox")).toHaveValue("25");
+    expect(screen.getByText(pagination.pageStatus(1, 358))).toBeInTheDocument();
+    expect(firstRowIndex()).toBe("22");
+  });
+
+  it("marks a new sort at once and announces it when the rows are in", () => {
+    const { container, rerender } = render(at(BY_SKU));
+    const { sort } = regions(container);
+    const changes = watch(sort);
+
+    rerender(at(BY_QTY, { loading: true }));
+    expect(
+      screen.getByRole("columnheader", { name: "Quantity" }),
+    ).toHaveAttribute("aria-sort", "ascending");
+    expect(sort).toHaveTextContent(bySku);
+    expect(changes.takeRecords()).toHaveLength(0);
+
+    rerender(at(BY_QTY));
+    expect(sort).toHaveTextContent(byQuantity);
+  });
+
+  it("says nothing again when paging leaves the count and sort alone", () => {
+    const { container, rerender } = render(at(BY_SKU));
+    const { sort, results } = regions(container);
+    expect(results).toHaveTextContent(counted);
+    const changes = [watch(sort), watch(results)];
+    const second = { ...BY_SKU, page: 2 };
+
+    rerender(at(second, { loading: true }));
+    rerender(at(second, { server: { ...FIRST, page: 2 } }));
+
+    expect(changes.flatMap((watched) => watched.takeRecords())).toHaveLength(0);
+  });
+
+  it("announces a new count once, on arrival", () => {
+    const { container, rerender } = render(at(BY_SKU));
+    const { results } = regions(container);
+    const changes = watch(results);
+    const searched = { ...BY_SKU, query: "p" };
+
+    rerender(at(searched, { loading: true }));
+    expect(changes.takeRecords()).toHaveLength(0);
+
+    rerender(at(searched, { server: { ...FIRST, rowCount: 40 } }));
+    expect(changes.takeRecords()).toHaveLength(1);
+    expect(results).toHaveTextContent(englishTableLabels.results(10, 40));
+  });
+
+  it("keeps the old sort through a failure and names the new one after", () => {
+    const { container, rerender } = render(at(BY_SKU));
+    const { sort, results } = regions(container);
+
+    rerender(at(BY_QTY, { loading: true }));
+    rerender(at(BY_QTY, { errorMessage: "Down" }));
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(sort).toHaveTextContent(bySku);
+    expect(results).toBeEmptyDOMElement();
+
+    rerender(at(BY_QTY, { loading: true }));
+    expect(sort).toHaveTextContent(bySku);
+    expect(results).toBeEmptyDOMElement();
+
+    rerender(at(BY_QTY));
+    expect(sort).toHaveTextContent(byQuantity);
+    expect(results).toHaveTextContent(counted);
+  });
+
+  it("empties the count beside an error that arrives while still loading", () => {
+    const { container, rerender } = render(at(BY_SKU));
+
+    rerender(at(BY_QTY, { loading: true, errorMessage: "Down" }));
+
+    expect(regions(container).results).toBeEmptyDOMElement();
+  });
+
+  it("reports a sort settled only once its rows are in", () => {
+    const onSortSettled = vi.fn();
+    const pending = { onSortSettled, datasetReady: false, loading: true };
+    const { rerender } = render(at(BY_SKU, pending));
+    rerender(at(BY_SKU, { onSortSettled, datasetReady: false }));
+    expect(onSortSettled).not.toHaveBeenCalled();
+
+    rerender(at(BY_SKU, { onSortSettled }));
+    expect(onSortSettled).toHaveBeenCalledTimes(1);
+
+    rerender(at(BY_QTY, { onSortSettled, loading: true }));
+    rerender(at(BY_QTY, { onSortSettled, errorMessage: "Down" }));
+    expect(onSortSettled).toHaveBeenCalledTimes(1);
+
+    rerender(at(BY_QTY, { onSortSettled, loading: true }));
+    rerender(at(BY_QTY, { onSortSettled }));
+    expect(onSortSettled).toHaveBeenCalledTimes(2);
+    expect(onSortSettled).toHaveBeenLastCalledWith("qty", "asc", undefined);
+  });
+
+  it("empties both regions without the prop, and refills them", () => {
+    const client = { server: undefined };
+    const { container, rerender } = render(at(BY_SKU, client));
+    const { sort, results } = regions(container);
+    const shown = englishTableLabels.results(10, 10);
+    expect(results).toHaveTextContent(shown);
+
+    rerender(at(BY_SKU, { ...client, loading: true }));
+    expect(results).toBeEmptyDOMElement();
+    expect(sort).toHaveTextContent(bySku);
+
+    rerender(at(BY_SKU, client));
+    expect(results).toHaveTextContent(shown);
+  });
+});

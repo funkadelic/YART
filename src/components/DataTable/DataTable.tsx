@@ -139,7 +139,10 @@ export interface DataTableProps<T, Id extends string> {
   readonly errorMessage: string | null;
   // Optional so the table stays usable without a container behind it.
   readonly onRetry?: (() => void) | undefined;
-  /** Called whenever the sorts in state become the order on screen. */
+  /**
+   * Called whenever the sorts in state become the order on screen. With `server`
+   * set, that is each time an answer arrives without an error.
+   */
   readonly onSortSettled?:
     | ((
         sortColumnId: NoInfer<Id> | null,
@@ -319,6 +322,16 @@ function pageView<T>(
 }
 
 /**
+ * The text last seen while not held, returned while held. An undefined hold
+ * returns the text as it is and stores nothing.
+ */
+function useHeldText(text: string, hold: boolean | undefined): string {
+  const [held, setHeld] = useState("");
+  if (hold === false && text !== held) setHeld(text);
+  return hold ? held : text;
+}
+
+/**
  * Renders a collection as a sortable, paginated table, holding nothing itself.
  * Cells come from the descriptors and words from the labels, so nothing here
  * knows which collection it is showing.
@@ -386,9 +399,13 @@ export function DataTable<T, Id extends string>({
   });
   // By value, because a caller may build the list again on every render.
   const laterSorts = laterSortsKey(thenSortBy);
+  // A server's rows have to arrive, without an error, before their sort shows.
+  const settled = served
+    ? datasetReady && !loading && errorMessage === null
+    : !sorting;
   useEffect(() => {
-    if (!sorting) reportSortSettled();
-  }, [sorting, sortColumnId, sortDirection, laterSorts]);
+    if (settled) reportSortSettled();
+  }, [settled, sortColumnId, sortDirection, laterSorts]);
 
   // A running sort reads as busy the same way a refetch does.
   const busy = loading || sorting;
@@ -420,6 +437,22 @@ export function DataTable<T, Id extends string>({
   const scrollRegion = scrollsInline
     ? ({ role: "region", "aria-labelledby": captionId, tabIndex: 0 } as const)
     : undefined;
+
+  // a11y: a server's page holds both announcements until it arrives, so an
+  // unchanged one is not spoken again. A sort that failed stays unannounced.
+  const sortText = useHeldText(
+    sorting ? "" : sortAnnouncement(labels, sorted, state.hasSorted),
+    served ? loading || errorMessage !== null : undefined,
+  );
+  const resultsText = useHeldText(
+    resultsAnnouncement(
+      labels,
+      errorMessage === null && !busy && datasetReady,
+      view.rows.length,
+      view.total,
+    ),
+    served ? loading && errorMessage === null : undefined,
+  );
 
   // The four views the table can show. The order is the precedence: a failure
   // outranks a pending load, and both outrank a result.
@@ -499,7 +532,7 @@ export function DataTable<T, Id extends string>({
       {/* a11y: Live region for announcing sort changes */}
       <div aria-live="polite" aria-atomic="true" className={styles.srOnly}>
         {/* Announced once the new order is on screen. */}
-        {sorting ? "" : sortAnnouncement(labels, sorted, state.hasSorted)}
+        {sortText}
       </div>
       {/* a11y: mounted unconditionally, outside the branch that renders the
           table. A live region created with its message already in it announces
@@ -509,12 +542,7 @@ export function DataTable<T, Id extends string>({
           an announcement either, so a search matching no rows would be
           indistinguishable from a request that never came back. */}
       <div aria-live="polite" aria-atomic="true" className={styles.srOnly}>
-        {resultsAnnouncement(
-          labels,
-          errorMessage === null && !busy && datasetReady,
-          view.rows.length,
-          view.total,
-        )}
+        {resultsText}
       </div>
 
       {/* a11y: outside the view below, so an empty result neither closes a
