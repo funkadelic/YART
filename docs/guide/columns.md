@@ -43,7 +43,7 @@ The header and the cells both come from the column array, so adding or reorderin
 
 ## Hiding columns
 
-Pass `onHiddenColumnsChange`, turn it into a `hiddenColumns` action, and give `labels` a `columnVisibility` entry, which `englishTableLabels` already has. Without both the handler and the label, no control renders.
+Pass `onHiddenColumnsChange`, turn it into a `hiddenColumns` action, and give `labels` a `columnVisibility` entry, which `englishTableLabels` already has. Without both the handler and the label, no control renders. The checkboxes open from a Columns menu above the table.
 
 The table applies `state.hiddenColumnIds` with or without the control. `parseTableState` reads `hide` from the address, so if your page has no way to show a column again, leave `hiddenColumnIds` out of the parsed state.
 
@@ -69,7 +69,7 @@ Keep passing the full `columns` array. The table leaves out the columns listed i
 
 ## Resizing columns
 
-Pass `onColumnWidthsChange` and give `labels` a `columnWidths` group, which `englishTableLabels` already has. Without both, no width control or drag handle renders. Hold the value with `useState` and pass the setter as the callback, which receives the whole next value. The package root exports its type, `ColumnWidths`, with `ColumnShare` and `ColumnSize` for the entries.
+Pass `onColumnWidthsChange` and give `labels` a `columnWidths` group, which `englishTableLabels` already has. Without both, no width control or drag handle renders. The sliders sit under the checkboxes in the Columns menu, or in a menu of their own on a table that cannot hide columns. Hold the value with `useState` and pass the setter as the callback, which receives the whole next value. The package root exports its type, `ColumnWidths`, with `ColumnShare` and `ColumnSize` for the entries.
 
 ```tsx
 const [columnWidths, setColumnWidths] = useState<ColumnWidths<PartColumnId>>({

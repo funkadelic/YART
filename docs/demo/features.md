@@ -16,7 +16,7 @@ What the two demo pages do. Everything here holds for both, except column filter
 - Click any column header to sort
 - Each column cycles through ascending, descending, and unsorted
 - Shift+click a header, or press Shift+Enter on it, to sort by up to three columns. With two or three sorts, each sorted header shows its place in the order
-- A Sort control above the table does the same with a column and a direction select per sort, for anyone who cannot Shift+click
+- The Sort menu above the table does the same with a column and a direction select per sort, for anyone who cannot Shift+click
 - Sorting resets to the first page so results are never skipped
 - Sort state is announced to screen readers through a live region
 
@@ -26,23 +26,29 @@ What the two demo pages do. Everything here holds for both, except column filter
 - Previous and next navigation, plus jumps to the first and last page
 - Page size changes reset to the first page
 
+## Menus above the table
+
+- Filters, Sort and Columns sit in one row above the table, and each opens over the table without moving it. The films page has no Filters menu
+- The Filters and Sort buttons show how many filters or sorts are on
+- Escape closes a menu and returns focus to its button. A click outside closes it too, and so does tabbing out
+
 ## Column visibility
 
-- A Columns control above the table shows and hides each column
+- The Columns menu shows and hides each column
 - At least one column always stays, because the box of the last visible one is disabled
 - Hiding a column changes no rows, so the page and the sort stay as they were, even a sort on the hidden column
 
 ## Column filters
 
-- On the cities page, Country and Capital filter by a list of their values, and Population by a minimum and a maximum, each behind its own "Filter by" control above the table
-- Each filter that is on has a button beside the controls that names its values and clears it, whether its list is closed or its column hidden. "Clear all filters" appears once two are on
+- On the cities page, Country and Capital filter by a list of their values, and Population by a minimum and a maximum, each in its own "Filter by" section of the Filters menu
+- Each filter that is on has a button under the menus that names its values and clears it, even while its column is hidden. "Clear all filters" appears once two are on
 - Values within one list are alternatives, filters on different columns all have to match, and both combine with the search
 - The lists hold the values in the rows the search matched. A chosen value the search left out stays listed, so it can be unchecked
 - The films page has no column filters
 
 ## Column widths
 
-- A Column widths control above the table holds a slider for each shown column, and a button that resets them. Above 768px a single shown column gets no slider, and at 768px and below a pinned first column gets none
+- The Columns menu holds a width slider for each shown column, and a button that resets them. Above 768px a single shown column gets no slider, and at 768px and below a pinned first column gets none
 - Above 768px a column can also be resized by dragging its edge in the header. The next column gives up the space, so the table keeps its width, and the last column's slider trades with the one before it. A resize stops when either column reaches 6rem
 - At 768px and below there is no drag. Each slider sets a width in pixels, and a column gets no narrower than its content
 - The two layouts keep separate widths, and the reset clears only the one on screen

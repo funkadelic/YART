@@ -42,6 +42,7 @@ A second suite under `e2e/` runs in a real browser against a production build, c
 - sorting, filtering, paging, changing the page size and searching stay responsive with the processor slowed fourfold
 - the films page keeps an address of its own, independent of the cities page
 - the header row and the first column stay in view as the page and the table scroll
+- the menus above the table open over it, stay on screen on a phone, and close when they should
 - the page stays legible when the operating system forces its own color palette
 - neither page scrolls sideways on a phone-width screen, in any language
 

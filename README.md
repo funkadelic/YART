@@ -9,7 +9,7 @@ A React table that sorts, filters and paginates large datasets in the browser, w
 
 ## Features
 
-- Sorting by up to three columns, by header click or from a panel of native selects
+- Sorting by up to three columns, by header click or from a menu of native selects
 - Pagination, a search box, and optional column filters, hidden columns and resizable columns
 - An optional sticky header, and a first column that can stay pinned on narrow screens
 - Search, sorts, page, filters and hidden columns carried in the address, so a link reopens them

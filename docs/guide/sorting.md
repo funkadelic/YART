@@ -10,7 +10,7 @@ Construct the collator once and reuse it; building one inside each comparison ma
 
 ## Sorting by several columns
 
-Pass `onSortsChange`, turn it into a `sorts` action, and give `labels` a `sorts` group, which `englishTableLabels` already has. `ColumnSort` is a type the package exports. Without both props, a Shift+click is a plain click, no Sort control renders, and `state.thenSortBy` is ignored.
+Pass `onSortsChange`, turn it into a `sorts` action, and give `labels` a `sorts` group, which `englishTableLabels` already has. `ColumnSort` is a type the package exports. Without both props, a Shift+click is a plain click, no Sort menu renders, and `state.thenSortBy` is ignored.
 
 ```tsx
 const onSortsChange = useCallback(

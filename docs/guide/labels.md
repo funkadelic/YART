@@ -32,7 +32,7 @@ const PART_LABELS: DataTableLabels = {
 | `sortClearedAnnouncement` | `string`                             | Announced after a sort is removed                                                                  |
 | `error`                   | `(message) => string`                | The error alert, wrapping the `errorMessage` prop                                                  |
 | `retry`                   | `string`                             | The retry button, shown when `onRetry` is passed                                                   |
-| `columnVisibility`        | `string`                             | Optional. The name of the column control, shown when `onHiddenColumnsChange` is passed             |
+| `columnVisibility`        | `string`                             | Optional. The name of the column menu, shown when `onHiddenColumnsChange` is passed                |
 | `filters`                 | `FilterLabels`                       | Optional. The filter controls' strings, below; the controls render only with `onFiltersChange` too |
 | `columnWidths`            | `ColumnWidthLabels`                  | Optional. The width controls' strings, below; they render only with `onColumnWidthsChange` too     |
 | `sorts`                   | `SortLabels`                         | Optional. The strings for several sorts, below; used only with `onSortsChange` too                 |
@@ -42,29 +42,34 @@ const PART_LABELS: DataTableLabels = {
 
 | Entry                | Type                                | Where it appears                                             |
 | -------------------- | ----------------------------------- | ------------------------------------------------------------ |
-| `control`            | `(columnLabel) => string`           | The name of each column's filter control                     |
+| `panel`              | `string`                            | The name of the filter menu                                  |
+| `control`            | `(columnLabel) => string`           | The name of each column's section in the menu                |
 | `find`               | `string`                            | The box that narrows a list of more than ten values          |
 | `blank`              | `string`                            | Stands for the empty value in a list and on its clear button |
 | `minimum`, `maximum` | `string`                            | The names of a range's two number boxes                      |
-| `clearValues`        | `(columnLabel, values) => string`   | The button that names the chosen values and clears them      |
-| `clearRange`         | `(columnLabel, min, max) => string` | The same for a range; a bound that is not set is `undefined` |
+| `values`             | `(columnLabel, values) => string`   | The text of the button that clears the chosen values         |
+| `range`              | `(columnLabel, min, max) => string` | The same for a range; a bound that is not set is `undefined` |
+| `clearValues`        | `(columnLabel, values) => string`   | The accessible name of the button that shows `values`        |
+| `clearRange`         | `(columnLabel, min, max) => string` | The accessible name of the button that shows `range`         |
 | `clearAll`           | `string`                            | The button shown once two filters are on                     |
+
+Build `clearValues` and `clearRange` from the text of `values` and `range`. Someone using voice control says the words they see, so the name has to contain them. If you override one of the pair, override the other.
 
 ## `ColumnWidthLabels`
 
-| Entry     | Type                      | Where it appears                                       |
-| --------- | ------------------------- | ------------------------------------------------------ |
-| `control` | `string`                  | The name of the width control                          |
-| `width`   | `(columnLabel) => string` | The name of each column's slider                       |
-| `share`   | `(percent) => string`     | A slider's value above 768px, for assistive technology |
-| `size`    | `(pixels) => string`      | The same at 768px and below                            |
-| `reset`   | `string`                  | The button that resets the layout on screen            |
+| Entry     | Type                      | Where it appears                                                                   |
+| --------- | ------------------------- | ---------------------------------------------------------------------------------- |
+| `control` | `string`                  | The heading over the sliders, or the name of their menu when it holds nothing else |
+| `width`   | `(columnLabel) => string` | The name of each column's slider                                                   |
+| `share`   | `(percent) => string`     | A slider's value above 768px, for assistive technology                             |
+| `size`    | `(pixels) => string`      | The same at 768px and below                                                        |
+| `reset`   | `string`                  | The button that resets the layout on screen                                        |
 
 ## `SortLabels`
 
 | Entry                     | Type                   | Where it appears                                                    |
 | ------------------------- | ---------------------- | ------------------------------------------------------------------- |
-| `control`                 | `string`               | The name of the sort control                                        |
+| `control`                 | `string`               | The name of the sort menu                                           |
 | `column`, `direction`     | `(position) => string` | The label of each row's two selects, counting from 1                |
 | `none`                    | `string`               | The column choice that removes the last sort                        |
 | `ascending`, `descending` | `string`               | The two direction choices                                           |
