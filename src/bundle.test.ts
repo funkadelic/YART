@@ -24,6 +24,7 @@
 // guard reads the emitted artifact.
 
 import {
+  existsSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -50,15 +51,19 @@ const projectRoot = join(here.dirname, "..");
 // chunk, so a value import of either dataset is caught.
 const SENTINELS = ["Guangzhou", "Eraserhead"];
 
-// The shells the site ships, one per page, each paired with the dataset its own
-// entry imports. Asserting only that the two shells preload different assets
-// would pass a build that swapped them, which costs the same wrong-page request
-// as preloading nothing.
-const SHELLS = ["index.html", "movies.html"];
+// The shells the site ships, one per page, each paired with the dataset it
+// reaches, so a build that swapped two preloads fails too.
+const SHELLS = ["index.html", "movies.html", "server.html"];
 const SHELL_DATASET: Readonly<Record<string, string>> = {
   "index.html": "cities",
   "movies.html": "films",
+  "server.html": "films",
 };
+
+// The one page whose JavaScript may carry the mock server, and a string it logs
+// with.
+const MOCK_SERVER_SHELL = "server.html";
+const MOCK_SERVER_MARKER = "[MSW]";
 
 // The build tool's own chunk-size warning threshold. It is a little over twice
 // the real chunk, and roughly a seventh of what a re-bundled regression
@@ -71,10 +76,12 @@ const JS_CHUNK_SIZE_CEILING_BYTES = 512000;
 // Limits on gzipped bytes: CSS over every file, JavaScript over the chunks each
 // page reaches. Raise a limit only in the change that needs it.
 const GZIP_BUDGET_BYTES = { ".css": 3_500 };
-// On 2026-12-27: index.html 88,263 bytes, movies.html 88,366, CSS 3,375.
+// On 2026-12-27: index.html 89,341 bytes, movies.html 89,729, server.html
+// 246,375 (most of it the mock server), CSS 3,392.
 const JS_PAGE_BUDGET_BYTES: Readonly<Record<string, number>> = {
-  "index.html": 90_000,
-  "movies.html": 90_000,
+  "index.html": 90_500,
+  "movies.html": 90_800,
+  "server.html": 247_500,
 };
 
 // Each emitted dataset carries a content hash in its name, so a corrected
@@ -171,15 +178,21 @@ it(
           required(entry, `an entry chunk for ${shell}`).fileName,
         ]);
         let total = 0;
+        let mocked = false;
 
         for (const fileName of reached) {
           const chunk = required(byFileName.get(fileName), `chunk ${fileName}`);
           total += gzipSync(chunk.code).length;
+          mocked ||= chunk.code.includes(MOCK_SERVER_MARKER);
           for (const next of [...chunk.imports, ...chunk.dynamicImports]) {
             reached.add(next);
           }
         }
 
+        expect(
+          mocked,
+          `${shell} can load the mock server, or the server page cannot`,
+        ).toBe(shell === MOCK_SERVER_SHELL);
         expect(
           total,
           `the gzipped JavaScript for ${shell} is over its budget`,
@@ -187,6 +200,12 @@ it(
           required(JS_PAGE_BUDGET_BYTES[shell], `a budget for ${shell}`),
         );
       }
+
+      // A scope never reaches above the folder its worker script sits in.
+      expect(
+        existsSync(join(outDir, "mockServiceWorker.js")),
+        "the mock server's worker is not at the root of the output",
+      ).toBe(true);
 
       const datasets = emitted.filter((name) => name.endsWith(".json"));
 
@@ -237,10 +256,8 @@ it(
           `${shell} preloads without crossorigin, so the dataset downloads twice`,
         ).toContain("crossorigin");
 
-        // This checks which asset, not merely that there is one. The set
-        // comparison below catches two shells naming one file; only this catches
-        // the two names being swapped, which serves every reader of both pages
-        // the wrong dataset.
+        // Which asset, not merely that there is one: swapped names would serve
+        // both pages the wrong dataset.
         const expected = required(
           SHELL_DATASET[shell],
           `a declared dataset for ${shell}`,
@@ -312,15 +329,12 @@ it(
         ).toBeLessThan(markup.indexOf('rel="stylesheet"'));
       }
 
-      // The test half of the entry-aware preload. Each shell above resolves its
-      // preload against the build output, which a shell naming the other page's
-      // asset would still pass. Only comparing the two catches that, and it is
-      // the failure a whole-bundle lookup produces with nothing else reporting
-      // it.
+      // A whole-bundle lookup would hand every shell one asset, which each check
+      // above could still pass.
       expect(
         [...new Set(preloaded)],
         `the shells preload ${preloaded.join(", ")}, so an entry did not get its own asset`,
-      ).toHaveLength(SHELLS.length);
+      ).toHaveLength(2);
     } finally {
       // Assigning undefined stores the string "undefined" instead of clearing
       // the variable, so an absent NODE_ENV has to be deleted.

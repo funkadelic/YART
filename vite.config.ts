@@ -1,5 +1,6 @@
 import { playwright } from "@vitest/browser-playwright";
 import react from "@vitejs/plugin-react";
+import { msw } from "msw/vite";
 import { defaultExclude, defineConfig } from "vitest/config";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
@@ -90,7 +91,8 @@ function contentSecurityPolicy(): Plugin {
                 `script-src 'sha256-${digest}' 'self'`,
                 "style-src 'self'",
                 "img-src 'self'",
-                // The dataset, which is the only request the running page makes.
+                // The datasets, and the server page's ./api/films requests,
+                // which its worker answers.
                 "connect-src 'self'",
                 "manifest-src 'self'",
                 "base-uri 'none'",
@@ -118,12 +120,8 @@ function contentSecurityPolicy(): Plugin {
  * still fetch the real one afterwards, so the lookup throws when it finds
  * anything but one match.
  *
- * The lookup is per entry chunk, because context.bundle is the whole build and a
- * name filter over it matches the same asset for both shells.
- *
- * importedAssets is attributed to the chunk that imports the asset, so a dataset
- * module landing in the shared chunk would leave the entry's set empty and throw
- * on a count of zero. Each is reached from exactly one entry today.
+ * The walk starts at the shell's own entry chunk and follows its imports,
+ * because the films loader sits in a chunk that two entries share.
  */
 function preloadDataset(): Plugin {
   return {
@@ -132,9 +130,22 @@ function preloadDataset(): Plugin {
     transformIndexHtml: {
       order: "post",
       handler(_html, context) {
-        const datasets = [
-          ...(context.chunk?.viteMetadata?.importedAssets ?? []),
-        ].filter((fileName) => fileName.endsWith(".json"));
+        // A set visits what is added while it is being walked.
+        const reached = new Set(context.chunk ? [context.chunk.fileName] : []);
+        const assets = new Set<string>();
+
+        for (const fileName of reached) {
+          const chunk = context.bundle?.[fileName];
+          if (chunk?.type !== "chunk") continue;
+          for (const next of [...chunk.imports, ...chunk.dynamicImports]) {
+            reached.add(next);
+          }
+          for (const asset of chunk.viteMetadata?.importedAssets ?? []) {
+            assets.add(asset);
+          }
+        }
+
+        const datasets = [...assets].filter((name) => name.endsWith(".json"));
 
         // A length check does not narrow an index access under
         // noUncheckedIndexedAccess, so the guard rides on a destructured
@@ -203,6 +214,8 @@ export default defineConfig({
   // spike numbers and the work to revisit it.
   plugins: [
     react(),
+    // Serves the mock server's worker in dev and emits it at the root of dist/.
+    msw({ mode: "worker-only" }),
     bootDocumentScript(),
     preloadDataset(),
     contentSecurityPolicy(),
@@ -225,14 +238,16 @@ export default defineConfig({
   css: { modules: { generateScopedName: scopedClassName } },
   build: {
     target: BUILD_TARGET,
+    // One stylesheet for every page. Split by entry, the pages' shared styles
+    // ship as two files that compress worse than one.
+    cssCodeSplit: false,
     rollupOptions: {
-      // Declaring an input replaces the implicit single-shell one, so the
-      // original shell has to be named here or it stops being built. Both stay
-      // at the repository root, because a nested shell would resolve the
-      // relative asset prefix this build emits one directory too deep.
+      // Declaring an input replaces the implicit one, so every shell is named. All
+      // three stay at the root, where the relative asset prefix resolves.
       input: {
         index: resolve(import.meta.dirname, "index.html"),
         movies: resolve(import.meta.dirname, "movies.html"),
+        server: resolve(import.meta.dirname, "server.html"),
       },
     },
   },
