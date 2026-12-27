@@ -11,6 +11,13 @@
   font-weight: 600;
 }
 
+.delay {
+  display: flex;
+  align-items: center;
+  gap: var(--yart-space-2);
+}
+
+.select,
 .button {
   padding: var(--yart-space-1) var(--yart-space-2-5);
   border: 1px solid var(--yart-color-border-strong);
@@ -19,10 +26,10 @@
   color: var(--yart-color-text);
   background-color: var(--yart-color-surface-raised);
   cursor: pointer;
+}
 
-  &:hover {
-    background-color: var(--yart-color-surface-hover);
-  }
+.button:hover {
+  background-color: var(--yart-color-surface-hover);
 }
 
 // The underline says pressed where forced colors drop the accent.

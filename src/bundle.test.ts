@@ -75,13 +75,13 @@ const JS_CHUNK_SIZE_CEILING_BYTES = 512000;
 
 // Limits on gzipped bytes: CSS over every file, JavaScript over the chunks each
 // page reaches. Raise a limit only in the change that needs it.
-const GZIP_BUDGET_BYTES = { ".css": 3_500 };
-// On 2026-12-27: index.html 89,681 bytes, movies.html 90,074, server.html
-// 247,723 (most of it the mock server), CSS 3,387.
+const GZIP_BUDGET_BYTES = { ".css": 3_600 };
+// On 2026-12-27: index.html 89,691 bytes, movies.html 90,079, server.html
+// 249,234 (most of it the mock server), CSS 3,506 with the server controls.
 const JS_PAGE_BUDGET_BYTES: Readonly<Record<string, number>> = {
   "index.html": 90_500,
   "movies.html": 90_800,
-  "server.html": 248_700,
+  "server.html": 250_200,
 };
 
 // Each emitted dataset carries a content hash in its name, so a corrected

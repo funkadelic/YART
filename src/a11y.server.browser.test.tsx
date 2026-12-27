@@ -31,6 +31,8 @@ const SWEPT_STATES = Object.freeze([
   "filtered",
   "chips",
   "empty",
+  "busy",
+  "error",
   "rtl",
 ]);
 
@@ -81,7 +83,7 @@ async function sweep(
 describe("server page accessibility in a real engine", () => {
   // One mount, and every state reached through the control a user would press.
   it(
-    "reports no violation in either theme, paged, filtered, empty or reading right to left",
+    "reports no violation in either theme, in any request state or reading right to left",
     { timeout: WALK_TIMEOUT },
     async () => {
       const user = userEvent.setup();
@@ -139,6 +141,40 @@ describe("server page accessibility in a real engine", () => {
         );
       await sweep("empty", emptied);
       await user.clear(screen.getByRole("textbox", { name: "Search" }));
+      await screen.findByRole("table", { name: /118 entries/ });
+      await tableSettled();
+
+      // Long enough for the sweep to finish while the old rows are dimmed.
+      const delay = screen.getByRole("combobox", { name: "Response delay" });
+      await user.selectOptions(delay, "3000");
+      await user.click(screen.getByRole("button", { name: "Go to next page" }));
+      /** Waits until the old rows are drawn dimmed. */
+      const dimmed = () =>
+        waitFor(() => {
+          const box = screen.getByRole("table").parentElement!;
+          expect(box.getAttribute("aria-busy")).toBe("true");
+          expect(getComputedStyle(box).opacity).toBe("0.6");
+        });
+      await sweep("busy", dimmed);
+      // Still dimmed, so the rules read the busy table and not the answer.
+      await dimmed();
+      await tableSettled();
+
+      await user.selectOptions(delay, "0");
+      await user.click(
+        screen.getByRole("button", { name: "Fail the next request" }),
+      );
+      await user.click(screen.getByRole("button", { name: "Go to next page" }));
+      /** Waits for the alert that stands in for the table. */
+      const failed = () =>
+        screen.findByRole("alert", undefined, { timeout: DATASET_TIMEOUT });
+      await sweep("error", failed);
+      await user.click(screen.getByRole("button", { name: "Try again" }));
+      await screen.findByRole(
+        "table",
+        { name: /118 entries/ },
+        { timeout: DATASET_TIMEOUT },
+      );
 
       // Found by role alone, since its name follows the language it changes.
       await user.selectOptions(

@@ -84,6 +84,8 @@ function wait(ms: number, signal: AbortSignal) {
 /** How one request is made. */
 export interface RequestOptions {
   readonly signal: AbortSignal;
+  /** How long the mock server takes over each attempt, in milliseconds. */
+  readonly delay?: number;
   /** Asks the mock server to fail every attempt. */
   readonly fail?: boolean;
   /** Called as each retry starts. */
@@ -93,7 +95,7 @@ export interface RequestOptions {
 /** Asks the server for the page a query names, retrying what may pass. */
 export async function requestPage(
   query: string,
-  { signal, fail = false, onRetry }: RequestOptions,
+  { signal, delay = 0, fail = false, onRetry }: RequestOptions,
 ): Promise<PageAnswer> {
   try {
     await startOnce();
@@ -103,7 +105,7 @@ export async function requestPage(
     throw transportError(cause);
   }
 
-  const url = `./api/films?${query}${fail ? "&fail=1" : ""}`;
+  const url = `./api/films?${query}&delay=${delay}${fail ? "&fail=1" : ""}`;
   for (let attempt = 0; ; attempt += 1) {
     try {
       return await attemptPage(url, signal);

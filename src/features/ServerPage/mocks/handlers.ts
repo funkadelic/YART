@@ -1,4 +1,5 @@
 import { http, HttpResponse } from "msw/http";
+import { delay } from "msw/utils/delay";
 import { DEFAULT_TABLE_STATE, parseTableState } from "yet-another-react-table";
 
 import { getFilms } from "../../../api/getFilms";
@@ -15,11 +16,21 @@ import { FILM_COLUMN_IDS, filmRowId } from "../../films/filmColumns";
 import type { PageAnswer } from "../requestPage";
 import { buildServerColumns } from "../serverColumns";
 
+/** The longest wait a query may ask for, in milliseconds. */
+const MAX_DELAY_MS = 10_000;
+
+/** A query's wait: a whole number up to the limit, or none. */
+function delayFor(text: string | null) {
+  const ms = Number(text);
+  return Number.isInteger(ms) && ms >= 0 && ms <= MAX_DELAY_MS ? ms : 0;
+}
+
 /** The mock server: reads the view off the query, then searches, filters, sorts and pages. */
 export const handlers = [
   // Relative, so it answers under the sub-path the demo is published on.
   http.get("./api/films", async ({ request }) => {
     const { search, searchParams } = new URL(request.url);
+    await delay(delayFor(searchParams.get("delay")));
     // Before any work, as a server that is down would answer.
     if (searchParams.has("fail")) {
       return new HttpResponse(null, { status: 503 });

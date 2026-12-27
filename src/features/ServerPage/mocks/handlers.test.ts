@@ -1,5 +1,5 @@
 import { getResponse } from "msw";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getFilms } from "../../../api/getFilms";
 import { sortRows } from "../../../components/DataTable/sortRows";
@@ -186,5 +186,55 @@ describe("the mock server", () => {
     );
 
     expect((await ask("", fresh.handlers)).status).toBe(500);
+  });
+});
+
+describe("the mock server's delay", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Asks on a faked clock, the dataset already in, and notes the answer. */
+  async function timed(query: string) {
+    await ask("");
+    vi.useFakeTimers();
+    let answered = false;
+    const response = ask(query).then((value) => {
+      answered = true;
+      return value;
+    });
+    return { response, answered: () => answered };
+  }
+
+  it.each([
+    ["delay=250", 250],
+    ["delay=10000", 10_000],
+    ["delay=250&fail=1", 250],
+  ])("answers %s after that long and not before", async (query, ms) => {
+    const { response, answered } = await timed(query);
+
+    await vi.advanceTimersByTimeAsync(ms - 1);
+    expect(answered()).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+
+    await response;
+    expect(answered()).toBe(true);
+  });
+
+  it.each([
+    "delay=-5",
+    "delay=abc",
+    "delay=1e9",
+    "delay=10001",
+    "delay=2.5",
+    "delay=",
+    "",
+  ])("answers %j with no wait", async (query) => {
+    const { response, answered } = await timed(query);
+
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(answered()).toBe(true);
+    expect((await response).status).toBe(200);
   });
 });

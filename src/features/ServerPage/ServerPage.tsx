@@ -50,13 +50,19 @@ type Failure = "off" | "armed" | { readonly takenBy: string };
 
 /** What the mock server is told, and what requests have been through. */
 interface Network {
+  readonly delayMs: number;
   readonly failure: Failure;
   readonly retries: number;
   readonly canceled: number;
 }
 
 /** The network as the page opens. */
-const CALM: Network = { failure: "off", retries: 0, canceled: 0 };
+const AT_OPEN: Network = {
+  delayMs: 400,
+  failure: "off",
+  retries: 0,
+  canceled: 0,
+};
 
 /** The request state the shell keeps, and the ways to move it. */
 interface ServerViewProps {
@@ -73,7 +79,7 @@ export function ServerPage() {
   // Above the layout's error boundary, so a reset keeps the answer and counts.
   const [answered, setAnswered] = useState<Answered | null>(null);
   const [failed, setFailed] = useState<Failed | null>(null);
-  const [network, setNetwork] = useState(CALM);
+  const [network, setNetwork] = useState(AT_OPEN);
 
   return (
     <RootLayout domain="server">
@@ -150,8 +156,11 @@ function ServerView({
     }));
   };
 
-  /** Read as a request starts, so pressing the button asks for nothing. */
-  const readFail = useEffectEvent(() => failure !== "off");
+  /** Read as a request starts, so changing a control asks for nothing. */
+  const readControls = useEffectEvent(() => ({
+    delay: network.delayMs,
+    fail: failure !== "off",
+  }));
   /** Whether the view still wants a request. */
   const isWanted = useEffectEvent((asked: string) => asked === request);
 
@@ -164,7 +173,7 @@ function ServerView({
     // Nothing a replaced request brings back reaches the screen.
     const controller = new AbortController();
     const { signal } = controller;
-    const fail = readFail();
+    const { delay, fail } = readControls();
     // A replaced request's failure passes to this one, so no press is lost.
     if (fail) {
       onNetwork((kept) => ({ ...kept, failure: { takenBy: request } }));
@@ -172,6 +181,7 @@ function ServerView({
     let finished = false;
     requestPage(request, {
       signal,
+      delay,
       fail,
       onRetry: () =>
         onNetwork((kept) => ({ ...kept, retries: kept.retries + 1 })),
@@ -210,6 +220,10 @@ function ServerView({
       <h1>{catalog.server.appTitle}</h1>
       <div className={styles.container}>
         <ServerControls
+          delayMs={network.delayMs}
+          onDelayChange={(delayMs) =>
+            onNetwork((kept) => ({ ...kept, delayMs }))
+          }
           failPressed={failure !== "off"}
           failHeld={failHeld}
           onFailPress={handleFailPress}

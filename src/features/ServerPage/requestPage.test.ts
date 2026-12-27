@@ -132,17 +132,26 @@ describe("requestPage retries", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it("sends the delay with every attempt", async () => {
+    fetched.mockResolvedValueOnce(failing(503)).mockResolvedValueOnce(good());
+
+    await start({ delay: 250 });
+    await advance(500);
+
+    expect(asked()).toEqual(Array(2).fill("./api/films?page=2&delay=250"));
+  });
+
   it("asks every attempt to fail, and none unless told", async () => {
     fetched.mockImplementation(() => Promise.resolve(failing(503)));
     await start({ fail: true });
     for (const wait of [500, 1_000, 2_000]) await advance(wait);
 
-    expect(asked()).toEqual(Array(4).fill("./api/films?page=2&fail=1"));
+    expect(asked()).toEqual(Array(4).fill("./api/films?page=2&delay=0&fail=1"));
 
     fetched.mockReset().mockResolvedValue(good());
     await start();
 
-    expect(asked()).toEqual(["./api/films?page=2"]);
+    expect(asked()).toEqual(["./api/films?page=2&delay=0"]);
   });
 });
 

@@ -318,6 +318,7 @@ describe("ServerPage address", () => {
       page: "2",
       size: "25",
       locale: "en-US",
+      delay: "400",
     });
     expect(searchBox()).toHaveValue("man");
   });
@@ -620,6 +621,26 @@ describe("ServerPage status line", () => {
     expect(status()).toHaveTextContent(counted(0, 1));
   });
 
+  it("groups the counts as the chosen language does", async () => {
+    localStorage.setItem("yart-locale", "es");
+    const { ServerControls } = await import("./ServerControls");
+
+    render(
+      <ServerControls
+        delayMs={400}
+        onDelayChange={() => {}}
+        failPressed={false}
+        failHeld={false}
+        onFailPress={() => {}}
+        retries={1234}
+        canceled={12345}
+      />,
+    );
+
+    expect(status().textContent).toBe(es.server.status("es-ES", 1234, 12345));
+    expect(status()).toHaveTextContent("12.345");
+  });
+
   it("reads in the chosen language, with that language's spacing", async () => {
     const user = userEvent.setup({ delay: null });
     await mount();
@@ -637,6 +658,53 @@ describe("ServerPage status line", () => {
     expect(
       screen.getByRole("group", { name: fr.server.controls }),
     ).toBeInTheDocument();
+  });
+});
+
+/** The select that sets how long the mock server takes. */
+const delaySelect = () =>
+  screen.getByRole("combobox", { name: en.server.delay });
+
+describe("ServerPage delay", () => {
+  it("starts at 400 ms, and a new one waits for the next request", async () => {
+    const user = userEvent.setup({ delay: null });
+    await mount();
+    const first = await request(0);
+
+    expect(delaySelect()).toHaveValue("400");
+    expect(first.query.get("delay")).toBe("400");
+    expect(
+      within(delaySelect())
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(
+      [0, 400, 1000, 3000].map((ms) => en.server.delayOption("en-US", ms)),
+    );
+    await answer(0, 1);
+
+    await user.selectOptions(delaySelect(), "3000");
+    expect(sent).toHaveLength(1);
+
+    await user.click(next());
+    const second = await request(1);
+
+    expect(second.query.get("delay")).toBe("3000");
+    expect(window.location.search).toBe("?page=2");
+  });
+
+  it("counts a slow request that a search replaces", async () => {
+    const user = userEvent.setup({ delay: null });
+    await mount();
+    await answer(0, 1);
+    await user.selectOptions(delaySelect(), "3000");
+    await user.click(next());
+    const slow = await request(1);
+
+    await user.type(searchBox(), "man");
+    await request(2);
+
+    expect(slow.signal?.aborted).toBe(true);
+    expect(status()).toHaveTextContent(counted(0, 1));
   });
 });
 

@@ -18,6 +18,7 @@ const PAGES = [
     menus: [3, 1, 2],
   },
   { path: "/movies.html", menus: [1, 2] },
+  { path: "/server.html", menus: [2, 1, 2] },
 ];
 const PHONE_WIDTHS = [412, 360];
 const PHONE_HEIGHT = 823;

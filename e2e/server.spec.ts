@@ -245,6 +245,79 @@ test("a request told to fail is retried three times, and Retry works", async ({
   await expect(fail).toHaveAttribute("aria-pressed", "false");
 });
 
+/** Opens the page with a server that takes three seconds from here on. */
+async function openSlowServerPage(page: Page) {
+  await openServerPage(page, "/server.html");
+  await page
+    .getByRole("combobox", { name: "Response delay" })
+    .selectOption("3000");
+}
+
+test("a slow page is named at once, over the old rows", async ({ page }) => {
+  await openSlowServerPage(page);
+  const table = page.getByRole("table");
+  const first = page.locator("tbody tr").first();
+  const film = await first.innerText();
+
+  await page.getByRole("button", { name: "Go to next page" }).click();
+
+  // Each well inside the three seconds the rows take.
+  await expect(page).toHaveURL(/page=2/, { timeout: 1_000 });
+  await expect(page.getByText("Page 2 of 895")).toBeVisible({
+    timeout: 1_000,
+  });
+  await expect(table.locator("..")).toHaveAttribute("aria-busy", "true", {
+    timeout: 1_000,
+  });
+  expect(await first.innerText()).toBe(film);
+  expect(page.url()).not.toContain("delay");
+
+  await expect(table.locator("..")).toHaveAttribute("aria-busy", "false", {
+    timeout: 10_000,
+  });
+  await expect(first).toHaveAttribute("aria-rowindex", "12");
+  expect(await first.innerText()).not.toBe(film);
+});
+
+test("a page asked past is canceled and never shown", async ({ page }) => {
+  /** The first film's title on a page of the unsorted view. */
+  const titleOn = async (number: number) => {
+    await shownRows(page, `/server.html?page=${number}`);
+    return (await page.locator("tbody td").first().textContent())!;
+  };
+  const second = await titleOn(2);
+  const third = await titleOn(3);
+  await openSlowServerPage(page);
+  // Every first title the table ever holds from here on.
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { seen });
+    new MutationObserver(() => {
+      seen.push(document.querySelector("tbody td")?.textContent ?? "");
+    }).observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    });
+  });
+  const next = page.getByRole("button", { name: "Go to next page" });
+
+  await next.click();
+  await next.click();
+
+  await expect(
+    page.getByRole("group", { name: "Mock server" }).getByRole("status"),
+  ).toContainText("Canceled requests: 1.");
+  await expect(page.locator("tbody td").first()).toHaveText(third, {
+    timeout: 10_000,
+  });
+  const seen = await page.evaluate(
+    () => (window as unknown as { seen: string[] }).seen,
+  );
+  expect(seen).toContain(third);
+  expect(seen).not.toContain(second);
+});
+
 test("the header reaches the server page and leads on from it", async ({
   page,
 }) => {
