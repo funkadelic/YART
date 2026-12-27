@@ -19,7 +19,7 @@ The per-decision records are in [decision records](adr/README.md).
 - **Row semantics for the whole dataset.** The table renders one page, so assistive technology was told how many rows that page holds rather than how many the search found. `aria-rowcount` and `aria-rowindex` describe the full set and the absolute position of each row.
 - **Decision records.** The arguments behind the structure lived in planning files that are not committed, which left a reader with conclusions and no reasoning.
 - **An interaction latency gate.** `e2e/latency.spec.ts` slows the processor fourfold and fails CI when the median time to sort, page, change the page size, type a search or show its results goes over a budget set from a measured baseline. Sorting the whole dataset was the outlier, at 392 to 624 ms on hosted runners against a 1,000 ms budget, and [record 9](adr/0009-cold-sort-across-frames.md) covers how it came down to the same 200 ms budget as the rest.
-- **A weekly run in Firefox and WebKit.** `light-dark()`, logical properties, sticky cells and focus are where engines disagree, and pull requests run Chromium alone, since each engine adds a download and a full pass over a multi-megabyte dataset. Most of the end-to-end suite runs in the other two once a week without blocking a merge. The first pass found three bugs that do not show in Chromium.
+- **End-to-end tests in Firefox and WebKit.** `light-dark()`, logical properties, sticky cells and focus are where engines disagree. Pull requests run most of the suite in both, in jobs beside the main one, and a failure there does not block a merge. The first pass found three bugs that do not show in Chromium.
 
 ## Weighed and deferred
 

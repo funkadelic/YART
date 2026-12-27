@@ -2,8 +2,8 @@ import { defineConfig } from "@playwright/test";
 
 import base from "./playwright.config";
 
-// The end-to-end specs in Firefox and WebKit, run weekly by
-// .github/workflows/engines.yml. It gates nothing.
+// The end-to-end specs in Firefox and WebKit, run by
+// .github/workflows/engines.yml. It is not a required check.
 
 // Chromium only: the DevTools protocol, and snapshots archived for Chromatic.
 const CHROMIUM_ONLY_FILES = ["latency.spec.ts", "visual.spec.ts"];

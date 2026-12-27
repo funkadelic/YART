@@ -1,23 +1,27 @@
 name: Firefox and WebKit
 
-# Weekly and by hand, never on a pull request, so nothing here blocks a merge.
+# Apart from CI and not a required check, so a failure here does not block a merge.
 # These are Playwright's current builds, not the oldest versions the README supports.
 on:
-  schedule:
-    # Mondays, 13:23 UTC.
-    - cron: "23 13 * * 1"
+  # Docs-only changes have nothing to test.
+  pull_request:
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   e2e:
     name: End-to-end in ${{ matrix.engine }}
+    # A release PR changes only the version and the changelog.
+    if: ${{ !(github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'release-please--')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
