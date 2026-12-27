@@ -264,11 +264,10 @@ export const en = {
     delayOption: (tag: string, ms: number) =>
       `${numberFormatFor(tag).format(ms)} ms`,
     failNext: "Fail the next request",
-    status: (tag: string, retries: number, canceled: number) => {
-      const number = numberFormatFor(tag);
-
-      return `Retries: ${number.format(retries)}. Canceled requests: ${number.format(canceled)}.`;
-    },
+    retries: (tag: string, count: number) =>
+      `Retries: ${numberFormatFor(tag).format(count)}.`,
+    canceled: (tag: string, count: number) =>
+      `Canceled requests: ${numberFormatFor(tag).format(count)}.`,
   },
 };
 

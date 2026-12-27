@@ -305,9 +305,9 @@ test("a page asked past is canceled and never shown", async ({ page }) => {
   await next.click();
   await next.click();
 
-  await expect(
-    page.getByRole("group", { name: "Mock server" }).getByRole("status"),
-  ).toContainText("Canceled requests: 1.");
+  await expect(page.getByRole("group", { name: "Mock server" })).toContainText(
+    "Canceled requests: 1.",
+  );
   await expect(page.locator("tbody td").first()).toHaveText(third, {
     timeout: 10_000,
   });

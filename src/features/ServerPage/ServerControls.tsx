@@ -63,8 +63,10 @@ export function ServerControls({
       >
         {server.failNext}
       </button>
-      {/* a11y: a live region, so retries are heard while the table only reads busy. */}
-      <output>{server.status(tag, retries, canceled)}</output>
+      {/* a11y: a live region, so retries are heard while the table only reads
+          busy. Not the cancels, which slow typing would announce at every key. */}
+      <output>{server.retries(tag, retries)}</output>
+      <span>{server.canceled(tag, canceled)}</span>
     </fieldset>
   );
 }

@@ -374,21 +374,18 @@ describe("the catalogs", () => {
     }
   });
 
-  // Two different numbers, so a sentence that swapped or dropped one fails.
   it("weaves the server page's numbers in, grouped on the tag", () => {
     for (const id of CATALOG_IDS) {
       const { tag } = resolveLocale(id, []);
-      const retries = numberFormatFor(tag).format(GROUPED);
-      const canceled = numberFormatFor(tag).format(GROUPED * 2);
+      const count = numberFormatFor(tag).format(GROUPED);
       const { server } = CATALOGS[id];
 
       expect(server.delayOption(tag, GROUPED), `the ${id} catalog`).toContain(
-        `${retries} ms`,
+        `${count} ms`,
       );
-      expect(
-        server.status(tag, GROUPED, GROUPED * 2),
-        `the ${id} catalog`,
-      ).toMatch(new RegExp(`${retries}.*${canceled}`, "s"));
+      for (const sentence of [server.retries, server.canceled]) {
+        expect(sentence(tag, GROUPED), `the ${id} catalog`).toContain(count);
+      }
     }
   });
 

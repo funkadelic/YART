@@ -179,7 +179,9 @@ export const pseudo = {
     delayOption: (tag: string, ms: number) =>
       pseudoize(en.server.delayOption(tag, ms)),
     failNext: pseudoize(en.server.failNext),
-    status: (tag: string, retries: number, canceled: number) =>
-      pseudoize(en.server.status(tag, retries, canceled)),
+    retries: (tag: string, count: number) =>
+      pseudoize(en.server.retries(tag, count)),
+    canceled: (tag: string, count: number) =>
+      pseudoize(en.server.canceled(tag, count)),
   },
 } satisfies Catalog;

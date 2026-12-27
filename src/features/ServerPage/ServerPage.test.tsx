@@ -471,12 +471,17 @@ describe("ServerPage columns", () => {
 /** The button that makes the next request fail. */
 const failButton = () => button(en.server.failNext);
 
-/** The line that counts retries and canceled requests. */
-const status = () => screen.getByRole("status");
+/** The announced retries, then the canceled requests, which are only shown. */
+const counts = () => {
+  const announced = screen.getByRole("status");
+  return [announced.textContent, announced.nextElementSibling!.textContent];
+};
 
-/** What that line reads at two counts. */
-const counted = (retries: number, canceled: number) =>
-  en.server.status("en-US", retries, canceled);
+/** What the two read at two counts. */
+const counted = (retries: number, canceled: number) => [
+  en.server.retries("en-US", retries),
+  en.server.canceled("en-US", canceled),
+];
 
 /** Takes the only sort away through the Sort menu. */
 async function takeSortAway(user: ReturnType<typeof userEvent.setup>) {
@@ -505,13 +510,13 @@ describe("ServerPage failure button", () => {
     await request(2);
 
     expect(first.signal?.aborted).toBe(true);
-    expect(status()).toHaveTextContent(counted(0, 1));
+    expect(counts()).toEqual(counted(0, 1));
     expect(failButton()).toHaveAttribute("aria-pressed", "true");
 
     await failForGood(2);
 
     expect(toldToFail()).toEqual([false, true, true, true, true, true]);
-    expect(status()).toHaveTextContent(counted(3, 1));
+    expect(counts()).toEqual(counted(3, 1));
     expect(failButton()).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("alert")).toHaveTextContent(
       en.common.error(en.films.datasetError.status("en-US", 503)),
@@ -612,13 +617,13 @@ describe("ServerPage status line", () => {
     await mount(undefined, { strict: true });
     await answer(0, 1);
 
-    expect(status()).toHaveTextContent(counted(0, 0));
+    expect(counts()).toEqual(counted(0, 0));
 
     await user.click(next());
     await request(1);
     await user.click(button(en.common.previousPage));
 
-    expect(status()).toHaveTextContent(counted(0, 1));
+    expect(counts()).toEqual(counted(0, 1));
   });
 
   it("groups the counts as the chosen language does", async () => {
@@ -637,24 +642,30 @@ describe("ServerPage status line", () => {
       />,
     );
 
-    expect(status().textContent).toBe(es.server.status("es-ES", 1234, 12345));
-    expect(status()).toHaveTextContent("12.345");
+    expect(counts()).toEqual([
+      es.server.retries("es-ES", 1234),
+      es.server.canceled("es-ES", 12345),
+    ]);
+    expect(counts()[1]).toContain("12.345");
   });
 
   it("reads in the chosen language, with that language's spacing", async () => {
     const user = userEvent.setup({ delay: null });
     await mount();
     await answer(0, 1);
-    expect(status().textContent).toBe(counted(0, 0));
+    expect(counts()).toEqual(counted(0, 0));
 
     await user.selectOptions(
       screen.getByRole("combobox", { name: en.common.languageName }),
       "fr",
     );
 
-    const french = fr.server.status("fr-FR", 0, 0);
-    expect(french).toContain("\u202f:");
-    expect(status().textContent).toBe(french);
+    const french = [
+      fr.server.retries("fr-FR", 0),
+      fr.server.canceled("fr-FR", 0),
+    ];
+    for (const sentence of french) expect(sentence).toContain("\u202f:");
+    expect(counts()).toEqual(french);
     expect(
       screen.getByRole("group", { name: fr.server.controls }),
     ).toBeInTheDocument();
@@ -704,7 +715,7 @@ describe("ServerPage delay", () => {
     await request(2);
 
     expect(slow.signal?.aborted).toBe(true);
-    expect(status()).toHaveTextContent(counted(0, 1));
+    expect(counts()).toEqual(counted(0, 1));
   });
 });
 

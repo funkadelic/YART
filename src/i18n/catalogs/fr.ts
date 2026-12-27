@@ -219,10 +219,9 @@ export const fr = {
     delayOption: (tag: string, ms: number) =>
       `${numberFormatFor(tag).format(ms)} ms`,
     failNext: "Faire échouer la prochaine requête",
-    status: (tag: string, retries: number, canceled: number) => {
-      const number = numberFormatFor(tag);
-
-      return `Nouvelles tentatives${NARROW_NO_BREAK_SPACE}: ${number.format(retries)}. Requêtes annulées${NARROW_NO_BREAK_SPACE}: ${number.format(canceled)}.`;
-    },
+    retries: (tag: string, count: number) =>
+      `Nouvelles tentatives${NARROW_NO_BREAK_SPACE}: ${numberFormatFor(tag).format(count)}.`,
+    canceled: (tag: string, count: number) =>
+      `Requêtes annulées${NARROW_NO_BREAK_SPACE}: ${numberFormatFor(tag).format(count)}.`,
   },
 } satisfies Catalog;

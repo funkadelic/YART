@@ -218,10 +218,9 @@ export const es = {
     delayOption: (tag: string, ms: number) =>
       `${numberFormatFor(tag).format(ms)} ms`,
     failNext: "Hacer fallar la próxima solicitud",
-    status: (tag: string, retries: number, canceled: number) => {
-      const number = numberFormatFor(tag);
-
-      return `Reintentos: ${number.format(retries)}. Solicitudes canceladas: ${number.format(canceled)}.`;
-    },
+    retries: (tag: string, count: number) =>
+      `Reintentos: ${numberFormatFor(tag).format(count)}.`,
+    canceled: (tag: string, count: number) =>
+      `Solicitudes canceladas: ${numberFormatFor(tag).format(count)}.`,
   },
 } satisfies Catalog;
