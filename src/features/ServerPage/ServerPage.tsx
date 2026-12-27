@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import {
   DEFAULT_TABLE_STATE,
   DataTable,
@@ -40,7 +47,7 @@ interface ServerViewProps {
   readonly answered: Answered | null;
   readonly failed: Failed | null;
   readonly onAnswer: (answered: Answered) => void;
-  readonly onFailure: (failed: Failed | null) => void;
+  readonly onFailure: Dispatch<SetStateAction<Failed | null>>;
 }
 
 /** A film table whose pages come from a server, one at a time. */
@@ -91,12 +98,23 @@ function ServerView({
   const loading = error === null && answered?.request !== request;
 
   useEffect(() => {
+    // Dropped here, not on an answer: going back to the view on screen fetches
+    // nothing, and its old failure would greet the next visit.
+    onFailure((kept) => (kept?.request === request ? kept : null));
     if (!loading) return;
 
-    requestPage(request).then(
-      (answer) => onAnswer({ request, answer }),
-      (error: Error) => onFailure({ request, error }),
+    // Nothing a replaced request brings back reaches the screen.
+    const controller = new AbortController();
+    const { signal } = controller;
+    requestPage(request, { signal }).then(
+      (answer) => {
+        if (!signal.aborted) onAnswer({ request, answer });
+      },
+      (error: Error) => {
+        if (!signal.aborted) onFailure({ request, error });
+      },
     );
+    return () => controller.abort();
   }, [loading, request, onAnswer, onFailure]);
 
   /** Cycles one column's sort. */

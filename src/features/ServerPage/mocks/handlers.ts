@@ -34,7 +34,9 @@ export const handlers = [
         direction,
       }),
     );
-    const films = await getFilms({ searchTerm: view.query });
+    const films = await getFilms({ searchTerm: view.query }).catch(() => null);
+    // The dataset did not download, which the page reports as a status.
+    if (films === null) return new HttpResponse(null, { status: 500 });
     const { paginatedData, effectivePage } = paginate(
       sortRows(films, keys, filmRowId),
       view.page,

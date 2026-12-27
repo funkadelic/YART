@@ -17,11 +17,24 @@ async function startMockServer() {
   await startWorker();
 }
 
+/** Starts the mock server once. A failed start is dropped, so Retry tries again. */
+function startOnce() {
+  return (worker ??= startMockServer().catch((cause: unknown) => {
+    worker = undefined;
+    throw cause;
+  }));
+}
+
 /** Asks the server for the page a query names. Rejects with a `DatasetError`. */
-export async function requestPage(query: string): Promise<PageAnswer> {
+export async function requestPage(
+  query: string,
+  { signal }: { readonly signal: AbortSignal },
+): Promise<PageAnswer> {
   try {
-    await (worker ??= startMockServer());
-    const response = await fetch(`./api/films?${query}`);
+    await startOnce();
+    // The start cannot be canceled, so the signal is checked after it.
+    signal.throwIfAborted();
+    const response = await fetch(`./api/films?${query}`, { signal });
 
     if (!response.ok) {
       throw new DatasetError(
@@ -31,7 +44,10 @@ export async function requestPage(query: string): Promise<PageAnswer> {
       );
     }
 
-    return (await response.json()) as PageAnswer;
+    // A host that answers every path with a page of its own fails to parse.
+    return (await response.json().catch((cause: unknown) => {
+      throw new DatasetError("invalid", 0, "The answer is not JSON", { cause });
+    })) as PageAnswer;
   } catch (cause) {
     if (cause instanceof DatasetError) throw cause;
     throw new DatasetError("transport", 0, "The page could not be requested", {
