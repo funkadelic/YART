@@ -13,9 +13,9 @@ Date recorded: 2026-12-27
 
 The host fetches, cancels and retries. It learns what to ask for from the `TableState` it already holds, so there is no new callback.
 
-The lists of a value filter are a prop of their own, `filterValues`, an array with one entry per column, as record 22 keeps the filters themselves. They are not on the column, because a new column array rebuilds everything keyed on it, the sort cache of record 9 included.
+The lists of a value filter are a prop of their own, `filterValues`, an array of entries that each name a column, as record 22 keeps the filters themselves. Only a value-filtered column needs one. They are not on the column, because a new column array rebuilds everything keyed on it, the sort cache of record 9 included.
 
-What was asked for shows at once: the page number, the page size, the sort arrows and the filter buttons. What describes the rows waits for them: their numbers, the total and the announcements. Until then the old rows stay, marked busy as in record 9, and after an empty answer the `loading` label shows. `onSortSettled` is called when loading ends without an error, and when the sorts change with nothing loading. A failure replaces the table, and focus that was in the table or its page controls moves to the retry button.
+What was asked for shows at once: the page number, the page size, the sort arrows and the filter buttons. What describes the rows waits for them: their numbers, the total and the announcements. Until then the old rows stay, marked busy as in record 9, or the `loading` label shows if the last answer was empty. `onSortSettled` is called when loading ends without an error, and when the sorts change with nothing loading. A failure replaces the table, and focus that was in the table or its page controls moves to the retry button when the host passes `onRetry`.
 
 ## Consequences
 

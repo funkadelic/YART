@@ -3,7 +3,7 @@
 [![codecov](https://codecov.io/gh/funkadelic/YART/branch/main/graph/badge.svg)](https://codecov.io/gh/funkadelic/YART)
 [![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://app.codspeed.io/funkadelic/YART?utm_source=badge)
 
-A React table that sorts, filters and paginates large datasets in the browser, with a search box to put beside it, written without a table library. This repository holds the npm package, `yet-another-react-table`, and a demo app built on it.
+A React table that sorts, filters and paginates large datasets in the browser, or shows them a page at a time from your server, with a search box to put beside it, written without a table library. This repository holds the npm package, `yet-another-react-table`, and a demo app built on it.
 
 **[Live demo](https://funkadelic.github.io/YART/)**: 50,250 world cities, with 8,945 films on [a second page](https://funkadelic.github.io/YART/movies.html) and a [third](https://funkadelic.github.io/YART/server.html) where a mock server in the browser sorts and pages them.
 
@@ -120,7 +120,7 @@ The table and the demo support:
 
 - Chrome 123 and above
 - Edge 123 and above
-- Firefox 120 and above
+- Firefox 120 and above, except the demo's server page, whose mock server needs 121
 - Safari 17.5 and above
 
 These are the first versions with native `light-dark()`, which is what lets the table follow the page's color scheme. [Decision record 13](docs/adr/0013-floor-at-native-light-dark.md) has the reasoning.

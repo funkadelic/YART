@@ -59,12 +59,12 @@ What the three demo pages do: [cities](https://funkadelic.github.io/YART/), [fil
 The server page shows the films one page at a time. A mock server in the browser, running on MSW's service worker, does the searching, filtering, sorting and paging, and the table shows what it answers.
 
 - The address changes as soon as a search, sort, page or filter is asked for, before the rows arrive
-- While a page is on its way the old rows stay, dimmed, and every control keeps working. A newer request cancels the older one
+- While a page is on its way the old rows stay, dimmed, and the table's controls keep working. A newer request cancels the older one
 - Two filters exist only here. Year is a list of the years among the films the search matched, sent by the server, and Runtime takes a minimum and a maximum. A film with no runtime is in no range
 - As on the other two pages, the header row stays in view on a wide screen and the first column stays pinned on a narrow one
 - The "Mock server" controls above the table set how the server behaves. "Response delay" is 0, 400, 1,000 or 3,000 ms, and starts at 400 ms
 - "Fail the next request" makes every attempt of the next request fail. The page retries three times, after 500, 1,000 and 2,000 ms, then shows the error and "Try again" in place of the table, and "Try again" succeeds
-- The fail button stays pressed until that request has failed. Pressing it again before a request has taken the failure turns it off
+- The fail button stays pressed until a request has failed, and can't be turned off while one is carrying the failure. Before a request takes it, or if that request is canceled and nothing replaces it, pressing the button again turns it off
 - The status line under the same heading counts "Retries" and "Canceled requests" since the page was opened
 
 ## Theming
