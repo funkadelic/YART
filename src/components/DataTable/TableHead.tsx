@@ -1,3 +1,5 @@
+import { useRef } from "react";
+
 import { ChevronDownIcon, ChevronUpIcon } from "../icons.js";
 import { cellClassName } from "./cellClassName.js";
 import type { Column } from "./column.js";
@@ -47,6 +49,9 @@ export function TableHead<T, Id extends string>({
     .map(({ id }) => id)
     .filter((id) => !hiddenIds.includes(id));
   const lastId = visibleIds.at(-1);
+  // Whether Shift was down at the last key event on a header button. Firefox
+  // leaves it off the click a key press makes.
+  const keyShift = useRef(false);
 
   return (
     <thead>
@@ -105,8 +110,22 @@ export function TableHead<T, Id extends string>({
                         }
                   }
                   onClick={(event) => {
-                    if (event.shiftKey && onSortToggle) onSortToggle(column.id);
+                    // A click with no pointer behind it has a detail of zero.
+                    const shift =
+                      event.shiftKey ||
+                      (event.detail === 0 && keyShift.current);
+                    if (shift && onSortToggle) onSortToggle(column.id);
                     else onSortChange(column.id);
+                  }}
+                  // These only record Shift; the button still makes the click.
+                  onKeyDown={(event) => {
+                    keyShift.current = event.shiftKey;
+                  }}
+                  onKeyUp={(event) => {
+                    keyShift.current = event.shiftKey;
+                  }}
+                  onBlur={() => {
+                    keyShift.current = false;
                   }}
                   // Shift+press extends a text selection. Stopping that also
                   // stops the focus, which is given back.

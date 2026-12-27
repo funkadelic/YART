@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -299,6 +299,39 @@ describe("DataTable sorting by several columns", () => {
 
     expect(onSortsChange).not.toHaveBeenCalled();
     expect(onSortChange).not.toHaveBeenCalled();
+  });
+
+  // Firefox sends the click a key press makes with shiftKey off.
+  it("adds a sort when a Shift+key click arrives without its Shift", () => {
+    const onSortsChange = vi.fn();
+    const onSortChange = vi.fn();
+    render(
+      <DataTable
+        {...props}
+        onSortChange={onSortChange}
+        onSortsChange={onSortsChange}
+      />,
+    );
+    const button = header("Bin");
+    act(() => {
+      button.focus();
+    });
+
+    fireEvent.keyDown(button, { key: "Enter", shiftKey: true });
+    fireEvent.click(button, { detail: 0 });
+    expect(onSortsChange).toHaveBeenCalledOnce();
+
+    // A pointer click, a released Shift and a lost focus each end it.
+    fireEvent.click(button, { detail: 1 });
+    expect(onSortChange).toHaveBeenCalledTimes(1);
+    fireEvent.keyUp(button, { key: "Shift", shiftKey: false });
+    fireEvent.click(button, { detail: 0 });
+    expect(onSortChange).toHaveBeenCalledTimes(2);
+    fireEvent.keyDown(button, { key: "Tab", shiftKey: true });
+    fireEvent.blur(button);
+    fireEvent.click(button, { detail: 0 });
+    expect(onSortChange).toHaveBeenCalledTimes(3);
+    expect(onSortsChange).toHaveBeenCalledOnce();
   });
 
   it("stops a Shift+press from selecting text, and keeps the focus on the header", async () => {

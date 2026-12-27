@@ -195,11 +195,25 @@ function revealFocused({
   const box = target.getBoundingClientRect();
   const rtl = getComputedStyle(table).direction === "rtl";
   const overlap = rtl ? box.right - pin.left : pin.right - box.left;
+  // The table sits straight inside its scroller.
+  const scroller = table.parentElement!;
   if (overlap > 0) {
     const shift = overlap + FOCUS_RING_PX;
-    // The table sits straight inside its scroller.
-    table.parentElement!.scrollLeft += rtl ? shift : -shift;
+    scroller.scrollLeft += rtl ? shift : -shift;
   }
+  // WebKit scrolls to the control only after this event, and lands clear of
+  // the pinned cell when told how much of the edge it covers. Undone before
+  // focus moves on, or entering the pinned column would scroll the table.
+  scroller.style.scrollPaddingInlineStart = `${pin.width + FOCUS_RING_PX}px`;
+  const undone = new AbortController();
+  const undo = () => {
+    scroller.style.scrollPaddingInlineStart = "";
+    undone.abort();
+  };
+  const { signal } = undone;
+  target.addEventListener("blur", undo, { signal });
+  // A control removed while focused may never blur, but Tab is still a key press.
+  document.addEventListener("keydown", undo, { capture: true, signal });
 }
 
 /** The scroller's base class, plus one for each state or option that is on. */

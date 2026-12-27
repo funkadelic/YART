@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createPortal } from "react-dom";
 import { renderToString } from "react-dom/server";
@@ -401,6 +401,7 @@ describe("DataTable pinned column", () => {
     vi.spyOn(element, "getBoundingClientRect").mockReturnValue({
       left,
       right,
+      width: right - left,
     } as DOMRect);
   };
 
@@ -436,6 +437,30 @@ describe("DataTable pinned column", () => {
     render(<DataTable {...props} pinFirstColumn />);
 
     expect(focusAt("Quantity", [200, 300], [150, 208], "rtl")).toBe(62);
+  });
+
+  it("tells the engine's own focus scroll about the pinned cell until focus leaves", () => {
+    render(<DataTable {...props} pinFirstColumn />);
+
+    focusAt("Quantity", [0, 100], [100, 150]);
+
+    // The header's width and four more for the ring.
+    expect(scroller().style.scrollPaddingInlineStart).toBe("104px");
+    act(() => {
+      screen.getByRole("button", { name: "SKU" }).focus();
+    });
+    expect(scroller().style.scrollPaddingInlineStart).toBe("");
+  });
+
+  // Firefox and WebKit send no blur when a focused control is removed.
+  it("takes the pinned cell's room back at the next key press, without a blur", () => {
+    render(<DataTable {...props} pinFirstColumn />);
+
+    focusAt("Quantity", [0, 100], [100, 150]);
+    expect(scroller().style.scrollPaddingInlineStart).toBe("104px");
+    fireEvent.keyDown(document.body, { key: "Tab" });
+
+    expect(scroller().style.scrollPaddingInlineStart).toBe("");
   });
 
   it("leaves a control already clear of the pinned cell", () => {
