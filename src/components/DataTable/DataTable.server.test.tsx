@@ -668,3 +668,87 @@ describe("DataTable with value lists from the host", () => {
     expect(listed(group)).toEqual(["north"]);
   });
 });
+
+describe("DataTable when a server page fails", () => {
+  const retryButton = () => button(englishTableLabels.retry);
+
+  /** A table with a search box, a column menu, a chip and a way to retry. */
+  const table = (extra?: Partial<DataTableProps<Part, PartId>>) =>
+    at(NARROWED, {
+      search: <input aria-label="Search" />,
+      onHiddenColumnsChange: vi.fn(),
+      onRetry: vi.fn(),
+      filterValues: listOf("north"),
+      ...extra,
+    });
+
+  it.each([
+    ["a page control", () => button(pagination.nextPage)],
+    ["the page size", () => screen.getByRole("combobox")],
+    ["a sort button", () => button("Quantity")],
+  ])("moves focus from %s to Retry", (_, held) => {
+    const { rerender } = render(table());
+    held().focus();
+
+    rerender(table({ errorMessage: "Down" }));
+
+    expect(retryButton()).toHaveFocus();
+  });
+
+  it.each([
+    ["the search box", () => screen.getByRole("textbox", { name: "Search" })],
+    ["an open menu", () => screen.getByRole("checkbox", { name: "Bin" })],
+    ["a chip", () => button(filterLabels!.clearValues("Bin", ["north"]))],
+    ["the body", () => document.body],
+  ])("leaves focus on %s", (_, held) => {
+    const { rerender } = render(table());
+    toggleDetails(englishTableLabels.columnVisibility!, true);
+    const node = held();
+    node.focus();
+
+    rerender(table({ errorMessage: "Down" }));
+
+    expect(node).toBe(document.activeElement);
+  });
+
+  it("leaves focus to the browser without a way to retry", () => {
+    const { rerender } = render(table({ onRetry: undefined }));
+    button(pagination.nextPage).focus();
+
+    rerender(table({ onRetry: undefined, errorMessage: "Down" }));
+
+    expect(document.body).toHaveFocus();
+  });
+
+  it("forgets a focus lost to another view before the failure", () => {
+    const { rerender } = render(table());
+    button(pagination.nextPage).focus();
+
+    rerender(table({ server: { ...FIRST, rowCount: 0 }, rows: [] }));
+    rerender(table({ errorMessage: "Down" }));
+
+    expect(document.body).toHaveFocus();
+  });
+
+  it("keeps the menus and the chip mounted beside the error", () => {
+    const { rerender } = render(table());
+    toggleDetails(filterLabels!.panel, true);
+    const menu = filtersMenu()!.closest("details");
+    const chip = button(filterLabels!.clearValues("Bin", ["north"]));
+
+    rerender(table({ errorMessage: "Down" }));
+
+    expect(filtersMenu()!.closest("details")).toBe(menu);
+    expect(button(filterLabels!.clearValues("Bin", ["north"]))).toBe(chip);
+  });
+
+  it("moves no focus without the prop", () => {
+    const client = { server: undefined };
+    const { rerender } = render(table(client));
+    screen.getByRole("combobox").focus();
+
+    rerender(table({ ...client, errorMessage: "Down" }));
+
+    expect(document.body).toHaveFocus();
+  });
+});

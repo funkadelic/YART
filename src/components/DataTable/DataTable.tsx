@@ -1,11 +1,15 @@
 import {
+  useCallback,
   useEffect,
   useEffectEvent,
   useId,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type FocusEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import type { Column } from "./column.js";
 import type { ColumnWidths } from "./columnWidths.js";
@@ -176,16 +180,30 @@ function ErrorRegion({
   message,
   labels,
   onRetry,
+  heldFocus,
 }: {
   readonly message: string;
   readonly labels: DataTableLabels;
   readonly onRetry?: (() => void) | undefined;
+  /** Set when the view this replaces held focus. */
+  readonly heldFocus: RefObject<boolean>;
 }) {
+  // The button that takes over that focus.
+  const retryRef = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (heldFocus.current) retryRef.current?.focus();
+  }, [heldFocus]);
+
   return (
     <div className={styles.error} role="alert">
       {labels.error(message)}
       {onRetry ? (
-        <button type="button" className={styles.retryButton} onClick={onRetry}>
+        <button
+          ref={retryRef}
+          type="button"
+          className={styles.retryButton}
+          onClick={onRetry}
+        >
           {labels.retry}
         </button>
       ) : null}
@@ -444,6 +462,29 @@ export function DataTable<T, Id extends string>({
 
   const captionId = useId();
   const [scrollerRef, scrollsInline] = useInlineOverflow();
+  // a11y: a server's page can fail on any press, taking the pressed control with
+  // it, so focus held here goes to Retry and not to the body.
+  const heldFocus = useRef(false);
+  // The scroller's ref, whose cleanup runs while the view is still attached.
+  const viewRef = useCallback(
+    (scroller: HTMLDivElement) => {
+      scrollerRef(scroller);
+      // The pager is the scroller's next sibling.
+      return () => {
+        heldFocus.current =
+          served &&
+          [scroller, scroller.nextElementSibling!].some((part) =>
+            part.contains(document.activeElement),
+          );
+        scrollerRef(null);
+      };
+    },
+    [served, scrollerRef],
+  );
+  // Kept for one commit, so a later failure cannot act on it.
+  useLayoutEffect(() => {
+    heldFocus.current = false;
+  });
   // a11y: a named tab stop only while the table scrolls sideways. The sort
   // buttons inside reach only the header row; the region announces the scroll
   // area and lets arrow keys move the body, with no empty stop elsewhere.
@@ -472,7 +513,12 @@ export function DataTable<T, Id extends string>({
   let body: ReactNode;
   if (errorMessage !== null) {
     body = (
-      <ErrorRegion message={errorMessage} labels={labels} onRetry={onRetry} />
+      <ErrorRegion
+        message={errorMessage}
+        labels={labels}
+        onRetry={onRetry}
+        heldFocus={heldFocus}
+      />
     );
   } else if (!datasetReady || (sorting && sortedRows.length === 0)) {
     // Gated on datasetReady. Gating on loading would let the empty-result copy
@@ -492,7 +538,7 @@ export function DataTable<T, Id extends string>({
             widths.sized,
           )}
           aria-busy={busy}
-          ref={scrollerRef}
+          ref={viewRef}
           {...scrollRegion}
         >
           <table
