@@ -2,6 +2,19 @@
 
 ## [0.3.0](https://github.com/funkadelic/YART/compare/v0.2.0...v0.3.0) (2026-12-27)
 
+### What's new
+
+* The table's controls are now three buttons, Filters, Sort and Columns, that open menus over the table. Each active filter shows as a chip you can remove. Pass your search box to `DataTable` as `search` to put it in the same row.
+* Users can sort by up to three columns, by Shift+clicking headers or from the Sort menu. Pass `onSortsChange` to turn it on. Links made with `serializeTableState` keep every sort, in order.
+* Users can resize columns with sliders in the Columns menu or, on screens wider than 768px, by dragging a header edge. Pass `onColumnWidthsChange` to add the controls, and pass the value you get from it back in as `columnWidths`. Save that value yourself if the widths should survive a reload.
+* If you write your own labels, add the `sorts` group for the Sort menu and the `columnWidths` group for resizing. `englishTableLabels` already has both.
+* A number typed into a range filter is now kept when you press a clear button and let go somewhere else.
+* The guides are now a searchable site: https://funkadelic.github.io/YART/docs/
+* **Check these when upgrading:**
+  * If you write your own filter labels, add `panel`, `values` and `range`, which are now required.
+  * The menus open over the table at a `z-index` of 2. If your own dropdown or fixed header has to cover them, give it 3 or more.
+  * `TableAction` has a new `sorts` action. If a `switch` in your TypeScript code has to handle every action, it won't compile until you add a `sorts` case.
+
 
 ### Added
 
