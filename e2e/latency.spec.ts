@@ -509,6 +509,7 @@ test("filtering the sorted dataset by a country", async ({
   // The caption names the sort before the cold pass ends.
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   // With the whole list of countries open.
+  await page.getByText("Filters", { exact: true }).click();
   await page.getByText("Filter by Country").click();
   const japan = page.getByRole("checkbox", { name: "Japan" });
   await expect(japan).toBeVisible();

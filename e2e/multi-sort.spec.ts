@@ -73,7 +73,7 @@ test("the keyboard alone sorts by two columns from the panel", async ({
   await page.goto("/");
   await expectSorted(page, captionOf("not sorted"));
 
-  await page.locator("summary", { hasText: /^Sort$/ }).focus();
+  await page.locator("summary", { hasText: /^Sort/ }).focus();
   await page.keyboard.press("Enter");
   const first = page.getByRole("combobox", { name: "Sort column 1" });
   await expect(first).toBeVisible();
@@ -150,7 +150,7 @@ test("a second sort on a hidden column still applies", async ({ page }) => {
   await expectSorted(page, TWO_CAPTION);
   await expect(header(page, "Population")).toHaveCount(0);
   await expect(firstCity).not.toHaveText(unbroken ?? "");
-  await page.locator("summary", { hasText: /^Sort$/ }).click();
+  await page.locator("summary", { hasText: /^Sort/ }).click();
   await expect(
     page.getByRole("combobox", { name: "Sort column 2" }),
   ).toHaveValue("population");

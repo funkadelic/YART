@@ -39,11 +39,13 @@ const SWEPT_STATES = Object.freeze([
   "columns",
   "widths",
   "filters",
+  "chips",
   "sorted",
   "sorts",
   "paged",
   "empty",
   "rtl",
+  "rtl menu",
   "narrow",
 ]);
 
@@ -126,11 +128,38 @@ async function sweep(
   expect(results.passes.length, state).toBeGreaterThan(0);
 
   expect(describeViolations(results), state).toEqual([]);
-  expect(incompleteRuleIds(results), state).toEqual(EXPECTED_INCOMPLETE);
+  const undecided = results.incomplete.filter(
+    ({ id, nodes }) =>
+      id !== "color-contrast" ||
+      !nodes.every(({ target }) => isUnderMenu(target.join(" "))),
+  );
+  expect(
+    incompleteRuleIds({ ...results, incomplete: undecided }),
+    state,
+  ).toEqual(EXPECTED_INCOMPLETE);
 
   // Recorded after the assertions, so a state that failed its sweep never counts
   // as swept clean.
   sweptStates.push(state);
+}
+
+/**
+ * Whether the open menu's panel lies over part of a node outside it, which
+ * leaves the contrast rule no background to sample there. The states with no
+ * menu open decide those nodes.
+ */
+function isUnderMenu(selector: string): boolean {
+  const panel = document.querySelector("details[open] > div");
+  const node = document.querySelector(selector);
+  if (!panel || !node || panel.contains(node)) return false;
+  const over = panel.getBoundingClientRect();
+  const box = node.getBoundingClientRect();
+  return (
+    box.left < over.right &&
+    box.right > over.left &&
+    box.top < over.bottom &&
+    box.bottom > over.top
+  );
 }
 
 /**
@@ -151,11 +180,11 @@ async function settled(): Promise<void> {
 }
 
 describe("accessibility in a real engine", () => {
-  // Thirteen states off one mount. Every transition goes through the control a
+  // Fifteen states off one mount. Every transition goes through the control a
   // reader would press, so a control that has stopped working fails the sweep
   // instead of the sweep quietly visiting a state no reader can reach.
   it(
-    "reports no violation while loading, after a failed load, in either theme, with the column or width control open, with a filter on, sorted, paged, emptied, reading right to left, or on a narrow screen",
+    "reports no violation while loading, after a failed load, in either theme, with each menu open, with a filter on, sorted, paged, emptied, reading right to left, or on a narrow screen",
     { timeout: WALK_TIMEOUT },
     async () => {
       const user = userEvent.setup();
@@ -211,9 +240,7 @@ describe("accessibility in a real engine", () => {
       await sweep("columns");
       await user.click(screen.getByRole("checkbox", { name: "Country" }));
       screen.getByRole("columnheader", { name: "Country" });
-      await user.click(screen.getByText("Columns"));
 
-      await user.click(screen.getByText("Column widths"));
       const citySlider = await screen.findByRole("slider", {
         name: "Width of City",
       });
@@ -230,11 +257,12 @@ describe("accessibility in a real engine", () => {
       await user.click(
         screen.getByRole("button", { name: "Reset column widths" }),
       );
-      await user.click(screen.getByText("Column widths"));
+      await user.click(screen.getByText("Columns"));
 
       // Narrowed to one value, so the list's own scroll edge cuts no row off
       // and contrast is decided for every pair.
-      await user.click(screen.getByText("Filter by Country"));
+      await user.click(screen.getByText("Filters"));
+      await user.click(await screen.findByText("Filter by Country"));
       await user.type(
         await screen.findByRole("searchbox", { name: "Find a value" }),
         "jap",
@@ -244,11 +272,12 @@ describe("accessibility in a real engine", () => {
       await screen.findByRole("spinbutton", { name: "Minimum" });
       await settled();
       await sweep("filters");
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
+      await sweep("chips");
       await user.click(
         screen.getByRole("button", { name: "Clear Country: Japan" }),
       );
-      await user.click(screen.getByText("Filter by Country"));
-      await user.click(screen.getByText("Filter by Population"));
 
       // The cold sort of the whole dataset runs across frames behind aria-busy,
       // so the sweep waits for the settled order and not the one being replaced.
@@ -263,9 +292,7 @@ describe("accessibility in a real engine", () => {
       await settled();
       await sweep("sorted");
 
-      // Left open for the rest of the walk, so it is swept right to left and
-      // on a narrow screen too.
-      await user.click(screen.getByText("Sort", { selector: "summary" }));
+      await user.click(screen.getByText("Sort"));
       await user.selectOptions(
         await screen.findByRole("combobox", { name: "Sort column 2" }),
         "country",
@@ -303,17 +330,20 @@ describe("accessibility in a real engine", () => {
       await waitFor(() => {
         expect(document.documentElement.dir).toBe("rtl");
       });
-      // Open for the right-to-left and narrow sweeps. Matched loosely, since the
-      // name is now the pseudo-locale's.
+      await settled();
+      await sweep("rtl");
+
+      // Open for this sweep and the narrow one, which cover a layout's own
+      // sliders. Matched loosely, since the name is now the pseudo-locale's.
       await user.click(screen.getByText(/Columns/));
-      // Left open too, so both sweeps cover a layout's own sliders.
-      await user.click(screen.getByText(/Column widths/));
       expect((await screen.findAllByRole("slider"))[0]).toHaveAttribute(
         "aria-valuetext",
         expect.stringContaining("percent"),
       );
-      await settled();
-      await sweep("rtl");
+      // Contrast is skipped: the pseudo-locale's isolates split each line into
+      // boxes over different cells, which the engine cannot decide. The widths
+      // state decides the same color pairs.
+      await sweep("rtl menu", ["color-contrast"]);
 
       // Two of the six rewritten declarations, read back as the engine resolved
       // them. Only a layout engine resolves a logical property and a direction to

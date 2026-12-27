@@ -223,7 +223,9 @@ const filtered = renderToString(
   />,
 );
 
-if (!filtered.includes("Filter by Name")) {
+// The menu, then the chip that names and clears what is on.
+const filterTraces = [">Filters</span>", 'aria-label="Clear Name: Mr. Fusion"'];
+if (filterTraces.some((trace) => html.includes(trace) || !filtered.includes(trace))) {
   throw new Error("a table with a filter handler rendered no filter control");
 }
 if (!filtered.includes("<td>Mr. Fusion</td>") || filtered.includes("<td>Flux capacitor</td>")) {
