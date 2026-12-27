@@ -195,11 +195,23 @@ function revealFocused({
   const box = target.getBoundingClientRect();
   const rtl = getComputedStyle(table).direction === "rtl";
   const overlap = rtl ? box.right - pin.left : pin.right - box.left;
+  // The table sits straight inside its scroller.
+  const scroller = table.parentElement!;
   if (overlap > 0) {
     const shift = overlap + FOCUS_RING_PX;
-    // The table sits straight inside its scroller.
-    table.parentElement!.scrollLeft += rtl ? shift : -shift;
+    scroller.scrollLeft += rtl ? shift : -shift;
   }
+  // WebKit scrolls to the control only after this event, and lands clear of
+  // the pinned cell when told how much of the edge it covers. Undone on blur,
+  // or focus moving into the pinned column would scroll the table.
+  scroller.style.scrollPaddingInlineStart = `${pin.width + FOCUS_RING_PX}px`;
+  target.addEventListener(
+    "blur",
+    () => {
+      scroller.style.scrollPaddingInlineStart = "";
+    },
+    { once: true },
+  );
 }
 
 /** The scroller's base class, plus one for each state or option that is on. */

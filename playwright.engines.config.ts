@@ -16,11 +16,7 @@ export default defineConfig({
       name: "firefox",
       use: { browserName: "firefox" },
       testIgnore: CHROMIUM_ONLY_FILES,
-      grepInvert: [
-        CHROMIUM_ONLY_TOUCH,
-        // Known bug: a click made by Shift+Enter arrives without shiftKey.
-        /Shift\+click and Shift\+Enter build the order/,
-      ],
+      grepInvert: [CHROMIUM_ONLY_TOUCH],
     },
     {
       name: "webkit",
@@ -33,11 +29,6 @@ export default defineConfig({
         // key raises a right-to-left slider.
         /fetches the content-hashed dataset asset/,
         /a phone and a desktop keep their own widths in ar-XB/,
-        // Known bug: right to left, a focused control stays under the pinned column.
-        /in ar-XB scrolls a focused sort button clear/,
-        /a long name stays within the cap/,
-        // Known bug: a z-index in a cell puts it over the sticky header.
-        /content with a z-index in a cell stays under the header/,
       ],
     },
   ],

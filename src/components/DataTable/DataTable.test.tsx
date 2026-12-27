@@ -401,6 +401,7 @@ describe("DataTable pinned column", () => {
     vi.spyOn(element, "getBoundingClientRect").mockReturnValue({
       left,
       right,
+      width: right - left,
     } as DOMRect);
   };
 
@@ -436,6 +437,19 @@ describe("DataTable pinned column", () => {
     render(<DataTable {...props} pinFirstColumn />);
 
     expect(focusAt("Quantity", [200, 300], [150, 208], "rtl")).toBe(62);
+  });
+
+  it("tells the engine's own focus scroll about the pinned cell until focus leaves", () => {
+    render(<DataTable {...props} pinFirstColumn />);
+
+    focusAt("Quantity", [0, 100], [100, 150]);
+
+    // The header's width and four more for the ring.
+    expect(scroller().style.scrollPaddingInlineStart).toBe("104px");
+    act(() => {
+      screen.getByRole("button", { name: "SKU" }).focus();
+    });
+    expect(scroller().style.scrollPaddingInlineStart).toBe("");
   });
 
   it("leaves a control already clear of the pinned cell", () => {
