@@ -25,9 +25,9 @@ A handler is not told that its request was canceled, so the page counts cancella
 
 MSW calls `Promise.withResolvers`, which Firefox has had since 121 according to MDN, one release above the oldest Firefox the README lists. With the method removed in Chromium, the server page showed its load error and the retry button. The other two pages load no MSW code.
 
-The server page has been run in Chromium and Firefox. It has not been run in WebKit.
+The end-to-end suite runs the server page in Chromium, Firefox and Playwright's WebKit build. It has not been run in Safari itself.
 
-A router was not added, although record 1 expected one with a third shell. A worker takes control of a document by the path it was loaded from. Behind a router the three views would share one document, so the worker would stay in control, or stay away, whichever view the user moved to. With a document per page it controls only one.
+There is still no router, although record 1 expected one with a third shell. A worker takes control of a document by the path it was loaded from. Behind a router the three views would share one document, so the worker would stay in control, or stay away, whichever view the user moved to. With a document per page it controls only one.
 
 ## Refused
 

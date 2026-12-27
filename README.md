@@ -12,7 +12,7 @@ A React table that sorts, filters and paginates large datasets in the browser, w
 - Sorting by up to three columns, by header click or from a menu of native selects
 - Pagination, a search box, and optional column filters, hidden columns and resizable columns
 - An optional sticky header, and a first column that can stay pinned on narrow screens
-- Rows from a server, one page at a time, with the searching, filtering and sorting done there
+- Server mode: your server searches, filters and sorts, and the table shows one page at a time
 - Search, sorts, page, filters and hidden columns carried in the address, so a link reopens them
 - Built for keyboard and screen reader use, with automated accessibility checks in a real browser in CI
 - Light, dark and forced colors, themed through CSS custom properties

@@ -29,7 +29,7 @@ While a page loads after a search, the page count is still the old one, and the 
 
 If rows are deleted between two requests, an answer can take away the page button that was pressed, and focus goes to the body. That is accepted, since it needs the data to shrink to a page or less at that moment.
 
-The table shows the rows in whatever order they arrive, so a server that sorts wrongly looks like a table that does. The server also has to apply the three sorts of record 24.
+The table shows the rows in whatever order they arrive, so if the server sorts wrongly, the table looks wrong. The server also has to apply the three sorts of record 24.
 
 `server`, `filterValues`, `ServerMode` and `ColumnFilterValues` are part of the package's public contract under record 12, so renaming or removing one is a major release.
 

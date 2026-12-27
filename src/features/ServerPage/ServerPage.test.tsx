@@ -104,7 +104,7 @@ async function mount(onRender: () => void = () => {}, { strict = false } = {}) {
 /** Runs a faked clock on, with everything it wakes. */
 const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
-/** Ends the request at a position and each retry it earns, on a faked clock. */
+/** Ends the request at a position and each retry that follows, on a faked clock. */
 async function failForGood(
   at: number,
   arrive: (attempt: Sent) => void = (attempt) =>

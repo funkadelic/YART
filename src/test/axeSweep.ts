@@ -9,10 +9,10 @@ import type { AxeResults } from "axe-core";
  * URL, and the selector of every offending node, so the console output is enough
  * to start fixing.
  *
- * Nothing here registers anything on expect. The
- * assertions stay in the calling test file so they are visible to the
- * renders-against-assertions guard, which reads call sites out of the file it
- * is checking and would count a helper's assertions as belonging to nobody.
+ * Nothing here registers anything on expect. The assertions stay in the calling
+ * test file so they are visible to the renders-against-assertions guard, which
+ * reads call sites out of the file it is checking and would count a helper's
+ * assertions as belonging to nobody.
  */
 
 /**

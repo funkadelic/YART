@@ -163,7 +163,7 @@ The query is untrusted input, like any other. `parseTableState` drops unknown co
 - `rowCount`: how many rows match the search and filters, across all pages
 - `page` and `pageSize`: which page the rows really are
 
-The page is yours to clamp. A link, or data that has shrunk, can ask for page 9 of 3. Answer with the last page and say which it is, and the table shows that page's number while `state.page` stays as it was.
+Your server clamps the page. A user can ask for page 9 of 3, from an old link or after rows were deleted. Answer with the last page and its number, and the table shows that page's number while `state.page` stays as it was.
 
 Zero rows with a positive `rowCount` is not an empty result. The table stays, with its page controls, so users can go back. Only a `rowCount` of 0 shows the `empty` label.
 

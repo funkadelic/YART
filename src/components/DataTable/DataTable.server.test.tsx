@@ -261,7 +261,7 @@ function byQty(a: string, b: string): number {
 /** The page a server has answered with, page one of the films' row count. */
 const FIRST = { rowCount: 8945, page: 1, pageSize: 10 };
 
-/** Sorted by stock number, as a reader who pressed that header left it. */
+/** Sorted by stock number, as a user who pressed that header left it. */
 const BY_SKU: TableState<PartId> = {
   ...DEFAULT_TABLE_STATE,
   sortColumnId: "sku",
@@ -279,7 +279,7 @@ const at = (
   extra?: Partial<DataTableProps<Part, PartId>>,
 ) => <DataTable {...props} server={FIRST} state={state} {...extra} />;
 
-/** The two live regions, which lead the table's output. */
+/** The two live regions, which come first in the table's output. */
 function regions(container: HTMLElement) {
   const [sort, results] = container.children as unknown as HTMLElement[];
   return { sort: sort!, results: results! };

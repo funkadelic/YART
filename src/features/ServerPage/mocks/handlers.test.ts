@@ -165,7 +165,7 @@ describe("the mock server", () => {
   );
 
   it("answers a request told to fail with a 503, before any work", async () => {
-    // A fresh graph with no dataset to be had, which work would report as 500.
+    // A fresh graph with no dataset, so a handler that did any work would answer 500.
     vi.resetModules();
     const fresh = await import("./handlers");
     const download = vi.spyOn(globalThis, "fetch");

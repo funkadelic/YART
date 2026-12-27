@@ -32,7 +32,7 @@
   background-color: var(--yart-color-surface-hover);
 }
 
-// The underline says pressed where forced colors drop the accent.
+// The underline marks the pressed state where forced colors drop the accent.
 .button[aria-pressed="true"] {
   border-color: var(--yart-color-accent);
   background-color: var(--yart-color-surface-hover);

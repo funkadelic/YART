@@ -340,7 +340,7 @@ function pageView<T>(
 ) {
   if (server) {
     const view = serverView(server, { page, pageSize }, asking);
-    // A total decides, since a page past the end is empty without the result being.
+    // Decided by the total, since a page past the end can be empty on its own.
     return { ...view, rows, empty: view.total === 0 };
   }
   const slice = paginate(rows, page, pageSize);

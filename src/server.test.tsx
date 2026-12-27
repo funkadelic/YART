@@ -14,7 +14,7 @@ const actEnvironment = globalThis as typeof globalThis & {
 /** The container the mount case appends, held so teardown can remove it. */
 let container: HTMLDivElement | null = null;
 
-/** What the flag held before, so the file hands the global back as found. */
+/** What the flag held before, so teardown can restore it. */
 let previousActEnvironment: boolean | undefined;
 
 /** The mock server's two calls, stood in for because jsdom has no worker. */

@@ -92,7 +92,7 @@ export interface RequestOptions {
   readonly onRetry?: () => void;
 }
 
-/** Asks the server for the page a query names, retrying what may pass. */
+/** Asks the server for the page a query names, retrying temporary failures. */
 export async function requestPage(
   query: string,
   { signal, delay = 0, fail = false, onRetry }: RequestOptions,

@@ -48,7 +48,7 @@ const NO_ANSWER: PageAnswer = {
 /** A press of the fail button: off, waiting for a request, or taken by one. */
 type Failure = "off" | "armed" | { readonly takenBy: string };
 
-/** What the mock server is told, and what requests have been through. */
+/** What the mock server is told, and the counts of retries and cancels. */
 interface Network {
   readonly delayMs: number;
   readonly failure: Failure;
@@ -166,7 +166,7 @@ function ServerView({
 
   useEffect(() => {
     // Dropped here, not on an answer: going back to the view on screen fetches
-    // nothing, and its old failure would greet the next visit.
+    // nothing, and its old failure would show on the next visit.
     onFailure((kept) => (kept?.request === request ? kept : null));
     if (!loading) return;
 

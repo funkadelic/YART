@@ -5,7 +5,7 @@ export interface ServerMode {
   readonly pageSize: number;
 }
 
-/** A host's number as a whole one no lower than the floor, which NaN and Infinity read as. */
+/** A host's number as a whole one, at least the floor. NaN and Infinity give the floor. */
 function whole(value: number, floor: number): number {
   return Number.isFinite(value) ? Math.max(Math.trunc(value), floor) : floor;
 }
