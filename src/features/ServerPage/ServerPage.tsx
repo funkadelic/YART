@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
   useState,
   type Dispatch,
@@ -20,6 +21,7 @@ import { RootLayout } from "../RootLayout";
 import { buildSearchLabels, buildTableLabels } from "../tableLabels";
 import { useTableView } from "../useTableView";
 import { requestPage, type PageAnswer } from "./requestPage";
+import { ServerControls } from "./ServerControls";
 import { buildServerColumns } from "./serverColumns";
 
 /** An answer beside the request it answered. */
@@ -43,19 +45,35 @@ const NO_ANSWER: PageAnswer = {
   filterValues: [],
 };
 
-/** The request state the shell keeps, and the two ways to move it. */
+/** A press of the fail button: off, waiting for a request, or taken by one. */
+type Failure = "off" | "armed" | { readonly takenBy: string };
+
+/** What the mock server is told, and what requests have been through. */
+interface Network {
+  readonly failure: Failure;
+  readonly retries: number;
+  readonly canceled: number;
+}
+
+/** The network as the page opens. */
+const CALM: Network = { failure: "off", retries: 0, canceled: 0 };
+
+/** The request state the shell keeps, and the ways to move it. */
 interface ServerViewProps {
   readonly answered: Answered | null;
   readonly failed: Failed | null;
   readonly onAnswer: (answered: Answered) => void;
   readonly onFailure: Dispatch<SetStateAction<Failed | null>>;
+  readonly network: Network;
+  readonly onNetwork: Dispatch<SetStateAction<Network>>;
 }
 
 /** A film table whose pages come from a server, one at a time. */
 export function ServerPage() {
-  // Above the layout's error boundary, so a reset keeps the last answer.
+  // Above the layout's error boundary, so a reset keeps the answer and counts.
   const [answered, setAnswered] = useState<Answered | null>(null);
   const [failed, setFailed] = useState<Failed | null>(null);
+  const [network, setNetwork] = useState(CALM);
 
   return (
     <RootLayout domain="server">
@@ -64,6 +82,8 @@ export function ServerPage() {
         failed={failed}
         onAnswer={setAnswered}
         onFailure={setFailed}
+        network={network}
+        onNetwork={setNetwork}
       />
     </RootLayout>
   );
@@ -75,6 +95,8 @@ function ServerView({
   failed,
   onAnswer,
   onFailure,
+  network,
+  onNetwork,
 }: ServerViewProps) {
   const { catalog, tag } = useLocale();
   // The film copy, except that this page's empty view can come from a filter.
@@ -114,6 +136,25 @@ function ServerView({
   const error = failed?.request === request ? failed.error : null;
   const loading = error === null && answered?.request !== request;
 
+  // a11y: the button may not read unpressed while a failure is still coming.
+  const { failure } = network;
+  const failHeld =
+    loading && typeof failure === "object" && failure.takenBy === request;
+
+  /** Arms the failure, or takes back one that no request is carrying. */
+  const handleFailPress = () => {
+    if (failHeld) return;
+    onNetwork((kept) => ({
+      ...kept,
+      failure: kept.failure === "off" ? "armed" : "off",
+    }));
+  };
+
+  /** Read as a request starts, so pressing the button asks for nothing. */
+  const readFail = useEffectEvent(() => failure !== "off");
+  /** Whether the view still wants a request. */
+  const isWanted = useEffectEvent((asked: string) => asked === request);
+
   useEffect(() => {
     // Dropped here, not on an answer: going back to the view on screen fetches
     // nothing, and its old failure would greet the next visit.
@@ -123,16 +164,37 @@ function ServerView({
     // Nothing a replaced request brings back reaches the screen.
     const controller = new AbortController();
     const { signal } = controller;
-    requestPage(request, { signal }).then(
+    const fail = readFail();
+    // A replaced request's failure passes to this one, so no press is lost.
+    if (fail) {
+      onNetwork((kept) => ({ ...kept, failure: { takenBy: request } }));
+    }
+    let finished = false;
+    requestPage(request, {
+      signal,
+      fail,
+      onRetry: () =>
+        onNetwork((kept) => ({ ...kept, retries: kept.retries + 1 })),
+    }).then(
       (answer) => {
+        finished = true;
         if (!signal.aborted) onAnswer({ request, answer });
       },
       (error: Error) => {
-        if (!signal.aborted) onFailure({ request, error });
+        finished = true;
+        if (signal.aborted) return;
+        if (fail) onNetwork((kept) => ({ ...kept, failure: "off" }));
+        onFailure({ request, error });
       },
     );
-    return () => controller.abort();
-  }, [loading, request, onAnswer, onFailure]);
+    return () => {
+      controller.abort();
+      // Strict mode runs the effect again for a request still wanted.
+      if (!finished && !isWanted(request)) {
+        onNetwork((kept) => ({ ...kept, canceled: kept.canceled + 1 }));
+      }
+    };
+  }, [loading, request, onAnswer, onFailure, onNetwork]);
 
   /** Clearing the failure makes the request wanted and unanswered again. */
   const handleRetry = useCallback(() => {
@@ -147,6 +209,13 @@ function ServerView({
     <>
       <h1>{catalog.server.appTitle}</h1>
       <div className={styles.container}>
+        <ServerControls
+          failPressed={failure !== "off"}
+          failHeld={failHeld}
+          onFailPress={handleFailPress}
+          retries={network.retries}
+          canceled={network.canceled}
+        />
         <DataTable
           search={<SearchInput {...searchBox} labels={searchLabels} />}
           server={shown}

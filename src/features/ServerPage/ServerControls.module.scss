@@ -1,0 +1,42 @@
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--yart-space-2) var(--yart-space-3);
+  margin-block-end: var(--yart-space-3);
+  font-size: var(--yart-font-size-sm);
+}
+
+.heading {
+  font-weight: 600;
+}
+
+.button {
+  padding: var(--yart-space-1) var(--yart-space-2-5);
+  border: 1px solid var(--yart-color-border-strong);
+  border-radius: var(--yart-radius-sm);
+  font: inherit;
+  color: var(--yart-color-text);
+  background-color: var(--yart-color-surface-raised);
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--yart-color-surface-hover);
+  }
+}
+
+// The underline says pressed where forced colors drop the accent.
+.button[aria-pressed="true"] {
+  border-color: var(--yart-color-accent);
+  background-color: var(--yart-color-surface-hover);
+  text-decoration: underline;
+}
+
+.button[aria-disabled="true"] {
+  border-style: dashed;
+  cursor: default;
+}
+
+.status {
+  margin: 0;
+}

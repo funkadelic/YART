@@ -20,6 +20,10 @@ export const handlers = [
   // Relative, so it answers under the sub-path the demo is published on.
   http.get("./api/films", async ({ request }) => {
     const { search, searchParams } = new URL(request.url);
+    // Before any work, as a server that is down would answer.
+    if (searchParams.has("fail")) {
+      return new HttpResponse(null, { status: 503 });
+    }
     // Negotiated, so no text from the query reaches a collator.
     const { tag } = resolveLocale("system", searchParams.getAll("locale"));
     const columns = buildServerColumns(en, tag);

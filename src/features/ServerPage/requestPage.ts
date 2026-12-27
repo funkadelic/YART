@@ -10,6 +10,9 @@ export interface PageAnswer extends ServerMode {
   readonly filterValues: readonly ColumnFilterValues<FilmColumnId>[];
 }
 
+/** The wait before each retry of a failed request, in milliseconds. */
+const RETRY_WAITS_MS = [500, 1_000, 2_000];
+
 /** The one start of the mock server, shared by every request. */
 let worker: Promise<void> | undefined;
 
@@ -27,16 +30,19 @@ function startOnce() {
   }));
 }
 
-/** Asks the server for the page a query names. Rejects with a `DatasetError`. */
-export async function requestPage(
-  query: string,
-  { signal }: { readonly signal: AbortSignal },
+/** A request that got no answer to use. */
+const transportError = (cause: unknown) =>
+  new DatasetError("transport", 0, "The page could not be requested", {
+    cause,
+  });
+
+/** One attempt at an address. Rejects with a `DatasetError`. */
+async function attemptPage(
+  url: string,
+  signal: AbortSignal,
 ): Promise<PageAnswer> {
   try {
-    await startOnce();
-    // The start cannot be canceled, so the signal is checked after it.
-    signal.throwIfAborted();
-    const response = await fetch(`./api/films?${query}`, { signal });
+    const response = await fetch(url, { signal });
 
     if (!response.ok) {
       throw new DatasetError(
@@ -51,9 +57,63 @@ export async function requestPage(
       throw new DatasetError("invalid", 0, "The answer is not JSON", { cause });
     })) as PageAnswer;
   } catch (cause) {
-    if (cause instanceof DatasetError) throw cause;
-    throw new DatasetError("transport", 0, "The page could not be requested", {
-      cause,
-    });
+    throw cause instanceof DatasetError ? cause : transportError(cause);
+  }
+}
+
+/** Whether asking again could help: no answer, or the server's own failure. */
+const isRetryable = ({ code, detail }: DatasetError) =>
+  code === "transport" || detail >= 500;
+
+/** Waits, rejecting at once with the signal's reason when it aborts. */
+function wait(ms: number, signal: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    /** Ends the wait and drops its timer. */
+    const abort = () => {
+      clearTimeout(timer);
+      reject(signal.reason as Error);
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", abort);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", abort, { once: true });
+  });
+}
+
+/** How one request is made. */
+export interface RequestOptions {
+  readonly signal: AbortSignal;
+  /** Asks the mock server to fail every attempt. */
+  readonly fail?: boolean;
+  /** Called as each retry starts. */
+  readonly onRetry?: () => void;
+}
+
+/** Asks the server for the page a query names, retrying what may pass. */
+export async function requestPage(
+  query: string,
+  { signal, fail = false, onRetry }: RequestOptions,
+): Promise<PageAnswer> {
+  try {
+    await startOnce();
+    // The start cannot be canceled, so the signal is checked after it.
+    signal.throwIfAborted();
+  } catch (cause) {
+    throw transportError(cause);
+  }
+
+  const url = `./api/films?${query}${fail ? "&fail=1" : ""}`;
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await attemptPage(url, signal);
+    } catch (cause) {
+      const ms = RETRY_WAITS_MS[attempt];
+      // An aborted request is not a failure, so it is never tried again.
+      const final = signal.aborted || !isRetryable(cause as DatasetError);
+      if (ms === undefined || final) throw cause;
+      await wait(ms, signal);
+      onRetry?.();
+    }
   }
 }

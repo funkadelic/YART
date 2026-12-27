@@ -164,6 +164,19 @@ describe("the mock server", () => {
     },
   );
 
+  it("answers a request told to fail with a 503, before any work", async () => {
+    // A fresh graph with no dataset to be had, which work would report as 500.
+    vi.resetModules();
+    const fresh = await import("./handlers");
+    const download = vi.spyOn(globalThis, "fetch");
+
+    const response = await ask("fail=1", fresh.handlers);
+
+    expect(response.status).toBe(503);
+    expect(await response.text()).toBe("");
+    expect(download).not.toHaveBeenCalled();
+  });
+
   it("answers with an error status when the dataset cannot be downloaded", async () => {
     // A fresh graph, because a loader that has succeeded never downloads again.
     vi.resetModules();

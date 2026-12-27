@@ -214,6 +214,37 @@ test("the first column stays put on a narrow server page", async ({ page }) => {
   expect((await cell.boundingBox())!.x).toBeCloseTo(start, 0);
 });
 
+test("a request told to fail is retried three times, and Retry works", async ({
+  page,
+}) => {
+  await openServerPage(page, "/server.html");
+  const controls = page.getByRole("group", { name: "Mock server" });
+  const status = controls.getByRole("status");
+  const fail = controls.getByRole("button", { name: "Fail the next request" });
+
+  await fail.click();
+  await expect(fail).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Go to next page" }).click();
+
+  await expect(status).toContainText("Retries: 1.");
+  // A second passes before the next one, so the failure is still coming.
+  await expect(fail).toHaveAttribute("aria-pressed", "true");
+  expect(page.url()).not.toContain("fail");
+  // Longer than the two waits still to come.
+  await expect(status).toContainText("Retries: 3.", { timeout: 10_000 });
+  await expect(page.getByRole("alert")).toContainText(
+    "The film data could not be downloaded (status 503).",
+  );
+  const retry = page.getByRole("button", { name: "Try again" });
+  await expect(retry).toBeFocused();
+  await expect(page.getByText("Columns", { exact: true })).toBeVisible();
+
+  await retry.click();
+
+  await expect(page.getByText("Page 2 of 895")).toBeVisible();
+  await expect(fail).toHaveAttribute("aria-pressed", "false");
+});
+
 test("the header reaches the server page and leads on from it", async ({
   page,
 }) => {

@@ -7,11 +7,12 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Profiler } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Profiler, StrictMode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { en } from "../../i18n/catalogs/en";
 import { es } from "../../i18n/catalogs/es";
+import { fr } from "../../i18n/catalogs/fr";
 import { FILM_FIXTURE } from "../../test/filmFixture";
 import { layOutHeader } from "../../test/headerCells";
 
@@ -47,6 +48,10 @@ beforeEach(() => {
         });
       }),
   );
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 /** Ten films whose titles say which page they belong to. */
@@ -86,13 +91,35 @@ async function answer(at: number, page: number, years?: string[]) {
 }
 
 /** Mounts the page, telling the caller about every commit. */
-async function mount(onRender: () => void = () => {}) {
+async function mount(onRender: () => void = () => {}, { strict = false } = {}) {
   const { ServerPage } = await import("./ServerPage");
-  render(
+  const page = (
     <Profiler id="page" onRender={onRender}>
       <ServerPage />
-    </Profiler>,
+    </Profiler>
   );
+  render(strict ? <StrictMode>{page}</StrictMode> : page);
+}
+
+/** Runs a faked clock on, with everything it wakes. */
+const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+/** Ends the request at a position and each retry it earns, on a faked clock. */
+async function failForGood(
+  at: number,
+  arrive: (attempt: Sent) => void = (attempt) =>
+    attempt.resolve(new Response(null, { status: 503 })),
+  retries = 3,
+) {
+  await request(at);
+  vi.useFakeTimers();
+  for (const [retry, wait] of [500, 1_000, 2_000].slice(0, retries).entries()) {
+    arrive(sent[at + retry]!);
+    await advance(wait);
+  }
+  arrive(sent[at + retries]!);
+  await advance(0);
+  vi.useRealTimers();
 }
 
 /** The element the table marks busy. */
@@ -117,7 +144,7 @@ const titleSort = () =>
 
 describe("ServerPage requests", () => {
   it("keeps the old rows, busy, until the asked page arrives", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const busyOnPageTwo: (string | null)[] = [];
     await mount(() => {
       if (screen.queryByText("Page 2 of 4")) busyOnPageTwo.push(busy());
@@ -142,7 +169,7 @@ describe("ServerPage requests", () => {
   });
 
   it("reads as busy in the same commit that shows a new sort", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const busyWhenSorted: (string | null)[] = [];
     await mount(() => {
       const header = screen.queryByRole("columnheader", {
@@ -164,7 +191,7 @@ describe("ServerPage requests", () => {
     ["answer", (late: Sent) => late.resolve(pageOf(2))],
     ["failure", (late: Sent) => late.reject(new TypeError("dropped"))],
   ])("drops a late %s to a page no longer wanted", async (_, arrive) => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await mount();
     await answer(0, 1);
     await user.click(next());
@@ -186,7 +213,7 @@ describe("ServerPage requests", () => {
   });
 
   it("asks for nothing on the way back to the page on screen", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await mount();
     await answer(0, 1);
     await user.click(next());
@@ -200,7 +227,7 @@ describe("ServerPage requests", () => {
   });
 
   it("makes one request each for a sort, a page, a language and a size", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await mount();
     await answer(0, 1);
 
@@ -237,7 +264,7 @@ describe("ServerPage requests", () => {
   });
 
   it("never sends a request replaced while the server was starting", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     let started = () => {};
     startWorker.mockReturnValue(
       new Promise((resolve) => {
@@ -263,7 +290,7 @@ const searchBox = () =>
 
 describe("ServerPage address", () => {
   it("names a sort and a page before their rows arrive", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await mount();
     await answer(0, 1);
 
@@ -312,7 +339,7 @@ describe("ServerPage address", () => {
 
   it("asks once after a pause in typing, for the first page", async () => {
     window.history.replaceState(null, "", "?page=2");
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await mount();
     await answer(0, 2);
 
@@ -340,7 +367,7 @@ const yearBox = (year: string) => screen.getByRole("checkbox", { name: year });
 describe("ServerPage filters", () => {
   it("asks once for a checked year, from the first page", async () => {
     window.history.replaceState(null, "", "?page=2");
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await mount();
     await answer(0, 2);
     await openYears(user);
@@ -355,7 +382,7 @@ describe("ServerPage filters", () => {
   });
 
   it("keeps the open year section and its boxes when a new list arrives", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await mount();
     await answer(0, 1);
     await openYears(user);
@@ -373,7 +400,7 @@ describe("ServerPage filters", () => {
 
   it("offers a linked year's chip and section with the first answer", async () => {
     window.history.replaceState(null, "", "?filter.year=1974");
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await mount();
     await request(0);
     const chip = () =>
@@ -399,7 +426,7 @@ describe("ServerPage filters", () => {
 
 describe("ServerPage columns", () => {
   it("hides a column without asking the server again", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await mount();
     await answer(0, 1);
 
@@ -420,7 +447,7 @@ describe("ServerPage columns", () => {
     localStorage.setItem("yart-column-widths-films", films);
     // The sliders need a measured table.
     layOutHeader([200, 200, 200, 200, 200, 200]);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     await mount();
     await answer(0, 1);
 
@@ -437,6 +464,179 @@ describe("ServerPage columns", () => {
     );
     expect(localStorage.getItem("yart-column-widths-films")).toBe(films);
     expect(sent).toHaveLength(1);
+  });
+});
+
+/** The button that makes the next request fail. */
+const failButton = () => button(en.server.failNext);
+
+/** The line that counts retries and canceled requests. */
+const status = () => screen.getByRole("status");
+
+/** What that line reads at two counts. */
+const counted = (retries: number, canceled: number) =>
+  en.server.status("en-US", retries, canceled);
+
+/** Takes the only sort away through the Sort menu. */
+async function takeSortAway(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByText(en.common.sortControl));
+  await user.selectOptions(
+    await screen.findByRole("combobox", { name: en.common.sortColumn(1) }),
+    "",
+  );
+}
+
+/** Which of the requests sent were told to fail. */
+const toldToFail = () => sent.map(({ query }) => query.get("fail") === "1");
+
+describe("ServerPage failure button", () => {
+  it("fails the request that replaces the one first told to", async () => {
+    const user = userEvent.setup({ delay: null });
+    await mount();
+    await answer(0, 1);
+    await user.click(failButton());
+    expect(failButton()).toHaveAttribute("aria-pressed", "true");
+    expect(sent).toHaveLength(1);
+
+    await user.click(next());
+    const first = await request(1);
+    await user.click(next());
+    await request(2);
+
+    expect(first.signal?.aborted).toBe(true);
+    expect(status()).toHaveTextContent(counted(0, 1));
+    expect(failButton()).toHaveAttribute("aria-pressed", "true");
+
+    await failForGood(2);
+
+    expect(toldToFail()).toEqual([false, true, true, true, true, true]);
+    expect(status()).toHaveTextContent(counted(3, 1));
+    expect(failButton()).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      en.common.error(en.films.datasetError.status("en-US", 503)),
+    );
+
+    await user.click(button(en.common.retry));
+    await answer(6, 3);
+
+    expect(toldToFail()[6]).toBe(false);
+    expect(screen.getByText("Page 3 film 1")).toBeInTheDocument();
+  });
+
+  it("leaves a request already under way alone", async () => {
+    const user = userEvent.setup({ delay: null });
+    await mount();
+    await answer(0, 1);
+    await user.click(next());
+    const underWay = await request(1);
+
+    await user.click(failButton());
+
+    expect(failButton()).not.toHaveAttribute("aria-disabled");
+    expect(underWay.signal?.aborted).toBe(false);
+    expect(sent).toHaveLength(2);
+
+    await answer(1, 2);
+    expect(screen.getByText("Page 2 film 1")).toBeInTheDocument();
+    expect(failButton()).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(next());
+    await request(2);
+
+    expect(toldToFail()).toEqual([false, false, true]);
+  });
+
+  it("arms nothing when pressed twice", async () => {
+    const user = userEvent.setup({ delay: null });
+    await mount();
+    await answer(0, 1);
+
+    await user.click(failButton());
+    await user.click(failButton());
+    await user.click(next());
+    await request(1);
+
+    expect(failButton()).toHaveAttribute("aria-pressed", "false");
+    expect(toldToFail()).toEqual([false, false]);
+  });
+
+  it("stays pressed while a request carries the failure", async () => {
+    const user = userEvent.setup({ delay: null });
+    await mount();
+    await answer(0, 1);
+    await user.click(failButton());
+    await user.click(next());
+    await request(1);
+
+    await user.click(failButton());
+
+    expect(failButton()).toHaveAttribute("aria-pressed", "true");
+    expect(failButton()).toHaveAttribute("aria-disabled", "true");
+    expect(failButton()).toHaveFocus();
+    expect(sent).toHaveLength(2);
+
+    await failForGood(1);
+
+    expect(toldToFail()).toEqual([false, true, true, true, true]);
+    expect(failButton()).toHaveAttribute("aria-pressed", "false");
+    expect(failButton()).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("can be turned off once its request is given up for the rows on screen", async () => {
+    const user = userEvent.setup({ delay: null });
+    await mount();
+    await answer(0, 1);
+    await user.click(failButton());
+    await user.click(titleSort());
+    await request(1);
+
+    await takeSortAway(user);
+
+    expect(failButton()).toHaveAttribute("aria-pressed", "true");
+    expect(failButton()).not.toHaveAttribute("aria-disabled");
+
+    await user.click(failButton());
+    expect(failButton()).toHaveAttribute("aria-pressed", "false");
+    await user.click(titleSort());
+    await answer(2, 1);
+
+    expect(toldToFail()).toEqual([false, true, false]);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("ServerPage status line", () => {
+  it("counts nothing for the second effect run of a strict mount", async () => {
+    const user = userEvent.setup({ delay: null });
+    await mount(undefined, { strict: true });
+    await answer(0, 1);
+
+    expect(status()).toHaveTextContent(counted(0, 0));
+
+    await user.click(next());
+    await request(1);
+    await user.click(button(en.common.previousPage));
+
+    expect(status()).toHaveTextContent(counted(0, 1));
+  });
+
+  it("reads in the chosen language, with that language's spacing", async () => {
+    const user = userEvent.setup({ delay: null });
+    await mount();
+    await answer(0, 1);
+    expect(status().textContent).toBe(counted(0, 0));
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: en.common.languageName }),
+      "fr",
+    );
+
+    const french = fr.server.status("fr-FR", 0, 0);
+    expect(french).toContain("\u202f:");
+    expect(status().textContent).toBe(french);
+    expect(
+      screen.getByRole("group", { name: fr.server.controls }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -471,38 +671,43 @@ describe("ServerPage failures", () => {
       "an error status",
       (failed: Sent) => failed.resolve(new Response(null, { status: 500 })),
       datasetError.status("en-US", 500),
+      3,
     ],
     [
       "a dropped connection",
       (failed: Sent) => failed.reject(new TypeError("Failed to fetch")),
       datasetError.transport("en-US", 0),
+      3,
     ],
     [
       "a page of HTML",
       (failed: Sent) => failed.resolve(new Response("<!doctype html>")),
       datasetError.invalid("en-US", 0),
+      0,
     ],
-  ])("says so after %s, and Retry asks once", async (_, arrive, sentence) => {
-    const user = userEvent.setup();
+  ])("says so after %s, and Retry asks once", async (...args) => {
+    const [, arrive, sentence, retries] = args;
+    const user = userEvent.setup({ delay: null });
     await mount();
-    const failed = await request(0);
-    await settle(() => arrive(failed));
+
+    await failForGood(0, arrive, retries);
 
     expect(screen.getByRole("alert")).toHaveTextContent(
       en.common.error(sentence),
     );
+    expect(sent).toHaveLength(retries + 1);
 
     await user.click(button(en.common.retry));
     // The button goes away, so the search box takes its focus.
     expect(searchBox()).toHaveFocus();
-    await answer(1, 1);
+    await answer(retries + 1, 1);
 
     expect(screen.getByText("Page 1 film 1")).toBeInTheDocument();
-    expect(sent).toHaveLength(2);
+    expect(sent).toHaveLength(retries + 2);
   });
 
   it("starts the server again on Retry when the start failed", async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     startWorker.mockRejectedValueOnce(new Error("no worker"));
     await mount();
 
@@ -518,31 +723,28 @@ describe("ServerPage failures", () => {
     expect(startWorker).toHaveBeenCalledTimes(2);
   });
 
-  it("asks anew for a view that failed and was left", async () => {
-    const user = userEvent.setup();
+  it("asks anew, not told to fail, for a failed view that was left", async () => {
+    const user = userEvent.setup({ delay: null });
     await mount();
     await answer(0, 1);
+    await user.click(failButton());
     await user.click(titleSort());
-    const failed = await request(1);
-    await settle(() => failed.resolve(new Response(null, { status: 500 })));
+    await failForGood(1);
     expect(screen.getByRole("alert")).toBeInTheDocument();
 
-    await user.click(screen.getByText(en.common.sortControl));
-    await user.selectOptions(
-      await screen.findByRole("combobox", { name: en.common.sortColumn(1) }),
-      "",
-    );
+    await takeSortAway(user);
 
     expect(screen.getByText("Page 1 film 1")).toBeInTheDocument();
     expect(busy()).toBe("false");
-    expect(sent).toHaveLength(2);
+    expect(sent).toHaveLength(5);
 
     await user.click(titleSort());
-    await request(2);
+    const again = await request(5);
 
+    expect(again.query.has("fail")).toBe(false);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByText("Page 1 film 1")).toBeInTheDocument();
     expect(busy()).toBe("true");
-    expect(sent).toHaveLength(3);
+    expect(sent).toHaveLength(6);
   });
 });
