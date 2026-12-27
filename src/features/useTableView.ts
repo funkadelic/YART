@@ -222,7 +222,7 @@ export function useTableView<T, Id extends string>({
       columnWidths,
       onColumnWidthsChange: handleColumnWidthsChange,
       onFiltersChange: handleFiltersChange,
-      onSortSettled: handleSortSettled,
+      onSortSettled: waitsForSort ? handleSortSettled : undefined,
     },
     searchBox: {
       value: searchInput,

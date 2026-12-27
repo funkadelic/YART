@@ -1,4 +1,11 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Profiler } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,6 +13,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/catalogs/en";
 import { es } from "../../i18n/catalogs/es";
 import { FILM_FIXTURE } from "../../test/filmFixture";
+import { layOutHeader } from "../../test/headerCells";
 
 /** Stands in for the mock server's start, which jsdom cannot run. */
 const startWorker = vi.hoisted(() => vi.fn<() => Promise<void>>());
@@ -242,6 +250,118 @@ describe("ServerPage requests", () => {
   });
 });
 
+/** The search box. */
+const searchBox = () =>
+  screen.getByRole("textbox", { name: en.common.searchName });
+
+describe("ServerPage address", () => {
+  it("names a sort and a page before their rows arrive", async () => {
+    const user = userEvent.setup();
+    await mount();
+    await answer(0, 1);
+
+    await user.click(titleSort());
+
+    expect(window.location.search).toBe("?sort=title");
+    expect(screen.getByText("Page 1 film 1")).toBeInTheDocument();
+
+    await user.click(next());
+
+    expect(window.location.search).toBe("?sort=title&page=2");
+    expect(screen.getByText("Page 1 film 1")).toBeInTheDocument();
+    expect(busy()).toBe("true");
+  });
+
+  it("asks for the view a link names, its term in the box", async () => {
+    window.history.replaceState(null, "", "?q=man&sort=-year&page=2&size=25");
+    await mount();
+
+    const { query } = await request(0);
+
+    expect(Object.fromEntries(query)).toEqual({
+      q: "man",
+      sort: "-year",
+      page: "2",
+      size: "25",
+      locale: "en-US",
+    });
+    expect(searchBox()).toHaveValue("man");
+  });
+
+  it("restores the view Back returns to", async () => {
+    await mount();
+    await answer(0, 1);
+
+    window.history.replaceState(null, "", "?q=man&sort=title");
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+
+    const { query } = await request(1);
+    expect(query.get("q")).toBe("man");
+    expect(query.getAll("sort")).toEqual(["title"]);
+    expect(searchBox()).toHaveValue("man");
+  });
+
+  it("asks once after a pause in typing, for the first page", async () => {
+    window.history.replaceState(null, "", "?page=2");
+    const user = userEvent.setup();
+    await mount();
+    await answer(0, 2);
+
+    await user.type(searchBox(), "man");
+    const { query } = await request(1);
+
+    expect(query.get("q")).toBe("man");
+    expect(query.get("page")).toBeNull();
+    expect(window.location.search).toBe("?q=man");
+    expect(sent).toHaveLength(2);
+  });
+});
+
+describe("ServerPage columns", () => {
+  it("hides a column without asking the server again", async () => {
+    const user = userEvent.setup();
+    await mount();
+    await answer(0, 1);
+
+    await user.click(screen.getByText(en.common.columnVisibility));
+    await user.click(
+      await screen.findByRole("checkbox", { name: en.films.columns.year }),
+    );
+
+    expect(
+      screen.queryByRole("columnheader", { name: en.films.columns.year }),
+    ).not.toBeInTheDocument();
+    expect(window.location.search).toBe("?hide=year");
+    expect(sent).toHaveLength(1);
+  });
+
+  it("saves widths under its own key, asking for nothing", async () => {
+    const films = JSON.stringify({ wide: [], narrow: [] });
+    localStorage.setItem("yart-column-widths-films", films);
+    // The sliders need a measured table.
+    layOutHeader([200, 200, 200, 200, 200, 200]);
+    const user = userEvent.setup();
+    await mount();
+    await answer(0, 1);
+
+    await user.click(screen.getByText(en.common.columnVisibility));
+    fireEvent.change(
+      await screen.findByRole("slider", {
+        name: en.common.columnWidth(en.films.columns.title),
+      }),
+      { target: { value: "40" } },
+    );
+
+    expect(localStorage.getItem("yart-column-widths-server")).toContain(
+      "title",
+    );
+    expect(localStorage.getItem("yart-column-widths-films")).toBe(films);
+    expect(sent).toHaveLength(1);
+  });
+});
+
 describe("ServerPage copy", () => {
   it("shows its own heading and says a filter can empty the view", async () => {
     await mount();
@@ -287,6 +407,8 @@ describe("ServerPage failures", () => {
     );
 
     await user.click(button(en.common.retry));
+    // The button goes away, so the search box takes its focus.
+    expect(searchBox()).toHaveFocus();
     await answer(1, 1);
 
     expect(screen.getByText("Page 1 film 1")).toBeInTheDocument();

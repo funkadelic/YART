@@ -84,6 +84,94 @@ test("the server page works without the .html in its address", async ({
   expect(await controllerScript(page)).toMatch(/\/mockServiceWorker\.js$/);
 });
 
+/** The caption and body text of a view, once its rows have arrived. */
+async function shownRows(page: Page, path: string) {
+  await page.goto(path);
+  const table = page.getByRole("table");
+  await expect(table).toBeVisible({ timeout: DATASET_READY_TIMEOUT_MS });
+  await expect(table.locator("..")).toHaveAttribute("aria-busy", "false", {
+    timeout: DATASET_READY_TIMEOUT_MS,
+  });
+  return {
+    caption: await table.locator("caption").textContent(),
+    rows: await table.locator("tbody").innerText(),
+  };
+}
+
+// The films page sorts and pages in the client, so it is the mock's oracle.
+for (const query of [
+  "?q=man&sort=-year&page=2&size=25",
+  "?sort=genres&sort=-year&page=3",
+]) {
+  test(`${query} shows the films page's rows`, async ({ page }) => {
+    const films = await shownRows(page, `/movies.html${query}`);
+    const server = await shownRows(page, `/server.html${query}`);
+
+    expect(server).toEqual(films);
+  });
+}
+
+test("a view survives a reload and a Back from another page", async ({
+  page,
+}) => {
+  const path = "/server.html?q=man&sort=-year&page=2&size=25";
+  const first = await shownRows(page, path);
+
+  await page.reload();
+  await expect(page.getByRole("table").locator("tbody")).toContainText(
+    first.rows.split("\t")[0]!,
+    { timeout: DATASET_READY_TIMEOUT_MS },
+  );
+  await expect(page).toHaveURL(path);
+
+  await page.goto("/movies.html");
+  await page.goBack();
+
+  await expect(page).toHaveURL(path);
+  await expect(page.getByRole("textbox", { name: "Search" })).toHaveValue(
+    "man",
+  );
+  await expect(page.getByRole("table").locator("tbody")).toContainText(
+    first.rows.split("\t")[0]!,
+    { timeout: DATASET_READY_TIMEOUT_MS },
+  );
+});
+
+test("the header row stays in view while a wide server page scrolls", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await shownRows(page, "/server.html?size=100");
+  const header = page.locator("thead th").first();
+
+  await page
+    .locator("tbody tr")
+    .nth(50)
+    .evaluate((row) => {
+      window.scrollBy(0, row.getBoundingClientRect().top - 200);
+    });
+
+  expect((await header.boundingBox())!.y).toBeCloseTo(0, 0);
+});
+
+test("the first column stays put on a narrow server page", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 823 });
+  await shownRows(page, "/server.html");
+  const cell = page.locator("tbody td").first();
+  const start = (await cell.boundingBox())!.x;
+
+  const scrolled = await page
+    .locator("table")
+    .locator("..")
+    .evaluate((node) => {
+      node.scrollLeft = node.scrollWidth;
+      return node.scrollLeft;
+    });
+
+  expect(scrolled).toBeGreaterThan(0);
+  expect((await cell.boundingBox())!.x).toBeCloseTo(start, 0);
+});
+
 test("the header reaches the server page and leads on from it", async ({
   page,
 }) => {

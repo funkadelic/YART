@@ -7,24 +7,22 @@ import {
   type SetStateAction,
 } from "react";
 import {
-  DEFAULT_TABLE_STATE,
   DataTable,
-  applyTableAction,
+  SearchInput,
   serializeTableState,
-  type ColumnSort,
-  type TableState,
 } from "yet-another-react-table";
 
 import { useLocale } from "../../hooks/useLocale";
 import { datasetErrorText } from "../../i18n/datasetErrorText";
 import styles from "../DatasetPage/DatasetPage.module.scss";
 import {
+  FILM_COLUMN_IDS,
   buildFilmColumns,
   filmRowId,
-  type FilmColumnId,
 } from "../films/filmColumns";
 import { RootLayout } from "../RootLayout";
-import { buildTableLabels } from "../tableLabels";
+import { buildSearchLabels, buildTableLabels } from "../tableLabels";
+import { useTableView } from "../useTableView";
 import { requestPage, type PageAnswer } from "./requestPage";
 
 /** An answer beside the request it answered. */
@@ -68,7 +66,7 @@ export function ServerPage() {
   );
 }
 
-/** Owns the view state and asks for the page it names. */
+/** Asks for the page the view names. */
 function ServerView({
   answered,
   failed,
@@ -84,14 +82,23 @@ function ServerView({
     }),
     [catalog, tag],
   );
+  const searchLabels = useMemo(
+    () => buildSearchLabels(catalog, "films"),
+    [catalog],
+  );
   const columns = useMemo(() => buildFilmColumns(catalog, tag), [catalog, tag]);
-  const [tableState, setTableState] =
-    useState<TableState<FilmColumnId>>(DEFAULT_TABLE_STATE);
+  // The address does not wait for a sort: it names what was asked for.
+  const { state, tableProps, searchBox, focusSearch } = useTableView({
+    page: "server",
+    columnIds: FILM_COLUMN_IDS,
+    columns,
+    waitsForSort: false,
+  });
 
   // Hidden columns stay out, so hiding one asks for nothing. The language goes
   // in, because the server sorts with it.
   const params = new URLSearchParams(
-    serializeTableState({ ...tableState, hiddenColumnIds: [] }, "", columns),
+    serializeTableState({ ...state, hiddenColumnIds: [] }, "", columns),
   );
   params.set("locale", tag);
   const request = params.toString();
@@ -121,37 +128,12 @@ function ServerView({
     return () => controller.abort();
   }, [loading, request, onAnswer, onFailure]);
 
-  /** Cycles one column's sort. */
-  const handleSort = useCallback((columnId: FilmColumnId) => {
-    setTableState((state) =>
-      applyTableAction(state, { type: "sort", columnId }),
-    );
-  }, []);
-
-  /** Takes the whole list of sorts. */
-  const handleSortsChange = useCallback(
-    (sorts: readonly ColumnSort<FilmColumnId>[]) => {
-      setTableState((state) =>
-        applyTableAction(state, { type: "sorts", sorts }),
-      );
-    },
-    [],
-  );
-
-  /** Asks for another page. */
-  const handlePageChange = useCallback((page: number) => {
-    setTableState((state) => applyTableAction(state, { type: "page", page }));
-  }, []);
-
-  /** Asks for pages of another size. */
-  const handlePageSizeChange = useCallback((pageSize: number) => {
-    setTableState((state) =>
-      applyTableAction(state, { type: "pageSize", pageSize }),
-    );
-  }, []);
-
   /** Clearing the failure makes the request wanted and unanswered again. */
-  const handleRetry = useCallback(() => onFailure(null), [onFailure]);
+  const handleRetry = useCallback(() => {
+    // a11y: the retry button goes away, so focus leaves it first.
+    focusSearch();
+    onFailure(null);
+  }, [focusSearch, onFailure]);
 
   const shown = answered?.answer ?? NO_ANSWER;
 
@@ -160,15 +142,14 @@ function ServerView({
       <h1>{catalog.server.appTitle}</h1>
       <div className={styles.container}>
         <DataTable
+          search={<SearchInput {...searchBox} labels={searchLabels} />}
           server={shown}
           rows={shown.rows}
           columns={columns}
           getRowId={filmRowId}
-          state={tableState}
-          onSortChange={handleSort}
-          onSortsChange={handleSortsChange}
-          onPageChange={handlePageChange}
-          onPageSizeChange={handlePageSizeChange}
+          {...tableProps}
+          stickyHeader
+          pinFirstColumn
           loading={loading}
           datasetReady={answered !== null}
           errorMessage={
