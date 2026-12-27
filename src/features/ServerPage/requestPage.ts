@@ -54,7 +54,9 @@ async function attemptPage(
     }
 
     // A host that answers every path with a page of its own fails to parse.
+    // Anything else is the download stopping partway.
     return (await response.json().catch((cause: unknown) => {
+      if (!(cause instanceof SyntaxError)) throw cause;
       throw new DatasetError("invalid", 0, "The answer is not JSON", { cause });
     })) as PageAnswer;
   } catch (cause) {

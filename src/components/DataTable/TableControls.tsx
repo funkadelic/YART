@@ -230,8 +230,8 @@ export function TableControls<T, Id extends string>({
           columns={columns}
           filters={filters}
           onClear={(left) => {
-            // The pressed chip goes away, so focus moves to the first menu.
-            focusSummary(controlsRef.current);
+            // The pressed chip goes away, so focus moves to a menu or the search.
+            focusSummary(controlsRef.current!);
             chips.change(left);
           }}
           panels={panels}

@@ -105,9 +105,13 @@ export function hasSection<T, Id extends string>(
   );
 }
 
-/** Focuses the first disclosure inside, before a pressed control removes itself. */
-export function focusSummary(scope: Element | null): void {
-  scope?.querySelector("summary")?.focus();
+/**
+ * Focuses the first disclosure inside, or without one the first box, before a
+ * pressed control removes itself.
+ */
+export function focusSummary(scope: Element): void {
+  const target = scope.querySelector("summary") ?? scope.querySelector("input");
+  target?.focus();
 }
 
 interface DisclosureProps {
@@ -187,7 +191,7 @@ function ValueList({
                 if (event.target.checked) return onChange([...chosen, value]);
                 // This box goes with a value the rows no longer hold.
                 if (!held.has(value)) {
-                  focusSummary(event.target.closest("details"));
+                  focusSummary(event.target.closest("details")!);
                 }
                 onChange(chosen.filter((other) => other !== value));
               }}

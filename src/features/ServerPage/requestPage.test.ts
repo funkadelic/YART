@@ -119,6 +119,17 @@ describe("requestPage retries", () => {
     expect(fetched).toHaveBeenCalledTimes(2);
   });
 
+  it("retries an answer whose body stopped partway", async () => {
+    const cut = good();
+    vi.spyOn(cut, "json").mockRejectedValue(new TypeError("network error"));
+    fetched.mockResolvedValueOnce(cut).mockResolvedValueOnce(good());
+    const { outcome } = await start();
+
+    await advance(500);
+
+    expect((await outcome).value).toEqual({ rowCount: 1 });
+  });
+
   it.each([
     ["a 404", () => failing(404), "status"],
     ["a page of HTML", () => new Response("<!doctype html>"), "invalid"],

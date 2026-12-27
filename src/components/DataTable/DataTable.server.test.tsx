@@ -641,6 +641,22 @@ describe("DataTable with value lists from the host", () => {
     ).toHaveFocus();
   });
 
+  it("moves focus to the search box when a cleared chip leaves no menu", async () => {
+    const user = userEvent.setup();
+    render(
+      <DataTable
+        {...props}
+        state={filteredBy(bins("north"))}
+        server={SERVER}
+        search={<input aria-label="Search" />}
+      />,
+    );
+
+    await user.click(button(filterLabels!.clearValues("Bin", ["north"])));
+
+    expect(screen.getByRole("textbox", { name: "Search" })).toHaveFocus();
+  });
+
   it("shows a chip in a table with no menu and no search box", () => {
     render(
       <DataTable
