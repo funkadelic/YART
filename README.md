@@ -2,6 +2,9 @@
 
 ![YART](docs/assets/yart-wordmark.svg)
 
+[![npm version](https://img.shields.io/npm/v/yet-another-react-table?logo=npm)](https://www.npmjs.com/package/yet-another-react-table)
+[![CI](https://github.com/funkadelic/YART/actions/workflows/ci.yml/badge.svg)](https://github.com/funkadelic/YART/actions/workflows/ci.yml)
+[![License](https://img.shields.io/npm/l/yet-another-react-table)](LICENSE)
 [![codecov](https://codecov.io/gh/funkadelic/YART/branch/main/graph/badge.svg)](https://codecov.io/gh/funkadelic/YART)
 [![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://app.codspeed.io/funkadelic/YART?utm_source=badge)
 
