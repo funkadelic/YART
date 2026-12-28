@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.5.0](https://github.com/funkadelic/YART/compare/v0.4.0...v0.5.0) (2026-12-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* add the new logo and remove the unused brand colors ([#232](https://github.com/funkadelic/YART/issues/232))
+
+### Added
+
+* add the new logo and remove the unused brand colors ([#232](https://github.com/funkadelic/YART/issues/232)) ([f4d731c](https://github.com/funkadelic/YART/commit/f4d731c5a5173a6ed6dcd058b8a3c9fe4c443cae))
+
+
+### Fixed
+
+* keep saved widths of columns missing from the table ([#231](https://github.com/funkadelic/YART/issues/231)) ([6a9a686](https://github.com/funkadelic/YART/commit/6a9a6868724333e9a151a94bacd021c8edfa1d9a))
+
 ## [0.4.0](https://github.com/funkadelic/YART/compare/v0.3.0...v0.4.0) (2026-12-28)
 
 ### What's new
