@@ -31,6 +31,7 @@ jobs:
     outputs:
       ui-checks: ${{ steps.scope.outputs.ui }}
       heavy-checks: ${{ steps.scope.outputs.heavy }}
+      test-count: ${{ steps.test-count.outputs.count }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -205,6 +206,14 @@ jobs:
           directory: junit
           fail_ci_if_error: true
 
+      - name: Count tests
+        id: test-count
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: |
+          count="$(cat junit/*.xml | grep -oP '<testsuites\b[^>]*\stests="\K\d+' | awk '{ n += $1 } END { print n }')"
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+
       # The CLI rather than @codecov/vite-plugin, which peers vite 4, 5 and 6 and
       # will not install beside this tree's vite 8 (upstream issue #264). It
       # reports asset sizes and not the per-module breakdown the plugin gets from
@@ -271,6 +280,29 @@ jobs:
           # Without this they stay unreviewed, and a later pull request finds no
           # accepted ancestor to compare against, so it re-reports every one.
           autoAcceptChanges: main
+
+  # Apart from verify, so no dependency's code runs beside the gist token.
+  badge:
+    name: Test count badge
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.verify.outputs.test-count != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions: {}
+    steps:
+      # GITHUB_TOKEN cannot write gists, so this is a personal access token.
+      - name: Publish the count
+        env:
+          GH_TOKEN: ${{ secrets.GIST_TOKEN }}
+          COUNT: ${{ needs.verify.outputs.test-count }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "GIST_TOKEN is not set; leaving the badge at its last value."
+            exit 0
+          fi
+          jq -n --arg n "$COUNT" '{files: {"yart-tests.json": {content: ({schemaVersion: 1, label: "tests", message: $n, color: "blue"} | tojson)}}}' \
+            | gh api -X PATCH gists/e814bc9b80ce48781f29b860011051d9 --input - --silent
 
   # Posts the Lighthouse table on the pull request, editing its own comment on
   # later runs. A job of its own so the write token never meets `npm ci`. Skipped

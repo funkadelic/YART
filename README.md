@@ -2,8 +2,12 @@
 
 ![YART](docs/assets/yart-wordmark.svg)
 
+[![npm version](https://img.shields.io/npm/v/yet-another-react-table?logo=npm)](https://www.npmjs.com/package/yet-another-react-table)
+[![CI](https://github.com/funkadelic/YART/actions/workflows/ci.yml/badge.svg)](https://github.com/funkadelic/YART/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2Ffunkadelic%2Fe814bc9b80ce48781f29b860011051d9%2Fraw%2Fyart-tests.json)](https://app.codecov.io/gh/funkadelic/YART/tests/main)
 [![codecov](https://codecov.io/gh/funkadelic/YART/branch/main/graph/badge.svg)](https://codecov.io/gh/funkadelic/YART)
 [![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://app.codspeed.io/funkadelic/YART?utm_source=badge)
+[![License](https://img.shields.io/npm/l/yet-another-react-table)](LICENSE)
 
 An accessible React table that sorts, filters and paginates large datasets, in the browser or from your server. This repository holds the npm package, `yet-another-react-table`, and a demo app built on it.
 
