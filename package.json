@@ -115,6 +115,7 @@
     "test:e2e": "playwright test",
     "test:package": "node scripts/package-smoke.mjs",
     "lighthouse": "node scripts/lighthouse.mjs",
+    "record:demo": "node scripts/record-demo.mjs",
     "test:mutation": "stryker run",
     "bench": "node --conditions=@yart/source --import tsx --import ./bench/assets.ts bench/index.ts",
     "chromatic": "chromatic --playwright",
