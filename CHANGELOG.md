@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.4.0](https://github.com/funkadelic/YART/compare/v0.3.0...v0.4.0) (2026-12-28)
+
+
+### Added
+
+* let a server sort, filter and page the table ([#229](https://github.com/funkadelic/YART/issues/229)) ([d93d23f](https://github.com/funkadelic/YART/commit/d93d23f4731f8f7b05c567a0dc172be3d96ab414))
+
+
+### Fixed
+
+* correct sorting, the sticky header and keyboard focus in Firefox and Safari ([#227](https://github.com/funkadelic/YART/issues/227)) ([ecab0af](https://github.com/funkadelic/YART/commit/ecab0af64bf98da91f43c9100f2f3cb360ce7ed8))
+
+
+### Documentation
+
+* say the table works in the browser or from a server ([#230](https://github.com/funkadelic/YART/issues/230)) ([ef63cf7](https://github.com/funkadelic/YART/commit/ef63cf7db1799d3abfbd897a65aded489411f479))
+
 ## [0.3.0](https://github.com/funkadelic/YART/compare/v0.2.0...v0.3.0) (2026-12-27)
 
 ### What's new
