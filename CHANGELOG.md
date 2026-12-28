@@ -2,6 +2,14 @@
 
 ## [0.4.0](https://github.com/funkadelic/YART/compare/v0.3.0...v0.4.0) (2026-12-28)
 
+### What's new
+
+* The table can now show one page of rows at a time from your server, which does the searching, filtering, sorting and paging. Pass the page as `rows`, and use `server={{ rowCount, page, pageSize }}` to say which page it is and how many rows match in total. Your code makes the requests. The guide has a full example: https://funkadelic.github.io/YART/docs/guide/server-mode/
+* With `server` set, pass `filterValues` to give each `filter: "values"` column its list of values. A column without a list has no section in the Filters menu.
+* If a page fails to load from your server, the error replaces the table, but the search box and menus stay. Pass `onRetry` to show a retry button. If keyboard focus was in the table or its page controls, it moves to that button.
+* In Firefox, Shift+Enter on a header now adds a second sort.
+* In Safari, cell content no longer covers the sticky header, and a header you tab to no longer hides under the pinned column.
+
 
 ### Added
 
