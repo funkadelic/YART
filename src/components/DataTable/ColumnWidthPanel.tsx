@@ -141,6 +141,9 @@ export function WidthFields<T, Id extends string>({
   labels,
   labelledBy,
 }: WidthFieldsProps<T, Id>) {
+  // How far each narrow slider reached when last moved, or its end would follow
+  // a shrinking size down.
+  const [reached, setReached] = useState<ReadonlyMap<Id, number>>(new Map());
   const ids = columns.map(({ id }) => id);
   const measured = useHeaderWidths(
     table,
@@ -192,7 +195,7 @@ export function WidthFields<T, Id extends string>({
   const sizeSliders = () =>
     columns.map((column, at) => {
       if (column.id === pinnedId) return null;
-      // The column's own width, so no stretch of the slider moves nothing.
+      // A size under the column's own width would move nothing.
       const own = Math.ceil(measured[at]!);
       const stored = widths.sizes.find(
         ({ columnId }) => columnId === column.id,
@@ -200,7 +203,7 @@ export function WidthFields<T, Id extends string>({
       const value = Math.max(Math.round(stored ?? own), own);
       // A saved size is on a step, so the slider says the width it has.
       const min = stepStart(value, own);
-      const max = Math.max(MAX_SIZE, value);
+      const max = Math.max(MAX_SIZE, value, reached.get(column.id) ?? 0);
 
       return (
         <Slider
@@ -211,7 +214,10 @@ export function WidthFields<T, Id extends string>({
           step={SIZE_STEP}
           value={value}
           text={labels.size(value)}
-          onChange={(size) => widths.changeSize({ columnId: column.id, size })}
+          onChange={(size) => {
+            setReached((held) => new Map(held).set(column.id, max));
+            widths.changeSize({ columnId: column.id, size });
+          }}
         />
       );
     });

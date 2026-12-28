@@ -490,6 +490,34 @@ describe("ColumnWidthPanel on a narrow screen", () => {
     expect(slider("Quantity")).toHaveAttribute("aria-valuetext", "900 pixels");
   });
 
+  it("keeps a slider's end while a size above the usual one shrinks", async () => {
+    layOutHeader([120, 90, 140]);
+    const props = pinnedProps({
+      wide: [],
+      narrow: [{ columnId: "qty", size: 900 }],
+    });
+    const { rerender } = render(<DataTable {...props} />);
+
+    await open();
+    for (const size of [892, 500, 900]) {
+      slide("Quantity", size);
+      expect(props.onColumnWidthsChange).toHaveBeenLastCalledWith({
+        wide: [],
+        narrow: [{ columnId: "qty", size }],
+      });
+      rerender(
+        <DataTable
+          {...props}
+          columnWidths={{ wide: [], narrow: [{ columnId: "qty", size }] }}
+        />,
+      );
+
+      expect(slider("Quantity")).toHaveAttribute("max", "900");
+      expect(slider("Quantity")).toHaveValue(String(size));
+    }
+    expect(slider("Bin")).toHaveAttribute("max", "480");
+  });
+
   it("reports one size replaced or added, keeping the rest", async () => {
     layOutHeader([120, 90, 140]);
     const saved: ColumnWidths<PartId> = {
