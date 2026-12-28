@@ -462,12 +462,17 @@ for (const { locale, rtl } of [
       page,
     }) => {
       const third = page.locator("thead th").nth(2).getByRole("button");
+      const before = await measure(page);
 
       await drag(
         page,
         await center(handles(page).first()),
         await center(third),
       );
+
+      // The drag ran, or the checks below would pass without one.
+      const after = await measure(page);
+      expect(after.cells[0]).toBeGreaterThan(before.cells[0]! + 1);
 
       await expect(page.locator("thead th[aria-sort]")).toHaveCount(0);
       await expect(page).toHaveURL("/?size=100");

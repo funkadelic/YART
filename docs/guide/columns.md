@@ -87,6 +87,6 @@ const [columnWidths, setColumnWidths] = useState<ColumnWidths<PartColumnId>>({
 
 Both lists are required, and neither applies to the other's layout. `wide` holds a `share` per column, a percentage of the table from 0 to 100, drawn above 768px. `narrow` holds a `size` per column in CSS pixels, drawn at 768px and below.
 
-The table ignores an entry for a column it does not have, a second entry for the same column, and a number it cannot use. A share of 0, like any value outside the range, counts as no share, and a size has to be finite and above 0. Once one shown column has a share, the table gives each column without one the average and scales them all to add up to 100. A column pinned with `pinFirstColumn` takes no size.
+An entry for a column the table does not have is not drawn, but stays in the value the callback gets, so the column has its width when it returns. A reset clears it too, in the layout on screen. A second entry for the same column and a number the table cannot use are dropped. A share of 0, like any value outside the range, counts as no share, and a size has to be finite and above 0. Once one shown column has a share, the table gives each column without one the average and scales them all to add up to 100. A column pinned with `pinFirstColumn` takes no size.
 
 The table draws `columnWidths` with or without the controls and stores nothing, so saving it is your job. The callback runs on every step of a slider, and once when a drag is released.
