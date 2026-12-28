@@ -206,6 +206,14 @@ jobs:
           directory: junit
           fail_ci_if_error: true
 
+      - name: Count tests
+        id: test-count
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: |
+          count="$(cat junit/*.xml | grep -oP '<testsuites\b[^>]*\stests="\K\d+' | awk '{ n += $1 } END { print n }')"
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+
       # The CLI rather than @codecov/vite-plugin, which peers vite 4, 5 and 6 and
       # will not install beside this tree's vite 8 (upstream issue #264). It
       # reports asset sizes and not the per-module breakdown the plugin gets from
@@ -215,14 +223,6 @@ jobs:
       # assets, because the assets here are content-hashed and the analyzer's
       # fallback matcher only recognizes a hex hash. Keep the pattern in step with
       # the bundler's asset file names.
-      - name: Count tests
-        id: test-count
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        continue-on-error: true
-        run: |
-          count="$(cat junit/*.xml | grep -oP '<testsuites\b[^>]*\stests="\K\d+' | awk '{ n += $1 } END { print n }')"
-          echo "count=$count" >> "$GITHUB_OUTPUT"
-
       - name: Upload bundle stats to Codecov
         if: github.actor != 'dependabot[bot]' && env.UI_CHECKS == 'true'
         run: >-
@@ -281,9 +281,6 @@ jobs:
           # accepted ancestor to compare against, so it re-reports every one.
           autoAcceptChanges: main
 
-  # Posts the Lighthouse table on the pull request, editing its own comment on
-  # later runs. A job of its own so the write token never meets `npm ci`. Skipped
-  # for forks and the updater, whose tokens are read-only.
   # Apart from verify, so no dependency's code runs beside the gist token.
   badge:
     name: Test count badge
@@ -307,6 +304,9 @@ jobs:
           jq -n --arg n "$COUNT" '{files: {"yart-tests.json": {content: ({schemaVersion: 1, label: "tests", message: $n, color: "blue"} | tojson)}}}' \
             | gh api -X PATCH gists/e814bc9b80ce48781f29b860011051d9 --input - --silent
 
+  # Posts the Lighthouse table on the pull request, editing its own comment on
+  # later runs. A job of its own so the write token never meets `npm ci`. Skipped
+  # for forks and the updater, whose tokens are read-only.
   report:
     name: Lighthouse report
     needs: verify
