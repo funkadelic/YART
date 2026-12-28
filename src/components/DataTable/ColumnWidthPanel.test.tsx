@@ -357,6 +357,74 @@ describe("ColumnWidthPanel", () => {
   });
 });
 
+describe("a column missing from the table for now", () => {
+  /** Widths naming a column the table is not given. */
+  const saved: ColumnWidths<PartId> = {
+    wide: [
+      { columnId: "sku", share: 40 },
+      { columnId: "bin", share: 20 },
+      { columnId: "qty", share: 40 },
+    ],
+    narrow: [
+      { columnId: "sku", size: 200 },
+      { columnId: "bin", size: 300 },
+    ],
+  };
+
+  /** Props for a table without the Bin column. */
+  const withoutBin = () => ({
+    ...propsWith(saved),
+    columns: [COLUMNS[0]!, COLUMNS[2]!],
+  });
+
+  it("keeps its share when another is resized", async () => {
+    layOutHeader([400, 300]);
+    const props = withoutBin();
+    render(<DataTable {...props} />);
+
+    await open();
+    slide("SKU", 60);
+
+    expect(props.onColumnWidthsChange).toHaveBeenCalledExactlyOnceWith({
+      wide: [
+        { columnId: "bin", share: 20 },
+        { columnId: "sku", share: 48 },
+        { columnId: "qty", share: 32 },
+      ],
+      narrow: saved.narrow,
+    });
+  });
+
+  it("keeps its size when another is resized", async () => {
+    setNarrow(true);
+    layOutHeader([120, 140]);
+    const props = withoutBin();
+    render(<DataTable {...props} />);
+
+    await open();
+    slide("Quantity", 300);
+
+    expect(props.onColumnWidthsChange).toHaveBeenCalledExactlyOnceWith({
+      wide: [saved.wide[0], saved.wide[2], saved.wide[1]],
+      narrow: [...saved.narrow, { columnId: "qty", size: 300 }],
+    });
+  });
+
+  it("loses only the widths of the layout that is reset", async () => {
+    layOutHeader([400, 300]);
+    const props = withoutBin();
+    render(<DataTable {...props} />);
+
+    const user = await open();
+    await user.click(resetButton());
+
+    expect(props.onColumnWidthsChange).toHaveBeenCalledExactlyOnceWith({
+      wide: [],
+      narrow: saved.narrow,
+    });
+  });
+});
+
 describe("ColumnWidthPanel on a narrow screen", () => {
   /** Narrow props with the first column pinned. */
   const pinnedProps = (columnWidths?: ColumnWidths<PartId>) => {
@@ -395,14 +463,14 @@ describe("ColumnWidthPanel on a narrow screen", () => {
 
     await open();
 
-    expect(slider("Bin")).toHaveAttribute("min", "90");
-    // Eight pixel steps from 90, so the thumb rests two above the saved size.
-    expect(slider("Bin")).toHaveValue("242");
-    expect(slider("Bin")).toHaveAttribute("aria-valuetext", "242 pixels");
+    // Eight pixel steps down from the saved size, stopping short of 90.
+    expect(slider("Bin")).toHaveAttribute("min", "96");
+    expect(slider("Bin")).toHaveValue("240");
+    expect(slider("Bin")).toHaveAttribute("aria-valuetext", "240 pixels");
     expect(buttonMinimum("Bin")).toContain("240px");
   });
 
-  it("shows the last step short of the slider's end", async () => {
+  it("reaches as far as a column or a saved size already does", async () => {
     layOutHeader([120, 600, 140]);
     render(
       <DataTable
@@ -417,9 +485,9 @@ describe("ColumnWidthPanel on a narrow screen", () => {
 
     expect(slider("Bin")).toHaveAttribute("min", "600");
     expect(slider("Bin")).toHaveAttribute("max", "600");
-    expect(slider("Quantity")).toHaveAttribute("max", "480");
-    expect(slider("Quantity")).toHaveValue("476");
-    expect(slider("Quantity")).toHaveAttribute("aria-valuetext", "476 pixels");
+    expect(slider("Quantity")).toHaveAttribute("max", "900");
+    expect(slider("Quantity")).toHaveValue("900");
+    expect(slider("Quantity")).toHaveAttribute("aria-valuetext", "900 pixels");
   });
 
   it("reports one size replaced or added, keeping the rest", async () => {
@@ -439,11 +507,11 @@ describe("ColumnWidthPanel on a narrow screen", () => {
       narrow: [...saved.narrow, { columnId: "qty", size: 300 }],
     });
 
-    slide("Bin", 98);
+    slide("Bin", 104);
 
     expect(props.onColumnWidthsChange).toHaveBeenLastCalledWith({
       wide: saved.wide,
-      narrow: [{ columnId: "bin", size: 98 }],
+      narrow: [{ columnId: "bin", size: 104 }],
     });
   });
 
@@ -456,7 +524,7 @@ describe("ColumnWidthPanel on a narrow screen", () => {
     const { rerender } = render(<DataTable {...props} />);
 
     await open();
-    expect(slider("Bin")).toHaveAttribute("min", "280");
+    expect(slider("Bin")).toHaveAttribute("min", "284");
 
     // The size holds the cell, so shorter rows resize nothing.
     layOutHeader([120, 100, 140], { grows: true });

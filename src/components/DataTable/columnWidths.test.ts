@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { effectiveShares, resizedShares, validWidths } from "./columnWidths";
+import {
+  effectiveShares,
+  keptWidths,
+  resizedShares,
+  validWidths,
+} from "./columnWidths";
 
 const IDS = ["sku", "qty", "total"] as const;
 
@@ -72,6 +77,34 @@ describe("validWidths", () => {
   ])("reads %o as nothing saved", (value) => {
     expect(validWidths(IDS, value)).toEqual(NONE);
   });
+});
+
+describe("keptWidths", () => {
+  it("keeps another column's usable entries after the table's own", () => {
+    const value = {
+      wide: [
+        { columnId: "color", share: 40 },
+        { columnId: "sku", share: 60 },
+        { columnId: "bin", share: -1 },
+      ],
+      narrow: [{ columnId: "color", size: 300 }, null, { columnId: 5 }],
+    };
+
+    expect(keptWidths(IDS, value)).toEqual({
+      wide: [
+        { columnId: "sku", share: 60 },
+        { columnId: "color", share: 40 },
+      ],
+      narrow: [{ columnId: "color", size: 300 }],
+    });
+  });
+
+  it.each([undefined, null, "x", { wide: "x", narrow: 5 }])(
+    "reads %o as nothing saved",
+    (value) => {
+      expect(keptWidths(IDS, value)).toEqual(NONE);
+    },
+  );
 });
 
 describe("effectiveShares", () => {

@@ -26,7 +26,7 @@ export interface ColumnWidthLabels {
 /** A narrow slider's step in pixels. */
 const SIZE_STEP = 8;
 
-/** A narrow slider's upper end in pixels, unless its column is wider already. */
+/** A narrow slider's upper end in pixels, unless its column or size is wider. */
 const MAX_SIZE = 480;
 
 /** The value, or the end of the slider it lies beyond. */
@@ -34,10 +34,9 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
-/** The narrow slider's step nearest a value in range, never above `max`. */
-function onStep(value: number, min: number, max: number): number {
-  const step = min + Math.round((value - min) / SIZE_STEP) * SIZE_STEP;
-  return step > max ? step - SIZE_STEP : step;
+/** The lowest value a whole number of steps below `size`, at `least` or above. */
+function stepStart(size: number, least: number): number {
+  return size - Math.floor((size - least) / SIZE_STEP) * SIZE_STEP;
 }
 
 /** A header cell's width without any size of its own. */
@@ -194,13 +193,14 @@ export function WidthFields<T, Id extends string>({
     columns.map((column, at) => {
       if (column.id === pinnedId) return null;
       // The column's own width, so no stretch of the slider moves nothing.
-      const min = Math.ceil(measured[at]!);
-      const max = Math.max(MAX_SIZE, min);
+      const own = Math.ceil(measured[at]!);
       const stored = widths.sizes.find(
         ({ columnId }) => columnId === column.id,
       )?.size;
-      // Where the browser puts the thumb, so the announced value matches it.
-      const value = onStep(clamp(stored ?? min, min, max), min, max);
+      const value = Math.max(Math.round(stored ?? own), own);
+      // A saved size is on a step, so the slider says the width it has.
+      const min = stepStart(value, own);
+      const max = Math.max(MAX_SIZE, value);
 
       return (
         <Slider

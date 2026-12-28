@@ -2,9 +2,9 @@ import { useMemo } from "react";
 import { useNarrowLayout } from "../../hooks/useNarrowLayout.js";
 import {
   effectiveShares,
+  keptWidths,
   replaceEntries,
   resizedShares,
-  validWidths,
   type ColumnShare,
   type ColumnSize,
   type ColumnWidths,
@@ -56,8 +56,9 @@ export function useColumnWidths<Id extends string>({
   const panelLabels = onChange ? labels : undefined;
   const sized = columnWidths !== undefined || panelLabels !== undefined;
   const narrow = useNarrowLayout(sized);
+  // A column missing from the table for now keeps its entries in every report.
   const widths = useMemo(
-    () => validWidths(columnIds, columnWidths),
+    () => keptWidths(columnIds, columnWidths),
     [columnIds, columnWidths],
   );
 

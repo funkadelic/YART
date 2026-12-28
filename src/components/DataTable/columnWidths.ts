@@ -71,6 +71,21 @@ export function validWidths<Id extends string>(
   };
 }
 
+/** The usable widths, with the other columns' entries after the table's own. */
+export function keptWidths<Id extends string>(
+  columnIds: readonly Id[],
+  value: unknown,
+): ColumnWidths<Id> {
+  const lists = value as
+    { wide?: unknown; narrow?: unknown } | null | undefined;
+  const named = [lists?.wide, lists?.narrow]
+    .flatMap((list): readonly unknown[] => (Array.isArray(list) ? list : []))
+    .map((item) => (item as { columnId?: unknown } | null)?.columnId)
+    .filter((id): id is Id => typeof id === "string");
+
+  return validWidths([...new Set([...columnIds, ...named])], value);
+}
+
 /**
  * The shares to draw: none, or one per visible column adding up to 100. A column
  * without one takes the average, or it would be drawn at 0px.
@@ -152,16 +167,17 @@ export function replaceEntries<Entry extends { readonly columnId: string }>(
 }
 
 /**
- * The shares to store after the shown columns are resized. With others hidden,
- * every column goes on one scale of 100, so a hidden one keeps its share.
+ * The shares to store after the shown columns are resized. With others hidden or
+ * missing, all go on one scale of 100, so each of those keeps its share.
  */
 export function resizedShares<Id extends string>(
   columnIds: readonly Id[],
   stored: readonly ColumnShare<Id>[],
   resized: readonly ColumnShare<Id>[],
 ): readonly ColumnShare<Id>[] {
-  const all = effectiveShares(columnIds, stored);
-  if (all.length === 0 || resized.length === columnIds.length) {
+  const ids = new Set([...columnIds, ...stored.map((entry) => entry.columnId)]);
+  const all = effectiveShares([...ids], stored);
+  if (all.length === 0 || resized.length === ids.size) {
     return replaceEntries(stored, resized);
   }
 
