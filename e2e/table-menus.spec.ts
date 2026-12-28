@@ -49,11 +49,18 @@ const minimum = (page: Page): Locator =>
 const chip = (page: Page, name: string): Locator =>
   page.getByRole("button", { name });
 
-/** Opens the population range and types a minimum that has yet to apply. */
-async function typeMinimum(page: Page): Promise<void> {
+/** Opens the population range, ready for a minimum. */
+async function openRange(page: Page): Promise<void> {
   await summary(page, "Filters").click();
   await summary(page, "Filter by Population").click();
-  await minimum(page).pressSequentially("5000000");
+}
+
+/**
+ * Enters a minimum that has yet to apply. In one step and last before a press,
+ * because it applies by itself after 150 ms.
+ */
+async function enterMinimum(page: Page): Promise<void> {
+  await minimum(page).fill("5000000");
 }
 
 /** The middle of an element that is on screen. */
@@ -147,7 +154,8 @@ test("a bound typed just before a click elsewhere still applies", async ({
   page,
 }) => {
   await load(page, "/?filter.country=Japan");
-  await typeMinimum(page);
+  await openRange(page);
+  await enterMinimum(page);
 
   await page.getByRole("heading", { level: 1 }).click();
 
@@ -160,11 +168,12 @@ test("a slow press on a chip clears it and drops a bound typed before", async ({
   page,
 }) => {
   await load(page, FILTERED);
-  await typeMinimum(page);
+  await openRange(page);
   const capital = chip(page, "Clear Capital: admin");
   const at = await center(capital);
 
   await capital.hover();
+  await enterMinimum(page);
   await page.mouse.down();
   await page.waitForTimeout(PAST_THE_DEBOUNCE_MS);
   // Held, the chip neither moves nor loses the menu it was pressed over.
@@ -185,9 +194,10 @@ test("a press on a chip released elsewhere clears nothing and applies the bound"
   page,
 }) => {
   await load(page, FILTERED);
-  await typeMinimum(page);
+  await openRange(page);
 
   await chip(page, "Clear Capital: admin").hover();
+  await enterMinimum(page);
   await page.mouse.down();
   await page.waitForTimeout(PAST_THE_DEBOUNCE_MS);
   await expect(page).toHaveURL(FILTERED);
@@ -205,9 +215,11 @@ test.describe("by touch", () => {
     page,
   }) => {
     await load(page, FILTERED);
-    await typeMinimum(page);
+    await openRange(page);
+    const { x, y } = await center(chip(page, "Clear Capital: admin"));
 
-    await chip(page, "Clear Capital: admin").tap();
+    await enterMinimum(page);
+    await page.touchscreen.tap(x, y);
 
     await expect(chip(page, "Clear Capital: admin")).toHaveCount(0);
     await page.waitForTimeout(PAST_THE_DEBOUNCE_MS);
@@ -216,10 +228,11 @@ test.describe("by touch", () => {
 
   test("a touch held past the pause does the same", async ({ page }) => {
     await load(page, FILTERED);
-    await typeMinimum(page);
+    await openRange(page);
     const point = await center(chip(page, "Clear Capital: admin"));
     const session = await page.context().newCDPSession(page);
 
+    await enterMinimum(page);
     await session.send("Input.dispatchTouchEvent", {
       type: "touchStart",
       touchPoints: [point],
