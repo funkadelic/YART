@@ -214,6 +214,38 @@ jobs:
       # assets, because the assets here are content-hashed and the analyzer's
       # fallback matcher only recognizes a hex hash. Keep the pattern in step with
       # the bundler's asset file names.
+      # The README's test-count badge reads a gist, which GITHUB_TOKEN cannot
+      # write. GIST_TOKEN is a personal access token with the gist scope.
+      - name: Count tests
+        id: test-count
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+        run: |
+          if [ -z "$GIST_TOKEN" ]; then
+            echo "GIST_TOKEN is not set; leaving the badge at its last value."
+            exit 0
+          fi
+          count="$(cat junit/*.xml | grep -oP '<testsuites\b[^>]*\stests="\K\d+' | awk '{ n += $1 } END { print n }')"
+          if [ -z "$count" ]; then
+            echo "No test count in junit/."
+            exit 1
+          fi
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the test-count badge
+        if: steps.test-count.outputs.count != ''
+        continue-on-error: true
+        uses: schneegans/dynamic-badges-action@28b0fa8bdeb46170ac397105ece0c1fe58f68910 # v1.9.0
+        with:
+          auth: ${{ secrets.GIST_TOKEN }}
+          gistID: e814bc9b80ce48781f29b860011051d9
+          filename: yart-tests.json
+          label: tests
+          message: ${{ steps.test-count.outputs.count }}
+          color: blue
+
       - name: Upload bundle stats to Codecov
         if: github.actor != 'dependabot[bot]' && env.UI_CHECKS == 'true'
         run: >-
