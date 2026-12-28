@@ -1,7 +1,7 @@
 /* The demo's logo colors, kept out of the package because the table draws no logo. */
 :root {
-  --demo-logo-stem: #0878f9;
-  --demo-logo-branch: #08c8e8;
+  --demo-logo-stem: #006bff;
+  --demo-logo-branch: #00d5ff;
 }
 
 /* a11y: forced colors replaces neither stroke, so both take the text color. */

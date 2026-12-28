@@ -9,7 +9,7 @@ The package shipped `--yart-color-brand` and `--yart-color-brand-contrast`, thou
 
 ## Decision
 
-Both tokens are gone from the package. The logo's two colors live in `src/logo.css`, which `src/index.css` imports and the library build does not reach. Its cells take `--yart-color-text-muted`.
+Both tokens are gone from the package. The logo's two colors live in `src/logo.css`, which `src/index.css` imports and the library build does not reach. Its cells take `--yart-color-border-strong`.
 
 ## Consequences
 

@@ -28,16 +28,20 @@ export function Header({ domain }: HeaderProps) {
     <header className={styles.header}>
       <svg
         className={styles.logo}
-        viewBox="3 3 26 26"
+        viewBox="0 -18 234 234"
         aria-hidden="true"
         focusable="false"
       >
         <path
           className={styles.logoCells}
-          d="M5 17h7v5h-7zM20 17h7v5h-7zM5 23.5h7v5h-7zM20 23.5h7v5h-7z"
+          d="M2.4 88.5Q2.4 78.5 12.4 78.5L34 78.5Q39 78.5 43.2 81.1L71.5 98.8Q76.6 102 76.6 108L76.6 117.5Q76.6 125.5 68.6 125.5L12.4 125.5Q2.4 125.5 2.4 115.5ZM231.6 88.5Q231.6 78.5 221.6 78.5L200 78.5Q195 78.5 190.8 81.1L162.5 98.8Q157.4 102 157.4 108L157.4 117.5Q157.4 125.5 165.4 125.5L221.6 125.5Q231.6 125.5 231.6 115.5ZM2.4 149.8Q2.4 138.8 13.4 138.8L65.6 138.8Q76.6 138.8 76.6 149.8L76.6 176.6Q76.6 187.6 65.6 187.6L13.4 187.6Q2.4 187.6 2.4 176.6ZM231.6 149.8Q231.6 138.8 220.6 138.8L168.4 138.8Q157.4 138.8 157.4 149.8L157.4 176.6Q157.4 187.6 168.4 187.6L220.6 187.6Q231.6 187.6 231.6 176.6Z"
         />
-        <path className={styles.logoStem} d="M6.5 5.5 16 12.5v14" />
-        <path className={styles.logoBranch} d="M25.5 5.5 16 12.5" />
+        {/* Under the stem, which overlaps it at the fork. */}
+        <path className={styles.logoBranch} d="M210 24.5L117 82.6" />
+        <path
+          className={styles.logoStem}
+          d="M24 24.5L109 77.6Q117 82.6 117 92V173.7"
+        />
       </svg>
       {/* The wordmark stays untranslated for the same reason the two names in
           the footer do. It is what the app calls itself, not copy about it. */}

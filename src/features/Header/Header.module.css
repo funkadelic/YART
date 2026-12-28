@@ -18,13 +18,13 @@
 /* The logo's colors come from here, since a custom property is not reliably read
    from a presentation attribute in every engine. */
 .logoCells {
-  fill: var(--yart-color-text-muted);
+  fill: var(--yart-color-border-strong);
 }
 
 .logoStem,
 .logoBranch {
   fill: none;
-  stroke-width: 4.5;
+  stroke-width: 48;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
