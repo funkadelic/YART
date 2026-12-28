@@ -2,6 +2,15 @@
 
 ## [0.5.0](https://github.com/funkadelic/YART/compare/v0.4.0...v0.5.0) (2026-12-28)
 
+### What's new
+
+* A column keeps its saved width while it's missing from `columns`, for example when your app shows some columns only to certain roles. Before, resizing another column dropped that width from the value `onColumnWidthsChange` gives you. The value can now include columns that aren't in `columns`.
+* On screens 768px wide and narrower, a column's width slider now matches its saved width, even above 480 pixels.
+* The project has a new logo.
+* **Check these when upgrading:**
+  * `--yart-color-brand` and `--yart-color-brand-contrast` are gone. The table never used them. If your own CSS does, set those colors yourself: they were `#f45d48` and `#fff`.
+  * If your `package.json` has `^0.4.0`, `npm update` won't install this version. Run `npm install yet-another-react-table@0.5.0`.
+
 
 ### ⚠ BREAKING CHANGES
 
