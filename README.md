@@ -13,6 +13,13 @@ An accessible React table that sorts, filters and paginates large datasets, in t
 
 **[Live demo](https://funkadelic.github.io/YART/)**: 50,250 world cities, with 8,945 films on [a second page](https://funkadelic.github.io/YART/movies.html) and a [third](https://funkadelic.github.io/YART/server.html) where a mock server in the browser sorts and pages them.
 
+<a href="https://funkadelic.github.io/YART/">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/demo-still.png">
+    <img src="docs/assets/demo.webp" alt="The city table being searched, filtered, sorted by two columns, resized, scrolled under its sticky header, and switched to Spanish and French">
+  </picture>
+</a>
+
 ## Features
 
 - Sorting by up to three columns, by header click or from a menu of native selects
