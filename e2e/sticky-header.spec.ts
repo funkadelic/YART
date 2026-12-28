@@ -199,6 +199,26 @@ test.describe("on a wide screen", () => {
     expect(await isOnTop(table.locator("th").first())).toBe(true);
   });
 
+  test("absolute content in a cell is placed inside the table", async ({
+    page,
+  }) => {
+    const table = await open(page);
+    const cell = middleCell(table);
+    await cell.evaluate((element) => {
+      const badge = document.createElement("div");
+      badge.textContent = "New";
+      Object.assign(badge.style, {
+        position: "absolute",
+        insetBlockStart: "0",
+      });
+      element.replaceChildren(badge);
+    });
+
+    expect((await box(cell.locator("div"))).y).toBeGreaterThanOrEqual(
+      (await box(table)).y,
+    );
+  });
+
   test("a host header with a z-index stays above the table's", async ({
     page,
   }) => {

@@ -109,6 +109,7 @@
     min-width: 0;
     min-height: 0;
     isolation: isolate; // the header's z-index stays inside the table
+    position: relative; // holds a cell's absolute content in WebKit
 
     // The height of a header with two lines of label.
     // ponytail: two lines at most; measure the header if labels wrap further.
@@ -132,7 +133,7 @@
     // Keeps a z-index in a cell from painting over the header. A z-index on
     // the tbody would not: WebKit gives it no stacking context.
     > tbody {
-      position: relative; // holds a cell's absolute content, except in WebKit
+      position: relative; // holds a cell's absolute content below the header
       isolation: isolate;
     }
   }
