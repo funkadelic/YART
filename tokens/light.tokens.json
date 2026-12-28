@@ -1,6 +1,7 @@
 {
   "color": {
     "$type": "color",
+    "$description": "Semantic colors. border outlines a container, rule separates rows inside one, and strong bounds a control the reader can press.",
     "surface": {
       "$value": "{primitive.neutral.25}"
     },

@@ -153,23 +153,6 @@
           "hex": "#b91c1c"
         }
       }
-    },
-    "brand-orange": {
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [0.9569, 0.3647, 0.2824],
-        "hex": "#f45d48"
-      }
-    }
-  },
-  "color": {
-    "$type": "color",
-    "$description": "Semantic colors. border outlines a container, rule separates rows inside one, and strong bounds a control the reader can press.",
-    "brand": {
-      "$value": "{primitive.brand-orange}"
-    },
-    "brand-contrast": {
-      "$value": "{primitive.white}"
     }
   },
   "space": {

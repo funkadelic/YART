@@ -34,5 +34,6 @@ Most of these were made during the build and written down on 2026-09-15, so the 
 | [26](0026-one-page-from-a-server.md)                 | The table can show one page that a server sorted and counted                           |
 | [27](0027-server-page-writes-its-address-at-once.md) | The server page writes its address as soon as the user asks                            |
 | [28](0028-a-mock-server-in-the-published-demo.md)    | The published demo runs a mock server on a page of its own                             |
+| [29](0029-the-logo-colors-stay-in-the-demo.md)       | The logo colors are the demo's and not in the package                                  |
 
 [Front-end practices](../frontend-practices.md) is the survey these sit under: what the repo already does, what it has adopted, and what it weighed and skipped.

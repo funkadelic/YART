@@ -28,17 +28,16 @@ export function Header({ domain }: HeaderProps) {
     <header className={styles.header}>
       <svg
         className={styles.logo}
-        viewBox="0 0 32 32"
+        viewBox="3 3 26 26"
         aria-hidden="true"
         focusable="false"
       >
-        <rect className={styles.logoMark} width="32" height="32" rx="6" />
         <path
-          className={styles.logoRule}
-          d="M8 11h16M8 16h16M8 21h10"
-          strokeWidth="2.5"
-          strokeLinecap="round"
+          className={styles.logoCells}
+          d="M5 17h7v5h-7zM20 17h7v5h-7zM5 23.5h7v5h-7zM20 23.5h7v5h-7z"
         />
+        <path className={styles.logoStem} d="M6.5 5.5 16 12.5v14" />
+        <path className={styles.logoBranch} d="M25.5 5.5 16 12.5" />
       </svg>
       {/* The wordmark stays untranslated for the same reason the two names in
           the footer do. It is what the app calls itself, not copy about it. */}
