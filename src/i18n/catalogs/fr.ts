@@ -208,4 +208,20 @@ export const fr = {
       countries: "Pays",
     },
   } satisfies DomainCatalog,
+  server: {
+    appTitle: "Mode serveur",
+    nav: "Mode serveur",
+    renderFailure:
+      "Cette partie de la page n'a pas pu être affichée. L'afficher à nouveau peut fonctionner.",
+    emptyAnnouncement: "Aucun film trouvé pour cette recherche ou ce filtre",
+    controls: "Serveur simulé",
+    delay: "Délai de réponse",
+    delayOption: (tag: string, ms: number) =>
+      `${numberFormatFor(tag).format(ms)} ms`,
+    failNext: "Faire échouer la prochaine requête",
+    retries: (tag: string, count: number) =>
+      `Nouvelles tentatives${NARROW_NO_BREAK_SPACE}: ${numberFormatFor(tag).format(count)}.`,
+    canceled: (tag: string, count: number) =>
+      `Requêtes annulées${NARROW_NO_BREAK_SPACE}: ${numberFormatFor(tag).format(count)}.`,
+  },
 } satisfies Catalog;

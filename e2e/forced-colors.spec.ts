@@ -6,10 +6,8 @@ import { expect, test } from "@playwright/test";
  * where the user agent throws those away. Delete the remap in src/index.css and
  * the theme segment assertion goes red, both segments falling back to Canvas.
  *
- * The HighlightText rule in ThemeControl.module.scss is not covered here, and
- * cannot be: this engine's emulated palette resolves HighlightText and Canvas
- * to the same white, so the selected label reads the same with the rule and
- * without it. The rule is for a real palette where those two differ.
+ * The box a browser draws behind text in this mode hides the chosen theme's
+ * label, since this palette gives HighlightText and Canvas the same white.
  */
 
 // The engine fetches the real multi-megabyte dataset over the preview server,
@@ -111,4 +109,12 @@ test("borders, the accent and the chosen theme segment survive forced colors", a
       .evaluate((label) => getComputedStyle(label).backgroundColor);
 
   expect(await segment("Dark")).not.toBe(await segment("Light"));
+
+  // No box behind the label, whose color would otherwise be the box's own.
+  const adjust = await themeControl
+    .getByText("Dark", { exact: true })
+    .evaluate((label) =>
+      getComputedStyle(label).getPropertyValue("forced-color-adjust"),
+    );
+  expect(adjust).toBe("none");
 });

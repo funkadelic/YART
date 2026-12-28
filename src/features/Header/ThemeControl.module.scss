@@ -53,6 +53,8 @@
 // the text has to follow, since --yart-color-surface is the page everywhere else.
 @media (forced-colors: active) {
   .input:checked + .label {
+    // Or the browser draws a box behind the text, which can hide it.
+    forced-color-adjust: none;
     color: HighlightText;
   }
 }

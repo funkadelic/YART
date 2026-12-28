@@ -1,11 +1,15 @@
 import {
+  useCallback,
   useEffect,
   useEffectEvent,
   useId,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type FocusEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import type { Column } from "./column.js";
 import type { ColumnWidths } from "./columnWidths.js";
@@ -22,7 +26,7 @@ import { TableHead } from "./TableHead.js";
 import { TableBody } from "./TableBody.js";
 import { TableControls } from "./TableControls.js";
 import type { ColumnWidthLabels } from "./ColumnWidthPanel.js";
-import type { FilterLabels } from "./ColumnFilters.js";
+import type { ColumnFilterValues, FilterLabels } from "./ColumnFilters.js";
 import type { SortedColumn, SortLabels } from "./SortPanel.js";
 import { Pagination, type PaginationLabels } from "./Pagination.js";
 import { tableSorts } from "./tableSorts.js";
@@ -30,9 +34,16 @@ import { useColumnWidths } from "./useColumnWidths.js";
 import { useInlineOverflow } from "../../hooks/useInlineOverflow.js";
 import { useSortedRows } from "../../hooks/useSortedRows.js";
 import { paginate } from "../paginate.js";
+import { serverView, type ServerMode } from "./serverMode.js";
 import styles from "./DataTable.module.scss";
 
-export type { ColumnWidthLabels, FilterLabels, PaginationLabels, SortLabels };
+export type {
+  ColumnFilterValues,
+  ColumnWidthLabels,
+  FilterLabels,
+  PaginationLabels,
+  SortLabels,
+};
 
 /**
  * The one header row this table renders. ARIA counts it in aria-rowcount and
@@ -40,9 +51,15 @@ export type { ColumnWidthLabels, FilterLabels, PaginationLabels, SortLabels };
  */
 const HEADER_ROW_COUNT = 1;
 
+/** Sorts nothing, so the hook hands a server's rows back as they came. */
+const NO_SORT_KEYS: readonly never[] = [];
+
 /** Entries that weave a value take the value, never an assembled word. */
 export interface DataTableLabels {
-  /** Shown in place of the whole view until the rows have arrived once. */
+  /**
+   * Shown in place of the whole view until the rows have arrived once, and while
+   * a server's empty answer is being replaced.
+   */
   readonly loading: string;
   /** Replaces the table when a search matched nothing. */
   readonly empty: string;
@@ -84,7 +101,13 @@ export interface DataTableLabels {
 
 /** The props the table takes; every string of its own UI arrives through `labels`, while headers and cells come from `columns`. */
 export interface DataTableProps<T, Id extends string> {
+  /** The whole collection, or with `server` set, the one page to show. */
   readonly rows: readonly T[];
+  /**
+   * Makes `rows` one page that a server searched, filtered, sorted and cut, and
+   * it is shown as given.
+   */
+  readonly server?: ServerMode | undefined;
   readonly columns: readonly Column<T, Id>[];
   /**
    * Must be injective: it keys the rows and breaks ties in the sort. Keep its
@@ -122,6 +145,12 @@ export interface DataTableProps<T, Id extends string> {
   /** Shows the filter controls, given a filters label group too. */
   readonly onFiltersChange?:
     ((filters: readonly ColumnFilter<NoInfer<Id>>[]) => void) | undefined;
+  /**
+   * Value lists for a table that does not hold every row. With `server` set, a
+   * value-filtered column without an entry gets no section.
+   */
+  readonly filterValues?:
+    readonly ColumnFilterValues<NoInfer<Id>>[] | undefined;
   readonly loading: boolean;
   // False until the underlying collection has arrived at least once.
   readonly datasetReady: boolean;
@@ -129,7 +158,10 @@ export interface DataTableProps<T, Id extends string> {
   readonly errorMessage: string | null;
   // Optional so the table stays usable without a container behind it.
   readonly onRetry?: (() => void) | undefined;
-  /** Called whenever the sorts in state become the order on screen. */
+  /**
+   * Called whenever the sorts in state become the order on screen. With `server`
+   * set, that is when loading ends without an error, or they change while idle.
+   */
   readonly onSortSettled?:
     | ((
         sortColumnId: NoInfer<Id> | null,
@@ -151,16 +183,31 @@ function ErrorRegion({
   message,
   labels,
   onRetry,
+  heldFocus,
 }: {
   readonly message: string;
   readonly labels: DataTableLabels;
   readonly onRetry?: (() => void) | undefined;
+  /** Set when the view this replaces held focus. */
+  readonly heldFocus: RefObject<boolean>;
 }) {
+  // The button that takes over that focus.
+  const retryRef = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    // a11y: drawn even after a mouse press, since the focus moved on its own.
+    if (heldFocus.current) retryRef.current?.focus({ focusVisible: true });
+  }, [heldFocus]);
+
   return (
     <div className={styles.error} role="alert">
       {labels.error(message)}
       {onRetry ? (
-        <button type="button" className={styles.retryButton} onClick={onRetry}>
+        <button
+          ref={retryRef}
+          type="button"
+          className={styles.retryButton}
+          onClick={onRetry}
+        >
           {labels.retry}
         </button>
       ) : null}
@@ -284,6 +331,88 @@ function sortSummary(
   return labels.sortSummary(first.columnLabel, first.direction);
 }
 
+/** The rows to render and the numbers describing them, from a server or sliced here. */
+function pageView<T>(
+  server: ServerMode | undefined,
+  rows: readonly T[],
+  page: number,
+  pageSize: number,
+  asking: boolean,
+) {
+  if (server) {
+    const view = serverView(server, { page, pageSize }, asking);
+    // Decided by the total, since a page past the end can be empty on its own.
+    return { ...view, rows, empty: view.total === 0 };
+  }
+  const slice = paginate(rows, page, pageSize);
+  return {
+    rows: slice.paginatedData,
+    total: rows.length,
+    firstRow: (slice.effectivePage - 1) * pageSize + 1,
+    page: slice.effectivePage,
+    totalPages: slice.totalPages,
+    empty: slice.paginatedData.length === 0,
+  };
+}
+
+/**
+ * The text last seen while not held, returned while held. An undefined hold
+ * returns the text as it is and stores nothing.
+ */
+function useHeldText(text: string, hold: boolean | undefined): string {
+  const [held, setHeld] = useState("");
+  if (hold === false && text !== held) setHeld(text);
+  return hold ? held : text;
+}
+
+/**
+ * Whether to show the loading label. Not decided by loading alone, or a refetch
+ * would replace the table; work over an empty result has nothing else to show.
+ */
+function nothingYet(
+  datasetReady: boolean,
+  working: boolean,
+  total: number,
+): boolean {
+  return !datasetReady || (working && total === 0);
+}
+
+/** What the two live regions could say, and what decides whether they may. */
+interface Announcements {
+  readonly sort: string;
+  readonly results: string;
+  readonly served: boolean;
+  readonly sorting: boolean;
+  readonly loading: boolean;
+  readonly failed: boolean;
+  readonly empty: boolean;
+}
+
+/**
+ * a11y: a server's page holds both announcements until it arrives, so an
+ * unchanged one is not spoken again. A sort that failed stays unannounced.
+ */
+function useAnnouncements({
+  sort,
+  results,
+  served,
+  sorting,
+  loading,
+  failed,
+  empty,
+}: Announcements) {
+  const sortText = useHeldText(
+    sorting ? "" : sort,
+    served ? loading || failed : undefined,
+  );
+  const resultsText = useHeldText(
+    results,
+    // Not over an empty answer, so a second one in a row is still spoken.
+    served ? loading && !failed && !empty : undefined,
+  );
+  return { sortText, resultsText };
+}
+
 /**
  * Renders a collection as a sortable, paginated table, holding nothing itself.
  * Cells come from the descriptors and words from the labels, so nothing here
@@ -291,6 +420,7 @@ function sortSummary(
  */
 export function DataTable<T, Id extends string>({
   rows,
+  server,
   columns,
   getRowId,
   state,
@@ -305,6 +435,7 @@ export function DataTable<T, Id extends string>({
   columnWidths,
   onColumnWidthsChange,
   onFiltersChange,
+  filterValues,
   loading,
   datasetReady,
   errorMessage,
@@ -316,10 +447,11 @@ export function DataTable<T, Id extends string>({
     () => activeFilters(columns, state.filters),
     [columns, state.filters],
   );
+  const served = server !== undefined;
   // Filtered before the sort, so everything below counts what the sort returns.
   const filteredRows = useMemo(
-    () => filterRows(rows, columns, filters),
-    [rows, columns, filters],
+    () => (served ? rows : filterRows(rows, columns, filters)),
+    [served, rows, columns, filters],
   );
 
   const columnIds = useMemo(() => columns.map(({ id }) => id), [columns]);
@@ -329,12 +461,17 @@ export function DataTable<T, Id extends string>({
     onSortsChange,
     labels.sorts,
   );
-  const { sortedRows, sorting } = useSortedRows(filteredRows, keys, getRowId);
+  const { sortedRows, sorting } = useSortedRows(
+    filteredRows,
+    served ? NO_SORT_KEYS : keys,
+    getRowId,
+  );
 
   // The clamped page is for reading, never stored.
-  const { paginatedData, totalPages, effectivePage } = useMemo(
-    () => paginate(sortedRows, state.page, state.pageSize),
-    [sortedRows, state.page, state.pageSize],
+  const asking = served && loading;
+  const view = useMemo(
+    () => pageView(server, sortedRows, state.page, state.pageSize, asking),
+    [server, sortedRows, state.page, state.pageSize, asking],
   );
 
   // An effect event, so an inline callback is called when the sort settles and
@@ -345,9 +482,12 @@ export function DataTable<T, Id extends string>({
   });
   // By value, because a caller may build the list again on every render.
   const laterSorts = laterSortsKey(thenSortBy);
+  // A server's rows have to arrive, without an error, before their sort shows.
+  const arrived = datasetReady && !loading && errorMessage === null;
+  const settled = served ? arrived : !sorting;
   useEffect(() => {
-    if (!sorting) reportSortSettled();
-  }, [sorting, sortColumnId, sortDirection, laterSorts]);
+    if (settled) reportSortSettled();
+  }, [settled, sortColumnId, sortDirection, laterSorts]);
 
   // A running sort reads as busy the same way a refetch does.
   const busy = loading || sorting;
@@ -358,6 +498,9 @@ export function DataTable<T, Id extends string>({
   const pinnedId = pinFirstColumn
     ? firstVisibleId(columns, hiddenIds)
     : undefined;
+  const onTableFocus = pinFirstColumn ? revealFocused : undefined;
+  // a11y: with columns hidden, the table states its full width.
+  const fullWidth = hiddenIds.length > 0 ? columns.length : undefined;
   const visibleColumns = columns.filter(({ id }) => !hiddenIds.includes(id));
   const widths = useColumnWidths({
     columnIds,
@@ -373,6 +516,29 @@ export function DataTable<T, Id extends string>({
 
   const captionId = useId();
   const [scrollerRef, scrollsInline] = useInlineOverflow();
+  // a11y: a server's page can fail on any press, taking the pressed control with
+  // it, so focus held here goes to Retry and not to the body.
+  const heldFocus = useRef(false);
+  // The scroller's ref, whose cleanup runs while the view is still attached.
+  const viewRef = useCallback(
+    (scroller: HTMLDivElement) => {
+      scrollerRef(scroller);
+      // The pager is the scroller's next sibling.
+      return () => {
+        heldFocus.current =
+          served &&
+          [scroller, scroller.nextElementSibling!].some((part) =>
+            part.contains(document.activeElement),
+          );
+        scrollerRef(null);
+      };
+    },
+    [served, scrollerRef],
+  );
+  // Kept for one commit, so a later failure cannot act on it.
+  useLayoutEffect(() => {
+    heldFocus.current = false;
+  });
   // a11y: a named tab stop only while the table scrolls sideways. The sort
   // buttons inside reach only the header row; the region announces the scroll
   // area and lets arrow keys move the body, with no empty stop elsewhere.
@@ -380,19 +546,36 @@ export function DataTable<T, Id extends string>({
     ? ({ role: "region", "aria-labelledby": captionId, tabIndex: 0 } as const)
     : undefined;
 
+  const { sortText, resultsText } = useAnnouncements({
+    sort: sortAnnouncement(labels, sorted, state.hasSorted),
+    results: resultsAnnouncement(
+      labels,
+      arrived && !sorting,
+      view.rows.length,
+      view.total,
+    ),
+    served,
+    sorting,
+    loading,
+    failed: errorMessage !== null,
+    empty: view.empty,
+  });
+
   // The four views the table can show. The order is the precedence: a failure
   // outranks a pending load, and both outrank a result.
   let body: ReactNode;
   if (errorMessage !== null) {
     body = (
-      <ErrorRegion message={errorMessage} labels={labels} onRetry={onRetry} />
+      <ErrorRegion
+        message={errorMessage}
+        labels={labels}
+        onRetry={onRetry}
+        heldFocus={heldFocus}
+      />
     );
-  } else if (!datasetReady || (sorting && sortedRows.length === 0)) {
-    // Gated on datasetReady. Gating on loading would let the empty-result copy
-    // claim a search matched nothing before one was made. A cold sort with
-    // nothing settled to show reads as loading rather than as no results.
+  } else if (nothingYet(datasetReady, sorting || asking, view.total)) {
     body = <div className={styles.loading}>{labels.loading}</div>;
-  } else if (paginatedData.length === 0) {
+  } else if (view.empty) {
     body = <div className={styles.noResults}>{labels.empty}</div>;
   } else {
     body = (
@@ -405,19 +588,18 @@ export function DataTable<T, Id extends string>({
             widths.sized,
           )}
           aria-busy={busy}
-          ref={scrollerRef}
+          ref={viewRef}
           {...scrollRegion}
         >
           <table
             ref={tableRef}
             className={styles.table}
-            aria-rowcount={sortedRows.length + HEADER_ROW_COUNT}
-            onFocus={pinFirstColumn ? revealFocused : undefined}
-            // a11y: with columns hidden, the table states its full width.
-            aria-colcount={hiddenIds.length > 0 ? columns.length : undefined}
+            aria-rowcount={view.total + HEADER_ROW_COUNT}
+            onFocus={onTableFocus}
+            aria-colcount={fullWidth}
           >
             <caption id={captionId} className={styles.srOnly}>
-              {labels.caption(sortedRows.length, sortSummary(labels, sorted))}
+              {labels.caption(view.total, sortSummary(labels, sorted))}
             </caption>
             <TableHead
               columns={columns}
@@ -431,21 +613,19 @@ export function DataTable<T, Id extends string>({
               onSortToggle={several?.toggle}
             />
             <TableBody
-              rows={paginatedData}
+              rows={view.rows}
               columns={columns}
               hiddenIds={hiddenIds}
               pinnedId={pinnedId}
               getRowId={getRowId}
-              firstRowIndex={
-                (effectivePage - 1) * state.pageSize + 1 + HEADER_ROW_COUNT
-              }
+              firstRowIndex={view.firstRow + HEADER_ROW_COUNT}
             />
           </table>
         </div>
 
         <Pagination
-          page={effectivePage}
-          totalPages={totalPages}
+          page={view.page}
+          totalPages={view.totalPages}
           pageSize={state.pageSize}
           onPageChange={onPageChange}
           onPageSizeChange={onPageSizeChange}
@@ -460,7 +640,7 @@ export function DataTable<T, Id extends string>({
       {/* a11y: Live region for announcing sort changes */}
       <div aria-live="polite" aria-atomic="true" className={styles.srOnly}>
         {/* Announced once the new order is on screen. */}
-        {sorting ? "" : sortAnnouncement(labels, sorted, state.hasSorted)}
+        {sortText}
       </div>
       {/* a11y: mounted unconditionally, outside the branch that renders the
           table. A live region created with its message already in it announces
@@ -470,12 +650,7 @@ export function DataTable<T, Id extends string>({
           an announcement either, so a search matching no rows would be
           indistinguishable from a request that never came back. */}
       <div aria-live="polite" aria-atomic="true" className={styles.srOnly}>
-        {resultsAnnouncement(
-          labels,
-          errorMessage === null && !busy && datasetReady,
-          paginatedData.length,
-          sortedRows.length,
-        )}
+        {resultsText}
       </div>
 
       {/* a11y: outside the view below, so an empty result neither closes a
@@ -483,7 +658,8 @@ export function DataTable<T, Id extends string>({
       <TableControls
         search={search}
         ready={datasetReady}
-        rows={rows}
+        rows={served ? undefined : rows}
+        filterValues={filterValues}
         columns={columns}
         filters={filters}
         onFiltersChange={onFiltersChange}
@@ -497,7 +673,7 @@ export function DataTable<T, Id extends string>({
         widths={widths}
         widthLabels={widths.panelLabels}
         pinnedId={pinnedId}
-        pageRows={paginatedData}
+        pageRows={view.rows}
         table={table}
       />
 

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { useLocale } from "../../hooks/useLocale";
-import type { DomainId } from "../../i18n/catalogs/en";
+import type { PageId } from "../../i18n/catalogs/en";
 import { Header } from "../Header";
 import { Footer } from "../Footer";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -11,7 +11,7 @@ interface RootLayoutProps {
   readonly children: ReactNode;
   // Which page's copy the fallback speaks. The layout is the locale subscriber
   // and resolves the copy itself, so the boundary below can stay a class.
-  readonly domain: DomainId;
+  readonly domain: PageId;
 }
 
 export function RootLayout({ children, domain }: RootLayoutProps) {

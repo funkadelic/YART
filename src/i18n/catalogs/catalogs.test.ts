@@ -10,12 +10,13 @@ import { pseudoize } from "./pseudo";
 
 /** The domains, taken off the base catalog so a third arrives here on its own. */
 const DOMAIN_IDS = Object.keys(en).filter(
-  (key): key is DomainId => key !== "common",
+  (key): key is DomainId => key !== "common" && key !== "server",
 );
 
 /** The base catalog's key sets, which every other catalog is held to. */
 const BASE_KEYS = Object.keys(en).sort();
 const BASE_COMMON_KEYS = Object.keys(en.common).sort();
+const BASE_SERVER_KEYS = Object.keys(en.server).sort();
 
 /**
  * Counts wide enough to reach every plural category any shipped tag reports.
@@ -44,6 +45,10 @@ describe("the catalogs", () => {
         Object.keys(catalog.common).sort(),
         `the ${id} catalog's common half`,
       ).toEqual(BASE_COMMON_KEYS);
+      expect(
+        Object.keys(catalog.server).sort(),
+        `the ${id} catalog's server page`,
+      ).toEqual(BASE_SERVER_KEYS);
     }
   });
 
@@ -366,6 +371,21 @@ describe("the catalogs", () => {
       }
 
       expect(grouped, `the ${id} catalog`).not.toBe(String(GROUPED));
+    }
+  });
+
+  it("weaves the server page's numbers in, grouped on the tag", () => {
+    for (const id of CATALOG_IDS) {
+      const { tag } = resolveLocale(id, []);
+      const count = numberFormatFor(tag).format(GROUPED);
+      const { server } = CATALOGS[id];
+
+      expect(server.delayOption(tag, GROUPED), `the ${id} catalog`).toContain(
+        `${count} ms`,
+      );
+      for (const sentence of [server.retries, server.canceled]) {
+        expect(sentence(tag, GROUPED), `the ${id} catalog`).toContain(count);
+      }
     }
   });
 

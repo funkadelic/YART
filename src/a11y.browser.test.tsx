@@ -12,7 +12,11 @@ import { describe, expect, it, vi } from "vitest";
 
 import { CITY_PAGE } from "./features/cities/cityPage";
 import { DatasetPage } from "./features/DatasetPage";
-import { describeViolations, incompleteRuleIds } from "./test/axeSweep";
+import {
+  describeViolations,
+  incompleteRuleIds,
+  withoutMenuOverlap,
+} from "./test/axeSweep";
 import { required } from "./test/required";
 
 // The shipped stylesheets, which only the entry module pulls in. Every design
@@ -128,38 +132,13 @@ async function sweep(
   expect(results.passes.length, state).toBeGreaterThan(0);
 
   expect(describeViolations(results), state).toEqual([]);
-  const undecided = results.incomplete.filter(
-    ({ id, nodes }) =>
-      id !== "color-contrast" ||
-      !nodes.every(({ target }) => isUnderMenu(target.join(" "))),
+  expect(incompleteRuleIds(withoutMenuOverlap(results)), state).toEqual(
+    EXPECTED_INCOMPLETE,
   );
-  expect(
-    incompleteRuleIds({ ...results, incomplete: undecided }),
-    state,
-  ).toEqual(EXPECTED_INCOMPLETE);
 
   // Recorded after the assertions, so a state that failed its sweep never counts
   // as swept clean.
   sweptStates.push(state);
-}
-
-/**
- * Whether the open menu's panel lies over part of a node outside it, which
- * leaves the contrast rule no background to sample there. The states with no
- * menu open decide those nodes.
- */
-function isUnderMenu(selector: string): boolean {
-  const panel = document.querySelector("details[open] > div");
-  const node = document.querySelector(selector);
-  if (!panel || !node || panel.contains(node)) return false;
-  const over = panel.getBoundingClientRect();
-  const box = node.getBoundingClientRect();
-  return (
-    box.left < over.right &&
-    box.right > over.left &&
-    box.top < over.bottom &&
-    box.bottom > over.top
-  );
 }
 
 /**

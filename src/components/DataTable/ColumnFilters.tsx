@@ -53,6 +53,15 @@ export interface FilterLabels {
   readonly clearAll: string;
 }
 
+/**
+ * The values a column's filter offers, shown in this order. The empty string
+ * stands for a blank.
+ */
+export interface ColumnFilterValues<Id extends string = string> {
+  readonly columnId: Id;
+  readonly values: readonly string[];
+}
+
 /** The longest list shown without a box to narrow it. */
 const UNNARROWED_VALUES = 10;
 
@@ -71,9 +80,38 @@ function listsValues<T, Id extends string>(
   return column.filter?.type === "values";
 }
 
-/** Focuses the first disclosure inside, before a pressed control removes itself. */
-export function focusSummary(scope: Element | null): void {
-  scope?.querySelector("summary")?.focus();
+/** The host's list for a column, or undefined without one. */
+function hostList<Id extends string>(
+  filterValues: readonly ColumnFilterValues<Id>[] | undefined,
+  columnId: Id,
+): readonly string[] | undefined {
+  return filterValues?.find((entry) => entry.columnId === columnId)?.values;
+}
+
+/**
+ * Whether a column has a filter section: a range, a host's list, or rows to read
+ * one from. No length counts, since a search can leave no rows.
+ */
+export function hasSection<T, Id extends string>(
+  column: Column<T, Id>,
+  rows: readonly T[] | undefined,
+  filterValues: readonly ColumnFilterValues<Id>[] | undefined,
+): boolean {
+  if (column.filter === undefined) return false;
+  return (
+    !listsValues(column) ||
+    rows !== undefined ||
+    hostList(filterValues, column.id) !== undefined
+  );
+}
+
+/**
+ * Focuses the first disclosure inside, or without one the first box, before a
+ * pressed control removes itself.
+ */
+export function focusSummary(scope: Element): void {
+  const target = scope.querySelector("summary") ?? scope.querySelector("input");
+  target?.focus();
 }
 
 interface DisclosureProps {
@@ -153,7 +191,7 @@ function ValueList({
                 if (event.target.checked) return onChange([...chosen, value]);
                 // This box goes with a value the rows no longer hold.
                 if (!held.has(value)) {
-                  focusSummary(event.target.closest("details"));
+                  focusSummary(event.target.closest("details")!);
                 }
                 onChange(chosen.filter((other) => other !== value));
               }}
@@ -167,7 +205,10 @@ function ValueList({
 }
 
 interface ValuesDisclosureProps<T, Id extends string> {
-  readonly rows: readonly T[];
+  /** Every row, or undefined when the table holds one page. */
+  readonly rows: readonly T[] | undefined;
+  /** The host's list, which comes before the values in the rows. */
+  readonly listed: readonly string[] | undefined;
   readonly column: ValuesColumn<T, Id>;
   readonly chosen: readonly string[];
   readonly onChange: (values: readonly string[]) => void;
@@ -177,6 +218,7 @@ interface ValuesDisclosureProps<T, Id extends string> {
 /** A disclosure over one column's values. */
 function ValuesDisclosure<T, Id extends string>({
   rows,
+  listed,
   column,
   chosen,
   onChange,
@@ -184,11 +226,15 @@ function ValuesDisclosure<T, Id extends string>({
 }: ValuesDisclosureProps<T, Id>) {
   const { read } = column.filter;
 
-  // Read on the first opening and kept for as long as these rows are.
+  // Read on the first opening and kept while the list and the rows are the same.
   const getValues = useMemo(() => {
     let values: readonly string[] | undefined;
-    return () => (values ??= distinctValues(rows, column, read));
-  }, [rows, column, read]);
+    // hasSection lets a column with no list through only when there are rows.
+    return () =>
+      (values ??= listed
+        ? [...new Set(listed)]
+        : distinctValues(rows!, column, read));
+  }, [listed, rows, column, read]);
 
   return (
     <Disclosure label={labels.control(column.label)}>
@@ -384,7 +430,9 @@ function chipLabels<Id extends string>(
 }
 
 interface FilterFieldsProps<T, Id extends string> {
-  readonly rows: readonly T[];
+  /** Every row, or undefined when the table holds one page. */
+  readonly rows: readonly T[] | undefined;
+  readonly filterValues: readonly ColumnFilterValues<Id>[] | undefined;
   readonly columns: readonly Column<T, Id>[];
   /** The filters that apply, as activeFilters gives them. */
   readonly filters: readonly ColumnFilter<Id>[];
@@ -394,11 +442,12 @@ interface FilterFieldsProps<T, Id extends string> {
 }
 
 /**
- * One disclosure per column that declares a filter, hidden columns included, so
+ * One disclosure per column with a filter section, hidden columns included, so
  * nobody tabs through one column's values to reach the next.
  */
 export function FilterFields<T, Id extends string>({
   rows,
+  filterValues,
   columns,
   filters,
   onFiltersChange,
@@ -415,7 +464,7 @@ export function FilterFields<T, Id extends string>({
     );
 
   return columns.map((column) => {
-    if (column.filter === undefined) return null;
+    if (!hasSection(column, rows, filterValues)) return null;
     const { id: columnId } = column;
     const filter = filters.find((one) => one.columnId === columnId);
     if (listsValues(column)) {
@@ -423,6 +472,7 @@ export function FilterFields<T, Id extends string>({
         <ValuesDisclosure
           key={columnId}
           rows={rows}
+          listed={hostList(filterValues, columnId)}
           column={column}
           chosen={filter?.type === "values" ? filter.values : []}
           onChange={(values) => replace({ columnId, type: "values", values })}
@@ -464,8 +514,6 @@ export function FilterChips<T, Id extends string>({
   panels,
   labels,
 }: FilterChipsProps<T, Id>) {
-  if (filters.length === 0) return null;
-
   /** What every button here does, given the filters it leaves. */
   const clears = (left: readonly ColumnFilter<Id>[]) => ({
     // Held through the press, so no pending bound moves the button.

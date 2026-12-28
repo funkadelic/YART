@@ -9,10 +9,10 @@ import type { AxeResults } from "axe-core";
  * URL, and the selector of every offending node, so the console output is enough
  * to start fixing.
  *
- * Both functions are pure and neither registers anything on expect. The
- * assertions stay in the calling test file so they are visible to the
- * renders-against-assertions guard, which reads call sites out of the file it
- * is checking and would count a helper's assertions as belonging to nobody.
+ * Nothing here registers anything on expect. The assertions stay in the calling
+ * test file so they are visible to the renders-against-assertions guard, which
+ * reads call sites out of the file it is checking and would count a helper's
+ * assertions as belonging to nobody.
  */
 
 /**
@@ -47,4 +47,34 @@ export function describeViolations(results: AxeResults): string[] {
  */
 export function incompleteRuleIds(results: AxeResults): string[] {
   return [...new Set(results.incomplete.map((result) => result.id))].sort();
+}
+
+/** Whether the open menu's panel lies over part of a node outside it. */
+function isUnderMenu(selector: string): boolean {
+  const panel = document.querySelector("details[open] > div");
+  const node = document.querySelector(selector);
+  if (!panel || !node || panel.contains(node)) return false;
+  const over = panel.getBoundingClientRect();
+  const box = node.getBoundingClientRect();
+  return (
+    box.left < over.right &&
+    box.right > over.left &&
+    box.top < over.bottom &&
+    box.bottom > over.top
+  );
+}
+
+/**
+ * The results less contrast left undecided under an open menu, where the rule
+ * has no background to sample. The states with no menu open decide those nodes.
+ */
+export function withoutMenuOverlap(results: AxeResults): AxeResults {
+  return {
+    ...results,
+    incomplete: results.incomplete.filter(
+      ({ id, nodes }) =>
+        id !== "color-contrast" ||
+        !nodes.every(({ target }) => isUnderMenu(target.join(" "))),
+    ),
+  };
 }

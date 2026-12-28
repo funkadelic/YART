@@ -1,6 +1,6 @@
 # Search and filters
 
-You search the rows before the table gets them. The table applies column filters itself, before it sorts.
+You search the rows before the table gets them. The table applies column filters itself, before it sorts. In [server mode](server-mode.md) your server does both, and you pass the value lists yourself.
 
 ## Adding search
 

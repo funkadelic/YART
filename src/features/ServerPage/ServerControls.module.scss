@@ -1,0 +1,59 @@
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--yart-space-2) var(--yart-space-3);
+  min-inline-size: 0;
+  margin: 0;
+  margin-block-end: var(--yart-space-3);
+  padding: 0;
+  border: 0;
+  font-size: var(--yart-font-size-sm);
+}
+
+.heading {
+  font-weight: 600;
+}
+
+.delay {
+  display: flex;
+  align-items: center;
+  gap: var(--yart-space-2);
+}
+
+.select,
+.button {
+  padding: var(--yart-space-1) var(--yart-space-2-5);
+  border: 1px solid var(--yart-color-border-strong);
+  border-radius: var(--yart-radius-sm);
+  font: inherit;
+  color: var(--yart-color-text);
+  background-color: var(--yart-color-surface-raised);
+  cursor: pointer;
+}
+
+.button:hover {
+  background-color: var(--yart-color-surface-hover);
+}
+
+// Filled as the header's chosen theme is, with the same pair of colors.
+.button[aria-pressed="true"] {
+  border-color: var(--yart-color-accent);
+  color: var(--yart-color-surface);
+  background-color: var(--yart-color-accent);
+}
+
+// a11y: forced colors paint the fill Highlight, so the text follows, without the
+// box the browser would draw behind it.
+@media (forced-colors: active) {
+  .button[aria-pressed="true"] {
+    forced-color-adjust: none;
+    color: HighlightText;
+  }
+}
+
+// Dashes in the page's color, which show against the fill.
+.button[aria-disabled="true"] {
+  border: 1px dashed var(--yart-color-surface);
+  cursor: default;
+}

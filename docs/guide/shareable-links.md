@@ -59,7 +59,7 @@ flowchart TD
     write --> address
 ```
 
-`DatasetPage` does three things the hook above leaves out. It listens for `popstate`, waits for a large sort to reach the screen, and catches the error a browser throws when it limits history writes.
+`DatasetPage` does three things the hook above leaves out. It listens for `popstate`, waits for a large sort to reach the screen, and catches the error a browser throws when it limits history writes. The demo's server page does not wait for `onSortSettled`: it writes the address as soon as the user asks, for the reason in [decision record 27](../adr/0027-server-page-writes-its-address-at-once.md).
 
 - Written with `replaceState` rather than `pushState`, so one Back press leaves the site instead of walking back through positions nobody asked to record
 - One address is one view, per resolved locale: the query string carries the search term, the sorts, the page, the page size, the hidden columns and the column filters, and the resolved locale is deliberately not among them, so two users opening the same link get the same search, sorts and filters, with text ordered and numbers formatted by their own locale. Putting the locale in the address would force the sender's language on the recipient and would make the locale part of the table's view state

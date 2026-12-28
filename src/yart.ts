@@ -1,6 +1,7 @@
 /** The package root, and the one barrel outside src/features/<Feature>/index.ts. */
 export { DataTable } from "./components/DataTable/DataTable.js";
 export type {
+  ColumnFilterValues,
   ColumnWidthLabels,
   DataTableLabels,
   DataTableProps,
@@ -8,6 +9,7 @@ export type {
   PaginationLabels,
   SortLabels,
 } from "./components/DataTable/DataTable.js";
+export type { ServerMode } from "./components/DataTable/serverMode.js";
 export type {
   ColumnShare,
   ColumnSize,

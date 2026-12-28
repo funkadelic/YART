@@ -56,7 +56,9 @@ export function Pagination({
   // a11y: aria-disabled rather than disabled, so a control reaching either end
   // keeps focus; the handlers ignore the press instead.
   const atFirstPage = page === 1;
-  const atLastPage = page === totalPages;
+  // A server's page can lie past the last one, and Last is then the way back.
+  const atLastPage = page >= totalPages;
+  const onLastPage = page === totalPages;
 
   /** Jumps to the first page. */
   const handleFirstPage = () => {
@@ -65,7 +67,7 @@ export function Pagination({
 
   /** Steps one page back. */
   const handlePreviousPage = () => {
-    if (!atFirstPage) onPageChange(page - 1);
+    if (!atFirstPage) onPageChange(Math.min(page - 1, totalPages));
   };
 
   /** Steps one page on. */
@@ -75,7 +77,7 @@ export function Pagination({
 
   /** Jumps to the last page that exists for the current row count. */
   const handleLastPage = () => {
-    if (!atLastPage) onPageChange(totalPages);
+    if (!onLastPage) onPageChange(totalPages);
   };
 
   return (
@@ -97,7 +99,7 @@ export function Pagination({
         </select>
       </div>
 
-      {totalPages > 1 && (
+      {(totalPages > 1 || page > 1) && (
         <nav
           aria-label={labels.navigation}
           className={styles.navigationContainer}
@@ -154,7 +156,7 @@ export function Pagination({
           <button
             type="button"
             onClick={handleLastPage}
-            aria-disabled={atLastPage}
+            aria-disabled={onLastPage}
             title={labels.lastPage}
             aria-label={labels.lastPage}
             className={styles.navButton}

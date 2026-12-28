@@ -44,6 +44,21 @@ describe("Pagination", () => {
     expect(onPageChange).not.toHaveBeenCalled();
   });
 
+  it("leads back to the last page from a page past it", async () => {
+    const user = userEvent.setup();
+    const onPageChange = renderAt(9);
+
+    await user.click(screen.getByRole("button", { name: "Go to next page" }));
+    expect(onPageChange).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Go to last page" }));
+    expect(onPageChange).toHaveBeenLastCalledWith(3);
+    await user.click(
+      screen.getByRole("button", { name: "Go to previous page" }),
+    );
+    expect(onPageChange).toHaveBeenLastCalledWith(3);
+  });
+
   it("ignores next and last on the last page", async () => {
     const user = userEvent.setup();
     const onPageChange = renderAt(3);

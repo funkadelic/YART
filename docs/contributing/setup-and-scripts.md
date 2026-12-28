@@ -18,7 +18,7 @@ The history contains a one-time commit that reformatted every file. Run `git con
 | `npm run test:browser`    | Run the accessibility checks in a real Chromium                               |
 | `npm run test:e2e`        | Run the end-to-end suite in a real Chromium against a built bundle            |
 | `npm run test:package`    | Pack the package and check the tarball a consumer installs                    |
-| `npm run lighthouse`      | Audit both pages' performance on a built bundle and report the medians        |
+| `npm run lighthouse`      | Audit the cities and films pages on a built bundle and report the medians     |
 | `npm run test:mutation`   | Change the source a piece at a time and report what no test catches           |
 | `npm run chromatic`       | Upload the snapshots a full `npm run test:e2e` archived, for visual review    |
 | `npm run bench`           | Run the benchmark suites and print a table per suite                          |

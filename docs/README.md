@@ -7,6 +7,7 @@
 - [Search and filters](guide/search-and-filters.md)
 - [Sorting](guide/sorting.md): comparison, several columns, and large row sets
 - [Pagination](guide/pagination.md)
+- [Server mode](guide/server-mode.md): rows from a server, one page at a time
 - [Shareable links](guide/shareable-links.md): the view in the address
 - [Styling](guide/styling.md): custom properties, dark mode, the sticky header and the pinned column
 - [Labels](guide/labels.md): every string the table renders outside its columns

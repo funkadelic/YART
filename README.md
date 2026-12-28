@@ -3,15 +3,16 @@
 [![codecov](https://codecov.io/gh/funkadelic/YART/branch/main/graph/badge.svg)](https://codecov.io/gh/funkadelic/YART)
 [![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://app.codspeed.io/funkadelic/YART?utm_source=badge)
 
-A React table that sorts, filters and paginates large datasets in the browser, with a search box to put beside it, written without a table library. This repository holds the npm package, `yet-another-react-table`, and a demo app built on it.
+A React table that sorts, filters and paginates large datasets in the browser, or shows them a page at a time from your server, with a search box to put beside it, written without a table library. This repository holds the npm package, `yet-another-react-table`, and a demo app built on it.
 
-**[Live demo](https://funkadelic.github.io/YART/)**: 50,250 world cities, with 8,945 films on [a second page](https://funkadelic.github.io/YART/movies.html).
+**[Live demo](https://funkadelic.github.io/YART/)**: 50,250 world cities, with 8,945 films on [a second page](https://funkadelic.github.io/YART/movies.html) and a [third](https://funkadelic.github.io/YART/server.html) where a mock server in the browser sorts and pages them.
 
 ## Features
 
 - Sorting by up to three columns, by header click or from a menu of native selects
 - Pagination, a search box, and optional column filters, hidden columns and resizable columns
 - An optional sticky header, and a first column that can stay pinned on narrow screens
+- Server mode: your server searches, filters and sorts, and the table shows one page at a time
 - Search, sorts, page, filters and hidden columns carried in the address, so a link reopens them
 - Built for keyboard and screen reader use, with automated accessibility checks in a real browser in CI
 - Light, dark and forced colors, themed through CSS custom properties
@@ -108,7 +109,7 @@ Hold the state with `useState` and turn each callback into the next state with `
 
 Read it at [funkadelic.github.io/YART/docs](https://funkadelic.github.io/YART/docs/), or here:
 
-- **Using the package:** [getting started](docs/guide/getting-started.md), [columns](docs/guide/columns.md), [search and filters](docs/guide/search-and-filters.md), [sorting](docs/guide/sorting.md), [pagination](docs/guide/pagination.md), [shareable links](docs/guide/shareable-links.md), [styling](docs/guide/styling.md), [labels](docs/guide/labels.md), [props](docs/guide/props.md)
+- **Using the package:** [getting started](docs/guide/getting-started.md), [columns](docs/guide/columns.md), [search and filters](docs/guide/search-and-filters.md), [sorting](docs/guide/sorting.md), [pagination](docs/guide/pagination.md), [server mode](docs/guide/server-mode.md), [shareable links](docs/guide/shareable-links.md), [styling](docs/guide/styling.md), [labels](docs/guide/labels.md), [props](docs/guide/props.md)
 - **The demo:** [features](docs/demo/features.md), [accessibility](docs/demo/accessibility.md), [internationalization](docs/demo/internationalization.md), [adding a dataset](docs/demo/adding-a-dataset.md)
 - **Working on this repo:** [setup and scripts](docs/contributing/setup-and-scripts.md), [testing](docs/contributing/testing.md), [benchmarks](docs/contributing/benchmarks.md)
 - **Why it is built this way:** [design notes](docs/design-notes.md), [decision records](docs/adr/README.md), [front-end practices](docs/frontend-practices.md)
@@ -119,7 +120,7 @@ The table and the demo support:
 
 - Chrome 123 and above
 - Edge 123 and above
-- Firefox 120 and above
+- Firefox 120 and above, except the demo's server page, whose mock server needs 121
 - Safari 17.5 and above
 
 These are the first versions with native `light-dark()`, which is what lets the table follow the page's color scheme. [Decision record 13](docs/adr/0013-floor-at-native-light-dark.md) has the reasoning.

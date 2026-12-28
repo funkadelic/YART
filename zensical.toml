@@ -20,6 +20,7 @@ nav = [
     { "Search and filters" = "guide/search-and-filters.md" },
     { "Sorting" = "guide/sorting.md" },
     { "Pagination" = "guide/pagination.md" },
+    { "Server mode" = "guide/server-mode.md" },
     { "Shareable links" = "guide/shareable-links.md" },
     { "Styling" = "guide/styling.md" },
     { "Labels" = "guide/labels.md" },

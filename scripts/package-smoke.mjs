@@ -224,12 +224,68 @@ const filtered = renderToString(
 );
 
 // The menu, then the chip that names and clears what is on.
-const filterTraces = [">Filters</span>", 'aria-label="Clear Name: Mr. Fusion"'];
+const filterTraces = [">Filters</span>", 'aria-label="Clear Name: Mr. Fusion"'] as const;
 if (filterTraces.some((trace) => html.includes(trace) || !filtered.includes(trace))) {
   throw new Error("a table with a filter handler rendered no filter control");
 }
 if (!filtered.includes("<td>Mr. Fusion</td>") || filtered.includes("<td>Flux capacitor</td>")) {
   throw new Error("the filter kept the wrong rows");
+}
+const served = renderToString(
+  <DataTable
+    rows={rows}
+    columns={cols}
+    getRowId={(row) => row.sku}
+    state={DEFAULT_TABLE_STATE}
+    server={{ rowCount: 8945, page: 3, pageSize: 10 }}
+    onSortChange={noop}
+    onPageChange={noop}
+    onPageSizeChange={noop}
+    loading={false}
+    datasetReady={true}
+    errorMessage={null}
+    labels={englishTableLabels}
+  />,
+);
+
+if (
+  !served.includes('aria-rowcount="8946"') ||
+  !served.includes('aria-rowindex="22"') ||
+  !html.includes('aria-rowcount="3"')
+) {
+  throw new Error("server mode did not show the page it was given");
+}
+const servedFilter = (filterValues?: { columnId: "name"; values: string[] }[]) =>
+  renderToString(
+    <DataTable
+      rows={rows}
+      columns={[columns<Part>(new Intl.Collator("en")).key("name", { label: "Name", filter: "values" })]}
+      getRowId={(row) => row.sku}
+      state={{
+        ...DEFAULT_TABLE_STATE,
+        filters: [{ columnId: "name", type: "values", values: ["Mr. Fusion"] }],
+      }}
+      server={{ rowCount: 1, page: 1, pageSize: 10 }}
+      filterValues={filterValues}
+      onSortChange={noop}
+      onPageChange={noop}
+      onPageSizeChange={noop}
+      onFiltersChange={noop}
+      loading={false}
+      datasetReady={true}
+      errorMessage={null}
+      labels={englishTableLabels}
+    />,
+  );
+const [menuTrace, chipTrace] = filterTraces;
+const unlisted = servedFilter();
+const listed = servedFilter([{ columnId: "name", values: ["Mr. Fusion"] }]);
+if (
+  !unlisted.includes(chipTrace) ||
+  unlisted.includes(menuTrace) ||
+  !filterTraces.every((trace) => listed.includes(trace))
+) {
+  throw new Error("a server-side value filter lost its chip or its menu");
 }
 console.log(\`rendered \${html.length} chars\`);
 `;
@@ -238,6 +294,7 @@ console.log(\`rendered \${html.length} chars\`);
 const TYPES = `import type {
   Column,
   ColumnFilter,
+  ColumnFilterValues,
   ColumnOptions,
   ColumnShare,
   ColumnSize,
@@ -250,6 +307,7 @@ const TYPES = `import type {
   FilterLabels,
   PaginationLabels,
   SearchInputLabels,
+  ServerMode,
   SortDirection,
   SortLabels,
   TableAction,
@@ -263,6 +321,7 @@ interface Row {
 export type PublicTypes = [
   Column<Row>,
   ColumnFilter<string>,
+  ColumnFilterValues<string>,
   ColumnOptions<Row, string>,
   ColumnShare<string>,
   ColumnSize<string>,
@@ -275,6 +334,7 @@ export type PublicTypes = [
   FilterLabels,
   PaginationLabels,
   SearchInputLabels,
+  ServerMode,
   SortDirection,
   SortLabels,
   TableAction<string>,

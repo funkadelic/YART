@@ -1,6 +1,6 @@
 # Demo features
 
-What the two demo pages do. Everything here holds for both, except column filters, which only the cities page has. The view also lives in the address, which [Shareable links](../guide/shareable-links.md) covers.
+What the three demo pages do: [cities](https://funkadelic.github.io/YART/), [films](https://funkadelic.github.io/YART/movies.html) and [server mode](https://funkadelic.github.io/YART/server.html). Everything here holds for all three unless a line names a page, and [Server mode](#server-mode) says what that page adds. The view also lives in the address, which [Shareable links](../guide/shareable-links.md) covers.
 
 ## Search
 
@@ -44,7 +44,7 @@ What the two demo pages do. Everything here holds for both, except column filter
 - Each filter that is on has a button under the menus that names its values and clears it, even while its column is hidden. "Clear all filters" appears once two are on
 - Values within one list are alternatives, filters on different columns all have to match, and both combine with the search
 - The lists hold the values in the rows the search matched. A chosen value the search left out stays listed, so it can be unchecked
-- The films page has no column filters
+- The films page has no column filters. The server page filters films by year and runtime, as [Server mode](#server-mode) describes
 
 ## Column widths
 
@@ -52,7 +52,20 @@ What the two demo pages do. Everything here holds for both, except column filter
 - Above 768px a column can also be resized by dragging its edge in the header. The next column gives up the space, so the table keeps its width, and the last column's slider trades with the one before it. A resize stops when either column reaches 6rem
 - At 768px and below there is no drag. Each slider sets a width in pixels, and a column gets no narrower than its content
 - The two layouts keep separate widths, and the reset clears only the one on screen
-- Both pages remember the widths in this browser, separately for each dataset, and keep them out of the address
+- Each page remembers its widths in this browser, apart from the other pages, and keeps them out of the address
+
+## Server mode
+
+The server page shows the films one page at a time. A mock server in the browser, running on MSW's service worker, does the searching, filtering, sorting and paging, and the table shows what it answers.
+
+- The address changes as soon as a search, sort, page or filter is asked for, before the rows arrive
+- While a page is on its way the old rows stay, dimmed, and the table's controls keep working. A newer request cancels the older one
+- Two filters exist only here. Year is a list of the years among the films the search matched, sent by the server, and Runtime takes a minimum and a maximum. A film with no runtime is in no range
+- As on the other two pages, the header row stays in view on a wide screen and the first column stays pinned on a narrow one
+- The "Mock server" controls above the table set how the server behaves. "Response delay" is 0, 400, 1,000 or 3,000 ms, and starts at 400 ms
+- "Fail the next request" makes every attempt of the next request fail. The page retries three times, after 500, 1,000 and 2,000 ms, then shows the error and "Try again" in place of the table, and "Try again" succeeds
+- The fail button stays pressed until a request has failed, and can't be turned off while one is carrying the failure. Before a request takes it, or if that request is canceled and nothing replaces it, pressing the button again turns it off
+- "Retries" and "Canceled requests", under the same heading, count both since the page was opened
 
 ## Theming
 

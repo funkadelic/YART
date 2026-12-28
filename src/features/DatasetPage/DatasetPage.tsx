@@ -3,25 +3,9 @@ import {
   useEffect,
   useMemo,
   useReducer,
-  useRef,
-  useState,
   type Dispatch,
 } from "react";
-import {
-  DEFAULT_TABLE_STATE,
-  DataTable,
-  SearchInput,
-  applyTableAction,
-  parseTableState,
-  serializeTableState,
-  useDebouncedCallback,
-  type Column,
-  type ColumnFilter,
-  type ColumnSort,
-  type ColumnWidths,
-  type SortDirection,
-  type TableState,
-} from "yet-another-react-table";
+import { DataTable, SearchInput, type Column } from "yet-another-react-table";
 
 import {
   INITIAL_APP_STATE,
@@ -33,16 +17,12 @@ import {
 // that dataset into the chunk both entries share.
 import { DatasetError } from "../../data/loadEnvelope";
 import { useLocale } from "../../hooks/useLocale";
-import { laterSortsKey } from "../../components/DataTable/tableState";
 import type { Catalog, DomainId } from "../../i18n/catalogs/en";
 import { datasetErrorText } from "../../i18n/datasetErrorText";
 import { RootLayout } from "../RootLayout";
 import { buildSearchLabels, buildTableLabels } from "../tableLabels";
-import { readColumnWidths, saveColumnWidths } from "./columnWidthStore";
+import { useTableView } from "../useTableView";
 import styles from "./DatasetPage.module.scss";
-
-/** How long typing has to pause before the term is committed. */
-const SEARCH_DEBOUNCE_MS = 150;
 
 /**
  * What one dataset page needs. Declare it at module scope, because each
@@ -93,13 +73,8 @@ export function DatasetPage<T, Id extends string>({
 }
 
 /**
- * Owns the fetch, the view state and the address. Under the boundary, so a
+ * Owns the fetch and, through `useTableView`, the view. Under the boundary, so a
  * reset remounts it and re-reads the last committed address.
- *
- * ponytail: only a sort the reader starts is held back. A throwing sort the
- * address already names (a link, or a search or language change re-sorting
- * under it) throws again on reset; resetting to an unsorted view would cover
- * that if it matters.
  */
 function DatasetView<T, Id extends string>({
   config,
@@ -135,57 +110,18 @@ function DatasetView<T, Id extends string>({
     [buildColumns, catalog, tag],
   );
 
-  // Initialized from whatever the address carries, so the first render is
-  // already the restored view and the first page never flashes for a frame.
-  const [tableState, setTableState] = useState<TableState<Id>>(() => ({
-    ...DEFAULT_TABLE_STATE,
-    ...parseTableState(window.location.search, columnIds, columns),
-  }));
-
-  // Beside the view state, not in it, so no width reaches the address.
-  const [columnWidths, setColumnWidths] = useState(() =>
-    readColumnWidths(domain, columnIds),
-  );
-
-  // The sorts last on screen. The address waits for requested sorts to reach
-  // it, so a sort that fails across frames never lands in the address.
-  const [settledSort, setSettledSort] = useState(() => ({
-    sortColumnId: tableState.sortColumnId,
-    sortDirection: tableState.sortDirection,
-    thenSortBy: tableState.thenSortBy,
-  }));
-  const sortPending =
-    tableState.sortColumnId !== settledSort.sortColumnId ||
-    tableState.sortDirection !== settledSort.sortDirection ||
-    laterSortsKey(tableState.thenSortBy) !==
-      laterSortsKey(settledSort.thenSortBy);
-
-  const handleSortSettled = useCallback(
-    (
-      sortColumnId: Id | null,
-      sortDirection: SortDirection | null,
-      thenSortBy?: readonly ColumnSort<Id>[],
-    ) => {
-      setSettledSort((settled) =>
-        settled.sortColumnId === sortColumnId &&
-        settled.sortDirection === sortDirection &&
-        laterSortsKey(settled.thenSortBy) === laterSortsKey(thenSortBy)
-          ? settled
-          : { sortColumnId, sortDirection, thenSortBy },
-      );
-    },
-    [],
-  );
-
-  // What is in the box, which is not yet what the table was asked for. Seeded
-  // from the committed term, so a link carrying one paints it on first render.
-  const [searchInput, setSearchInput] = useState(tableState.query);
+  const { state, tableProps, searchBox, focusSearch } = useTableView({
+    page: domain,
+    columnIds,
+    columns,
+    waitsForSort: true,
+  });
 
   const { rows, error, loading, datasetReady, retryAttempt } = request;
 
   // The committed term has one owner, the view state, so a sort or a page
   // change never re-runs the search.
-  const { query } = tableState;
+  const { query } = state;
 
   useEffect(() => {
     // The fetch sits in the effect so this one flag guards every write below.
@@ -228,155 +164,11 @@ function DatasetView<T, Id extends string>({
     };
   }, [dispatch, search, query, retryAttempt]);
 
-  // One address is one view, per resolved locale: the query string carries the search
-  // term, the sort, the page, the page size, the hidden columns and the filters, and
-  // the resolved locale is deliberately not among them, so two readers opening the same link see
-  // the same rows in the order and the number format their own locale produces.
-  // Putting the locale in the address would force the sender's language on the
-  // recipient and would make the locale part of the table's view state.
-  useEffect(() => {
-    // The only address write the page makes: replaceState, never a history
-    // push. Skipped while a sort is still on its way to the screen, and when
-    // the serialized state already matches.
-    if (sortPending) return;
-    const next = serializeTableState(
-      tableState,
-      window.location.search,
-      columns,
-    );
-    if (next === window.location.search) return;
-
-    // An empty query is written as the path, since "" resolves to the current
-    // address and keeps the stale query. The fragment rides along either way.
-    // Guarded: a browser that rate limits history mutation throws, and a throw
-    // in a commit-phase effect would replace the whole view with the fallback.
-    try {
-      window.history.replaceState(
-        window.history.state,
-        "",
-        next === ""
-          ? window.location.pathname + window.location.hash
-          : next + window.location.hash,
-      );
-    } catch {
-      // The view state is unchanged and correct; only the address fell behind.
-    }
-  }, [tableState, sortPending, columns]);
-
-  // The functional updater form keeps these dependency arrays empty.
-  const handleSort = useCallback((columnId: Id) => {
-    setTableState((state) =>
-      applyTableAction(state, { type: "sort", columnId }),
-    );
-  }, []);
-
-  const handleSortsChange = useCallback((sorts: readonly ColumnSort<Id>[]) => {
-    setTableState((state) => applyTableAction(state, { type: "sorts", sorts }));
-  }, []);
-
-  const handlePageChange = useCallback((page: number) => {
-    setTableState((state) => applyTableAction(state, { type: "page", page }));
-  }, []);
-
-  const handlePageSizeChange = useCallback((pageSize: number) => {
-    setTableState((state) =>
-      applyTableAction(state, { type: "pageSize", pageSize }),
-    );
-  }, []);
-
-  const handleHiddenColumnsChange = useCallback(
-    (hiddenColumnIds: readonly Id[]) => {
-      setTableState((state) =>
-        applyTableAction(state, { type: "hiddenColumns", hiddenColumnIds }),
-      );
-    },
-    [],
-  );
-
-  const handleFiltersChange = useCallback(
-    (filters: readonly ColumnFilter<Id>[]) => {
-      setTableState((state) =>
-        applyTableAction(state, { type: "filters", filters }),
-      );
-    },
-    [],
-  );
-
-  // The value arrives whole, so there is nothing for an updater to derive, and a
-  // storage write inside one could run twice. `domain` never changes for a page.
-  const handleColumnWidthsChange = useCallback(
-    (widths: ColumnWidths<Id>) => {
-      setColumnWidths(widths);
-      saveColumnWidths(domain, widths);
-    },
-    [domain],
-  );
-
-  // The single point a pause in typing reaches. It moves the view state, which
-  // returns the reader to the first page and re-runs the search.
-  const commitSearch = useCallback((term: string) => {
-    // Trimmed as the address parse trims, so the term in state is canonical
-    // whichever way it arrived. The box paints what was typed, separately.
-    const settled = term.trim();
-
-    setTableState((state) =>
-      applyTableAction(state, { type: "query", query: settled }),
-    );
-  }, []);
-
-  const { schedule: scheduleSearchCommit, cancel: cancelSearchCommit } =
-    useDebouncedCallback(commitSearch, SEARCH_DEBOUNCE_MS);
-
-  // A traversal re-reads the whole view from the address and applies it in one
-  // write. Declared after the scheduler, because it has to cancel a commit the
-  // scheduler is still holding.
-  useEffect(() => {
-    const handlePopState = () => {
-      // The keystrokes belong to the view the reader has left, so a commit
-      // still pending is canceled with it and never lands on the restored view.
-      cancelSearchCommit();
-
-      const restored: TableState<Id> = {
-        ...DEFAULT_TABLE_STATE,
-        ...parseTableState(window.location.search, columnIds, columns),
-      };
-
-      setTableState((state) => ({
-        ...restored,
-        // The one field carried over, because the address does not hold it. A
-        // restored sort is still a first render and stays silent.
-        hasSorted: state.hasSorted,
-      }));
-
-      setSearchInput(restored.query);
-    };
-
-    window.addEventListener("popstate", handlePopState);
-    return () => {
-      window.removeEventListener("popstate", handlePopState);
-    };
-  }, [columnIds, columns, cancelSearchCommit]);
-
-  const searchInputRef = useRef<HTMLInputElement>(null);
-
-  /**
-   * a11y: the table replaces the retry control once the request succeeds, so
-   * focus moves to the search box first instead of dropping to the body.
-   * Deliberately manual: a backoff timer would hide a broken deployment.
-   */
+  /** a11y: focus leaves Retry first; manual, so a broken deploy stays visible. */
   const handleRetry = useCallback(() => {
-    searchInputRef.current?.focus();
+    focusSearch();
     dispatch({ type: "retry" });
-  }, [dispatch]);
-
-  // The box repaints on every keystroke while the commit waits for the pause.
-  const handleSearchChange = useCallback(
-    (term: string) => {
-      setSearchInput(term);
-      scheduleSearchCommit(term);
-    },
-    [scheduleSearchCommit],
-  );
+  }, [focusSearch, dispatch]);
 
   // Derived during render. The catch sits inside the fetch effect, and reading
   // the catalog there would make the locale a dependency of that effect.
@@ -388,33 +180,17 @@ function DatasetView<T, Id extends string>({
       <h1>{catalog[domain].appTitle}</h1>
       <div className={styles.container}>
         <DataTable
-          search={
-            <SearchInput
-              value={searchInput}
-              onChange={handleSearchChange}
-              labels={searchLabels}
-              ref={searchInputRef}
-            />
-          }
+          search={<SearchInput {...searchBox} labels={searchLabels} />}
           rows={rows}
           columns={columns}
           getRowId={getRowId}
-          state={tableState}
-          onSortChange={handleSort}
-          onSortsChange={handleSortsChange}
-          onPageChange={handlePageChange}
-          onPageSizeChange={handlePageSizeChange}
-          onHiddenColumnsChange={handleHiddenColumnsChange}
+          {...tableProps}
           stickyHeader
           pinFirstColumn
-          columnWidths={columnWidths}
-          onColumnWidthsChange={handleColumnWidthsChange}
-          onFiltersChange={handleFiltersChange}
           loading={loading}
           datasetReady={datasetReady}
           errorMessage={errorMessage}
           onRetry={handleRetry}
-          onSortSettled={handleSortSettled}
           labels={labels}
         />
       </div>

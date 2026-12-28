@@ -76,7 +76,7 @@ The demo sends no error reports and no Web Vitals. A failure shows only to the u
 
 ## What a real backend would change
 
-There is no server, so `getCities` and `getFilms` search an array held in memory. Two limits are worth lifting before a real backend ships:
+The cities and films pages have no server behind them, so `getCities` and `getFilms` search an array held in memory. Two limits are worth lifting before a real backend ships:
 
-- The dataset arrives as a separate content-hashed JSON asset rather than being compiled into the bundle, but filtering and sorting still run over the whole result set on the main thread. That is fine at this size. A larger dataset belongs behind a paginated, sorted API.
+- The dataset arrives as a separate content-hashed JSON asset rather than being compiled into the bundle, but filtering and sorting still run over the whole result set on the main thread. That is fine at this size. A larger dataset belongs behind a paginated, sorted API, and the [server page](https://funkadelic.github.io/YART/server.html) shows that shape: the table takes `server`, shows one page as given and leaves the searching, filtering, sorting and paging to the host. Its server is a mock in the browser, so it shows the wiring and not the speed of a real one. [Decision record 26](adr/0026-one-page-from-a-server.md) has the reasoning.
 - Every row renders, so a page size of 100 is 100 rows in the DOM and there is no way to ask for every row. Virtualization would fix both.

@@ -31,6 +31,8 @@ it("sorts by population descending on the second activation", async () => {
 
 The assertions read `aria-sort`, the same attribute a screen reader announces, so a passing test is evidence the announcement is right.
 
+The server page is tested without a service worker. The handler tests pass requests to MSW's `getResponse`, the page's own tests stub `fetch`, and its accessibility sweep stubs `fetch` to hand `/api/` requests to the same handlers.
+
 ## Integration tests
 
 A second suite under `e2e/` runs in a real browser against a production build, covering what a simulated DOM cannot show:
@@ -41,14 +43,16 @@ A second suite under `e2e/` runs in a real browser against a production build, c
 - the dataset arrives over the network as a separate content-hashed asset
 - sorting, filtering, paging, changing the page size and searching stay responsive with the processor slowed fourfold
 - the films page keeps an address of its own, independent of the cities page
+- the server page is answered by its service worker under the shipped content security policy, and the cities and films pages get no worker
+- the server page keeps its view through a reload, filters, retries a failed request, shows old rows during a slow one and cancels a replaced one
 - the header row and the first column stay in view as the page and the table scroll
 - the menus above the table open over it, stay on screen on a phone, and close on Escape, on a click outside and as focus leaves
 - the page stays legible when the operating system forces its own color palette
-- neither page scrolls sideways on a phone-width screen, in any language
+- no page scrolls sideways on a phone-width screen, in any language
 
 CI runs this suite in Chromium. On pull requests that change more than documentation, and on demand from the Actions tab, most of it also runs in Playwright's current Firefox and WebKit builds. Those two checks do not block a merge, and they do not test the oldest supported versions. `playwright.engines.config.ts` lists the tests each engine skips, with the reason. To run one locally, build first, then run `npx playwright install --with-deps firefox` and `npx playwright test --config playwright.engines.config.ts --project firefox`, or the same with `webkit`.
 
-After the end-to-end suite, CI runs Lighthouse three times on each page in mobile mode against the same build, writes the median of each metric to the job summary and attaches the reports. Pull requests from this repository also get the table as a comment; those from forks and Dependabot do not. It is advisory, so a slow score or a failed audit never fails the build; `npm run lighthouse` runs it locally after `npm run build`, on the same headless Chromium the browser suites use.
+After the end-to-end suite, CI runs Lighthouse three times on the cities and films pages in mobile mode against the same build, writes the median of each metric to the job summary and attaches the reports. Pull requests from this repository also get the table as a comment; those from forks and Dependabot do not. It is advisory, so a slow score or a failed audit never fails the build; `npm run lighthouse` runs it locally after `npm run build`, on the same headless Chromium the browser suites use.
 
 ## Code coverage
 
