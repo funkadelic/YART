@@ -193,7 +193,7 @@ The answer to the request above, when 27 parts match:
 - `rows`: one page, in the order to show it
 - `rowCount`: how many rows match the search and filters, across all pages
 - `page` and `pageSize`: which page the rows really are
-- `filterValues`: the lists for columns filtered by value, described in [Filter lists](#filter-lists). Leave it out if no column has one
+- `filterValues`: the lists for columns filtered by value, described in [Filter lists](#filter-lists). Leave it out if no column has one, and make it optional in `PartsPage`
 
 For a failure, answer with an error status. The example turns that into `errorMessage`.
 

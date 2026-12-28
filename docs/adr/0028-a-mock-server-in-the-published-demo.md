@@ -15,7 +15,7 @@ MSW is a dev dependency, loaded through a dynamic import. The mock server reuses
 
 ## Consequences
 
-The server page loads 249,234 bytes of gzipped JavaScript, against 89,691 for the cities page and 90,079 for the films page. 157,330 of them are the mock server's chunk. About 117,000 of those are `tldts`, the public suffix list that MSW pulls in through its cookie handling, measured by building with a stub in its place.
+The server page loads 249,386 bytes of gzipped JavaScript, against 89,804 for the cities page and 90,194 for the films page. 157,363 of them are the mock server's chunk. About 117,000 of those are `tldts`, the public suffix list that MSW pulls in through its cookie handling, measured by building with a stub in its place.
 
 Building with and without the third entry shows it adding 404 bytes to the cities page and 689 to the films page. The build also writes one stylesheet for every page, because two files compressed worse than one.
 
