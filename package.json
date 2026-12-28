@@ -1,7 +1,7 @@
 {
   "name": "yet-another-react-table",
   "version": "0.3.0",
-  "description": "Yet Another React Table (YART)",
+  "description": "An accessible React table that sorts, filters and paginates large datasets, in the browser or from your server.",
   "license": "MIT",
   "type": "module",
   "repository": {
