@@ -35,17 +35,8 @@ const DARK_SELECTOR = ':root[data-theme="dark"]';
 const TEXT_CONTRAST_MINIMUM = 4.5;
 const NON_TEXT_CONTRAST_MINIMUM = 3;
 
-// The logo is the same two colors in both themes by design, so these two are
-// the complete list of colors declared without a light-dark() pair. Written out
-// by hand, so the list cannot grow without a visible edit.
-const THEME_INVARIANT_TOKENS = [
-  "--yart-color-brand",
-  "--yart-color-brand-contrast",
-];
-
 // The tier that carries no theme at all: spacing, type and the radius. Their
-// prefix holds them out of the color assertions, so the exemption list above
-// stays at the two logo colors no matter how far the scale grows.
+// prefix holds them out of the color assertions.
 const INVARIANT_TOKEN_PREFIXES = [
   "--yart-space-",
   "--yart-font-size-",
@@ -54,7 +45,6 @@ const INVARIANT_TOKEN_PREFIXES = [
 
 // Opaque three- or six-digit only, the two forms luminance() parses.
 const OPAQUE_HEX = /#(?:[0-9a-f]{3}|[0-9a-f]{6})/.source;
-const HEX = new RegExp(`^${OPAQUE_HEX}$`, "i");
 const LIGHT_DARK = new RegExp(
   `^light-dark\\(\\s*(${OPAQUE_HEX})\\s*,\\s*(${OPAQUE_HEX})\\s*\\)$`,
   "i",
@@ -182,16 +172,13 @@ const tokenBlock = required(
 
 const THEMES = ["light", "dark"] as const;
 
-/** The hex a color token resolves to in a theme, from its pair or its plain value. */
+/** The hex a color token resolves to in a theme. */
 function side(token: string, theme: (typeof THEMES)[number]): string {
   const value = tokenBlock.get(token);
   if (value === undefined) throw new Error(`${token} is not declared`);
   const pair = LIGHT_DARK.exec(value);
   if (pair) return required(pair[theme === "light" ? 1 : 2], "the pair side");
-  if (HEX.test(value)) return value;
-  throw new Error(
-    `${token} is ${value}, neither a light-dark() pair nor a hex`,
-  );
+  throw new Error(`${token} is ${value}, not a light-dark() pair`);
 }
 
 // Relative luminance and contrast ratio, straight from the specification. Five
@@ -231,11 +218,6 @@ function contrastRatio(a: string, b: string): number {
  *
  * Four text pairs are absent because axe decides them by value in the real-engine
  * sweep, and CONTRAST-OVERLAP.md records that measurement per pair.
- *
- * The two logo rows are measured by choice. The non-text contrast criterion
- * exempts logos and logotypes outright, so if a future surface change turns
- * either one red the correct answer is to drop the exempt pair deliberately,
- * never to lower a threshold to keep it.
  */
 const PAIRS: Array<[string, string, number]> = [
   ["--yart-color-text", "--yart-color-surface-hover", TEXT_CONTRAST_MINIMUM],
@@ -274,16 +256,10 @@ const PAIRS: Array<[string, string, number]> = [
     "--yart-color-surface-raised",
     NON_TEXT_CONTRAST_MINIMUM,
   ],
-  ["--yart-color-brand", "--yart-color-surface", NON_TEXT_CONTRAST_MINIMUM],
-  [
-    "--yart-color-brand-contrast",
-    "--yart-color-brand",
-    NON_TEXT_CONTRAST_MINIMUM,
-  ],
 ];
 
 describe("token tiers", () => {
-  it("pairs every color token but the two logo colors in light-dark()", () => {
+  it("pairs every color token in light-dark()", () => {
     const colors = [...tokenBlock.keys()].filter((property) =>
       IS_COLOR_TOKEN.test(property),
     );
@@ -299,23 +275,10 @@ describe("token tiers", () => {
       expect(tier, `${property} belongs to no token tier`).toBe(true);
       if (!IS_COLOR_TOKEN.test(property)) continue;
 
-      if (THEME_INVARIANT_TOKENS.includes(property)) {
-        expect(value, `${property} is not a plain hex`).toMatch(HEX);
-      } else {
-        expect(value, `${property} is not a light-dark() pair`).toMatch(
-          LIGHT_DARK,
-        );
-      }
+      expect(value, `${property} is not a light-dark() pair`).toMatch(
+        LIGHT_DARK,
+      );
     }
-  });
-
-  it("holds that exemption at exactly the two logo colors", () => {
-    // Nothing else in the suite notices a third name arriving, and growing the
-    // list has to be a deliberate, visible edit.
-    expect(
-      THEME_INVARIANT_TOKENS.length,
-      "the pair exemption has grown past the two logo colors",
-    ).toBe(2);
   });
 
   it("keeps light-dark() out of the theme-invariant tier", () => {
@@ -493,6 +456,17 @@ describe("the forced-colors remap", () => {
 
     expect(declared.length).toBeGreaterThan(0);
     expect(declared.filter((token) => !remapped.has(token))).toEqual([]);
+  });
+
+  it("covers the demo's logo colors, in the sheet the demo imports", () => {
+    expect(readFileSync(cssPath, "utf8")).toContain('@import "./logo.css";');
+    const source = readFileSync(join(projectRoot, "src", "logo.css"), "utf8");
+    const [plain = "", forced = ""] = source.split("@media (forced-colors");
+    const names = (css: string) =>
+      [...css.matchAll(/(--demo-logo-[\w-]+)\s*:/g)].map(([, name]) => name);
+
+    expect(names(plain).length).toBeGreaterThan(0);
+    expect(names(forced)).toEqual(names(plain));
   });
 
   // Inside @layer yart, any unlayered host :root override would beat it.

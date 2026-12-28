@@ -100,7 +100,7 @@
       }
     },
     {
-      "files": ["src/styles/tokens.css"],
+      "files": ["src/styles/tokens.css", "src/logo.css"],
       "rules": {
         "color-no-hex": null,
         "function-disallowed-list": null

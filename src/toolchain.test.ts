@@ -702,7 +702,7 @@ describe("toolchain baseline", () => {
     for (const shell of shells()) {
       const html = readFileSync(join(projectRoot, shell), "utf8");
 
-      for (const relation of ["icon", "manifest"]) {
+      for (const relation of ["icon", "apple-touch-icon", "manifest"]) {
         const link = new RegExp(`<link[^>]*\\brel="${relation}"[^>]*>`).exec(
           html,
         )?.[0];
@@ -740,23 +740,16 @@ describe("toolchain baseline", () => {
   });
 
   // A web manifest and a theme-color meta cannot read a custom property, so the
-  // brand hex is copied into each; this holds every copy to the token.
-  it("keeps the manifest and shell theme colors on the brand token", () => {
-    const tokens = JSON.parse(
-      readFileSync(join(projectRoot, "tokens", "base.tokens.json"), "utf8"),
-    ) as {
-      color: { brand: { $value: string } };
-      primitive: Record<string, { $value: { hex: string } } | undefined>;
-    };
+  // logo's hex is copied into each; this holds every copy to the stylesheet.
+  it("keeps the manifest and shell theme colors on the logo's", () => {
     const webManifest = JSON.parse(
       readFileSync(join(projectRoot, "public", "manifest.json"), "utf8"),
     ) as { theme_color?: string };
-    const primitive = /^\{primitive\.(.+)\}$/.exec(
-      tokens.color.brand.$value,
+    const brand = /--demo-logo-stem:\s*(#[\da-f]{6});/.exec(
+      readFileSync(join(projectRoot, "src", "logo.css"), "utf8"),
     )?.[1];
-    const brand = tokens.primitive[primitive ?? ""]?.$value.hex.toLowerCase();
 
-    expect(brand, "color.brand resolves to no primitive hex").toMatch(/^#/);
+    expect(brand, "src/logo.css declares no stem hex").toBeDefined();
     expect(webManifest.theme_color?.toLowerCase()).toBe(brand);
 
     for (const shell of shells()) {

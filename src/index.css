@@ -1,3 +1,5 @@
+@import "./logo.css";
+
 :root {
   /* A concrete value, never "light dark", so native chrome does not follow the
      operating system after the reader chose a theme. */

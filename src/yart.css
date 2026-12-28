@@ -22,7 +22,5 @@
     /* The ring is offset onto the surface behind the control, where Highlight
        would collide with a selected control's own fill. */
     --yart-color-focus-ring: CanvasText;
-    --yart-color-brand: CanvasText;
-    --yart-color-brand-contrast: Canvas;
   }
 }
