@@ -2,6 +2,8 @@
 
 In server mode `rows` is one page that your server searched, filtered, sorted and cut. `server={{ rowCount, page, pageSize }}` says which page it is and out of how many rows, and the table shows the rows as given. The prop is all or nothing, so the table cannot page on the server and filter in the browser. Pass it from the first render on.
 
+The table has no endpoint setting and makes no requests. Your code fetches each page and passes it in, so an existing API can keep its own request and response format, as long as your code translates both. This page uses the format the package can write for you.
+
 ## A complete example
 
 The endpoint here answers `/api/parts` with `{ rows, rowCount, page, pageSize, filterValues }`.
@@ -141,7 +143,21 @@ For a search box, pass a `SearchInput` as `search` and dispatch a `query` action
 
 ## What your server gets
 
-`serializeTableState` writes the view as a query string with the [keys a shareable link uses](shareable-links.md#the-keys), such as `?sort=-qty&page=3&filter.bin=A1&filter.qty=min.5`. A value at its default is left out, so an untouched table asks for the bare `/api/parts`. Pass your columns last, or the filters are left out too. With `onSortsChange`, `sort` repeats once per sort, the first sort first, up to three ([decision record 24](../adr/0024-sort-by-several-columns.md)).
+`serializeTableState` writes the view as a query string, with the same [keys as a shareable link](shareable-links.md#the-keys). With a search box added to the example above, a search for "bolt" with a sort and two filters asks for:
+
+```http
+GET /api/parts?q=bolt&sort=-qty&page=2&size=25&filter.bin=A1&filter.bin=B4&filter.qty=min.5&filter.qty=max.100
+```
+
+| Key                 | Meaning                                                                                                                         | When it is left out |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| `q`                 | The search term                                                                                                                 | No search           |
+| `sort`              | A column id, with a hyphen in front for descending. Repeats once per sort, the first sort first, up to three                    | No sort             |
+| `page`              | The page asked for, from 1                                                                                                      | 1                   |
+| `size`              | Rows per page: 10, 25, 50 or 100                                                                                                | 10                  |
+| `filter.<columnId>` | A chosen value, repeated once per value, where any of them matches. For a range, `min.` or `max.` and the bound, both inclusive | No filter           |
+
+An untouched table asks for the bare `/api/parts`. Pass your columns last, or the filters are left out too. More than one `sort` needs `onSortsChange` ([decision record 24](../adr/0024-sort-by-several-columns.md)).
 
 A server in JavaScript can read the query back with `parseTableState`, and fill in the defaults:
 
@@ -159,9 +175,27 @@ The query is untrusted input, like any other. `parseTableState` drops unknown co
 
 ## What to send back
 
+The answer to the request above, when 27 parts match:
+
+```json
+{
+  "rows": [
+    { "sku": "B-114", "name": "Carriage bolt", "bin": "A1", "qty": 6 },
+    { "sku": "B-207", "name": "Eye bolt", "bin": "B4", "qty": 5 }
+  ],
+  "rowCount": 27,
+  "page": 2,
+  "pageSize": 25,
+  "filterValues": [{ "columnId": "bin", "values": ["A1", "B4", "C2"] }]
+}
+```
+
 - `rows`: one page, in the order to show it
 - `rowCount`: how many rows match the search and filters, across all pages
 - `page` and `pageSize`: which page the rows really are
+- `filterValues`: the lists for columns filtered by value, described in [Filter lists](#filter-lists). Leave it out if no column has one
+
+For a failure, answer with an error status. The example turns that into `errorMessage`.
 
 Your server clamps the page. A user can ask for page 9 of 3, from an old link or after rows were deleted. Answer with the last page and its number, and the table shows that page's number while `state.page` stays as it was.
 
