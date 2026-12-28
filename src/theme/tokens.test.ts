@@ -458,6 +458,17 @@ describe("the forced-colors remap", () => {
     expect(declared.filter((token) => !remapped.has(token))).toEqual([]);
   });
 
+  it("covers the demo's logo colors, in the sheet the demo imports", () => {
+    expect(readFileSync(cssPath, "utf8")).toContain('@import "./logo.css";');
+    const source = readFileSync(join(projectRoot, "src", "logo.css"), "utf8");
+    const [plain = "", forced = ""] = source.split("@media (forced-colors");
+    const names = (css: string) =>
+      [...css.matchAll(/(--demo-logo-[\w-]+)\s*:/g)].map(([, name]) => name);
+
+    expect(names(plain).length).toBeGreaterThan(0);
+    expect(names(forced)).toEqual(names(plain));
+  });
+
   // Inside @layer yart, any unlayered host :root override would beat it.
   it("sits outside the layer on a tripled :root", () => {
     const remaps: { parent: string | undefined; selectors: string[] }[] = [];

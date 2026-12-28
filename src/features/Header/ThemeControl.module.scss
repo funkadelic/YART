@@ -41,7 +41,7 @@
   background-color: var(--yart-color-surface-hover);
 }
 
-// The surface colour rather than the brand contrast one, because the accent is
+// The surface color rather than a fixed white, because the accent is
 // a dark teal in light and a light teal in dark, and only a foreground that
 // flips with the theme clears the text threshold in both.
 .input:checked + .label {
