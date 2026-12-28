@@ -43,9 +43,11 @@
   background-color: var(--yart-color-accent);
 }
 
-// a11y: forced colors paint the fill Highlight, so the text follows.
+// a11y: forced colors paint the fill Highlight, so the text follows, without the
+// box the browser would draw behind it.
 @media (forced-colors: active) {
   .button[aria-pressed="true"] {
+    forced-color-adjust: none;
     color: HighlightText;
   }
 }
