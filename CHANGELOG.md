@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.5.1](https://github.com/funkadelic/YART/compare/v0.5.0...v0.5.1) (2026-12-28)
+
+### What's new
+
+* With `stickyHeader` on, absolutely positioned content in a cell, such as a badge, now stays with the table in Safari. Before, it could jump to the top of the page.
+
+
+### Fixed
+
+* keep absolute cell content inside the sticky-header table in Safari ([#234](https://github.com/funkadelic/YART/issues/234)) ([75039fb](https://github.com/funkadelic/YART/commit/75039fb08a0bde2222455be3b20dc826809780ae))
+
+
+### Documentation
+
+* add an animated demo to the readme ([#237](https://github.com/funkadelic/YART/issues/237)) ([27d1982](https://github.com/funkadelic/YART/commit/27d1982eaaa24dc35dcd90e8052cb58f90a262e0))
+* add npm version, CI, test count and license badges to the readme ([#236](https://github.com/funkadelic/YART/issues/236)) ([5844bd4](https://github.com/funkadelic/YART/commit/5844bd4f75ec6deb0b3473e64f5e124ccb56cd28))
+
 ## [0.5.0](https://github.com/funkadelic/YART/compare/v0.4.0...v0.5.0) (2026-12-28)
 
 ### What's new
