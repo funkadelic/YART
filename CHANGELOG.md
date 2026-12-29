@@ -2,6 +2,10 @@
 
 ## [0.5.1](https://github.com/funkadelic/YART/compare/v0.5.0...v0.5.1) (2026-12-28)
 
+### What's new
+
+* With `stickyHeader` on, absolutely positioned content in a cell, such as a badge, now stays with the table in Safari. Before, it could jump to the top of the page.
+
 
 ### Fixed
 
