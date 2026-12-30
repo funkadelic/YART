@@ -59,7 +59,7 @@
     "@vitest/browser-playwright": "5.1.2",
     "@vitest/coverage-v8": "5.1.2",
     "axe-core": "4.14.1",
-    "chromatic": "18.19.1",
+    "chromatic": "19.0.0",
     "chrome-launcher": "1.2.3",
     "eslint": "9.39.5",
     "eslint-config-prettier": "10.2.0",
