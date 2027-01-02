@@ -1,6 +1,6 @@
 {
   "name": "yet-another-react-table",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "An accessible React table that sorts, filters and paginates large datasets, in the browser or from your server.",
   "license": "MIT",
   "type": "module",

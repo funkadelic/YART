@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.5.2](https://github.com/funkadelic/YART/compare/v0.5.1...v0.5.2) (2027-01-02)
+
+
+### Fixed
+
+* keep column widths in step between open tabs ([#248](https://github.com/funkadelic/YART/issues/248)) ([4b514a9](https://github.com/funkadelic/YART/commit/4b514a91367fff1cae73c34f1fd359b27bcbd9be))
+* recover from a shared link whose sort fails ([#253](https://github.com/funkadelic/YART/issues/253)) ([45393bd](https://github.com/funkadelic/YART/commit/45393bdc4ef5e9d8218e419bddddb3ffe6e5f67a))
+* stop a stalled request from leaving the server page busy ([#247](https://github.com/funkadelic/YART/issues/247)) ([36fd6a7](https://github.com/funkadelic/YART/commit/36fd6a725ecce77d473643f0e3bf8a08b3d87abe))
+
+
+### Changed
+
+* split the table component's file into four ([#252](https://github.com/funkadelic/YART/issues/252)) ([418179d](https://github.com/funkadelic/YART/commit/418179d4a04d3c5867996a174fef76b86f1ece37))
+
+
+### Documentation
+
+* ship the guide's diagrams as images ([#249](https://github.com/funkadelic/YART/issues/249)) ([e50173c](https://github.com/funkadelic/YART/commit/e50173c7a3b76a7ce828253c24bbb0c2eef80783))
+* show how to format table cells ([#245](https://github.com/funkadelic/YART/issues/245)) ([e546959](https://github.com/funkadelic/YART/commit/e546959b812f0ff88c12dc284273489471ecacd5))
+
 ## [0.5.1](https://github.com/funkadelic/YART/compare/v0.5.0...v0.5.1) (2026-12-28)
 
 ### What's new
