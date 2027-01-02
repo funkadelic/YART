@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { readColumnWidths, saveColumnWidths } from "./columnWidthStore";
+import {
+  readColumnWidths,
+  saveColumnWidths,
+  subscribeColumnWidths,
+} from "./columnWidthStore";
 
 const IDS = ["name", "country"] as const;
 
@@ -68,5 +72,26 @@ describe("saveColumnWidths", () => {
 
     expect(() => saveColumnWidths("films", SAVED)).not.toThrow();
     expect(write).toHaveBeenCalledOnce();
+  });
+});
+
+describe("subscribeColumnWidths", () => {
+  /** Reports a key changed by another tab. */
+  const change = (key: string | null) =>
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+
+  it("reports its own page's key and a clear, until unsubscribed", () => {
+    const onChange = vi.fn();
+    const unsubscribe = subscribeColumnWidths("films", onChange);
+
+    change("yart-column-widths-cities");
+    expect(onChange).not.toHaveBeenCalled();
+    change("yart-column-widths-films");
+    change(null);
+    expect(onChange).toHaveBeenCalledTimes(2);
+
+    unsubscribe();
+    change("yart-column-widths-films");
+    expect(onChange).toHaveBeenCalledTimes(2);
   });
 });

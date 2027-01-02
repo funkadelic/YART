@@ -239,6 +239,27 @@ test("the keyboard alone widens a column, and a reload keeps it", async ({
   await expectCells(page, after.cells);
 });
 
+test("a width set in one tab reaches another, on the same page only", async ({
+  context,
+  page,
+}) => {
+  await load(page, "/");
+  const [twin, films] = [await context.newPage(), await context.newPage()];
+  await load(twin, "/");
+  await load(films, "/movies.html");
+
+  await openPanel(page);
+  await pressTimes(
+    page.getByRole("slider", { name: "Width of City" }),
+    "ArrowRight",
+    5,
+  );
+
+  const { cells } = await measure(page);
+  await expect(async () => expectCells(twin, cells)).toPass();
+  await expectEven(films);
+});
+
 test("one click on a slider's track moves its column", async ({ page }) => {
   await load(page, "/");
   const sliders = await openPanel(page);

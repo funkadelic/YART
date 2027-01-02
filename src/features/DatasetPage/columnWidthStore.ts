@@ -12,8 +12,6 @@ function storageKey(page: PageId): string {
 /**
  * The widths saved for one page. A blocked store, broken JSON or a wrong
  * shape reads as nothing saved.
- *
- * ponytail: other tabs follow on reload only; a storage listener would fix that.
  */
 export function readColumnWidths<Id extends string>(
   page: PageId,
@@ -36,4 +34,20 @@ export function saveColumnWidths(page: PageId, widths: ColumnWidths): void {
   } catch {
     // The widths on screen are right either way.
   }
+}
+
+/** Calls back when another tab changes the page's widths, until unsubscribed. */
+export function subscribeColumnWidths(
+  page: PageId,
+  onChange: () => void,
+): () => void {
+  /** A null key is a clear(). */
+  const handleStorage = ({ key }: StorageEvent) => {
+    if (key === null || key === storageKey(page)) onChange();
+  };
+
+  window.addEventListener("storage", handleStorage);
+  return () => {
+    window.removeEventListener("storage", handleStorage);
+  };
 }

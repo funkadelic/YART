@@ -1688,6 +1688,37 @@ describe("DatasetPage", () => {
       expect(header("City").style.width).toBe("25%");
     });
 
+    it("takes widths another tab saved, and keeps them in its next save", async () => {
+      layOutHeader(EVEN);
+      await renderPage();
+      const sizes = [{ columnId: "country", size: 248 }];
+      localStorage.setItem(
+        KEY,
+        JSON.stringify({ wide: SHARES, narrow: sizes }),
+      );
+
+      act(() => {
+        window.dispatchEvent(new StorageEvent("storage", { key: KEY }));
+      });
+
+      expect(header("City").style.width).toBe("40%");
+      await openPanel();
+      slide("City", 35);
+      expect(saved()).toMatchObject({ narrow: sizes });
+    });
+
+    it("drops its widths when another tab clears the storage", async () => {
+      localStorage.setItem(KEY, JSON.stringify({ wide: SHARES, narrow: [] }));
+      await renderPage();
+      localStorage.clear();
+
+      act(() => {
+        window.dispatchEvent(new StorageEvent("storage", { key: null }));
+      });
+
+      expect(header("City").style.width).toBe("");
+    });
+
     it("writes nothing on opening the page or the panel", async () => {
       const write = vi.spyOn(Storage.prototype, "setItem");
       layOutHeader(EVEN);
