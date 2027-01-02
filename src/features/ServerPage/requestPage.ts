@@ -13,8 +13,17 @@ export interface PageAnswer extends ServerMode {
 /** The wait before each retry of a failed request, in milliseconds. */
 const RETRY_WAITS_MS = [500, 1_000, 2_000];
 
+/** How long one attempt may take. Four of them wait about as long as a dataset page. */
+const ATTEMPT_TIMEOUT_MS = 15_000;
+
+/** How long the mock server may take to load and start. */
+const START_TIMEOUT_MS = 60_000;
+
 /** The one start of the mock server, shared by every request. */
 let worker: Promise<void> | undefined;
+
+/** Set while the start has run past its limit and is still not done. */
+let overdue = false;
 
 /** Imported on demand, so the mock server is a chunk of its own. */
 async function startMockServer() {
@@ -24,11 +33,33 @@ async function startMockServer() {
 
 /** Starts the mock server once. A failed start is dropped, so Retry tries again. */
 function startOnce() {
-  worker ??= startMockServer().catch((cause: unknown) => {
-    worker = undefined;
-    throw cause;
+  if (overdue) {
+    // Asking again would join the same stall. A new document starts over, and
+    // the address brings the view back.
+    location.reload();
+    return new Promise<never>(() => {});
+  }
+  worker ??= startMockServer()
+    .catch((cause: unknown) => {
+      worker = undefined;
+      throw cause;
+    })
+    .finally(() => {
+      overdue = false;
+    });
+  return withinLimit(worker);
+}
+
+/** Waits for the start up to its limit. A later finish still counts. */
+function withinLimit(start: Promise<void>) {
+  let timer: ReturnType<typeof setTimeout>;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      overdue = true;
+      reject(new Error("The mock server did not start in time"));
+    }, START_TIMEOUT_MS);
   });
-  return worker;
+  return Promise.race([start, late]).finally(() => clearTimeout(timer));
 }
 
 /** A request that got no answer to use. */
@@ -42,8 +73,16 @@ async function attemptPage(
   url: string,
   signal: AbortSignal,
 ): Promise<PageAnswer> {
+  // By hand, because Firefox has AbortSignal.any only from 124 on.
+  const attempt = new AbortController();
+  /** Passes the caller's abort on to this attempt. */
+  const stop = () => attempt.abort(signal.reason);
+  signal.addEventListener("abort", stop, { once: true });
+  // Left running until the body has been read, which can stall too.
+  const timer = setTimeout(() => attempt.abort(), ATTEMPT_TIMEOUT_MS);
+
   try {
-    const response = await fetch(url, { signal });
+    const response = await fetch(url, { signal: attempt.signal });
 
     if (!response.ok) {
       throw new DatasetError(
@@ -61,6 +100,9 @@ async function attemptPage(
     })) as PageAnswer;
   } catch (cause) {
     throw cause instanceof DatasetError ? cause : transportError(cause);
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", stop);
   }
 }
 
