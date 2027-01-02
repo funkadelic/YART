@@ -1,0 +1,27 @@
+---
+config:
+  theme: base
+  fontFamily: Arial, Helvetica, sans-serif
+  htmlLabels: false
+  flowchart:
+    htmlLabels: false
+    useMaxWidth: false
+  themeVariables:
+    primaryColor: "#eeeeee"
+    primaryTextColor: "#111111"
+    primaryBorderColor: "#808080"
+    lineColor: "#808080"
+    edgeLabelBackground: "#ffffff"
+---
+flowchart TD
+    change["Rows or sorts change"] --> any{"Any sort on?"}
+    any -->|no| given["Show the rows as given"]
+    any -->|yes| kept{"Order kept from before?"}
+    kept -->|yes| reuse["Reuse it"]
+    kept -->|no| size{"More than 5,000 rows?"}
+    size -->|no| render["Sort while rendering"]
+    size -->|yes| frames["Sort across frames,<br/>old order, if any,<br/>stays on screen"]
+    render --> settled["onSortSettled"]
+    frames --> settled
+    reuse --> settled
+    given --> settled

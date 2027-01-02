@@ -1,0 +1,22 @@
+---
+config:
+  theme: base
+  fontFamily: Arial, Helvetica, sans-serif
+  htmlLabels: false
+  flowchart:
+    htmlLabels: false
+    useMaxWidth: false
+  themeVariables:
+    primaryColor: "#eeeeee"
+    primaryTextColor: "#111111"
+    primaryBorderColor: "#808080"
+    lineColor: "#808080"
+    edgeLabelBackground: "#ffffff"
+---
+flowchart LR
+    container["Container<br/>keeps the state"]
+    table["DataTable<br/>keeps no state"]
+    action["applyTableAction"]
+    container -->|"state, rows, columns, labels"| table
+    table -->|"onSortChange, onPageChange, ..."| action
+    action -->|"next state"| container

@@ -47,17 +47,7 @@ The hook reads `window` on its first render, so use it only where nothing render
 
 ## How the demo keeps the address in step
 
-```mermaid
-flowchart TD
-    address["Address"] -->|"parseTableState on load and on popstate"| state["Table state"]
-    state --> settled{"Sorts on screen yet?"}
-    settled -->|no| wait["Wait for onSortSettled"]
-    wait --> settled
-    settled -->|yes| same{"Same as the address?"}
-    same -->|yes| nothing["Write nothing"]
-    same -->|no| write["replaceState"]
-    write --> address
-```
+![How the address and the table state follow each other. parseTableState reads the address into the state on load and on popstate. When the sorts are not on screen yet, the page waits for onSortSettled. Once they are, it writes nothing if the state matches the address, and calls replaceState if it does not.](../assets/diagrams/address-writes.svg)
 
 `DatasetPage` does three things the hook above leaves out. It listens for `popstate`, waits for a large sort to reach the screen, and catches the error a browser throws when it limits history writes. The demo's server page does not wait for `onSortSettled`: it writes the address as soon as the user asks, for the reason in [decision record 27](../adr/0027-server-page-writes-its-address-at-once.md).
 
