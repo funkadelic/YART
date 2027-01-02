@@ -1,8 +1,8 @@
 import { expect, test } from "@chromatic-com/playwright";
 
 /**
- * Eight deliberate view states, one per test, for visual regression. Six on the
- * city page and two on the films one.
+ * Nine deliberate view states, one per test, for visual regression. Six on the
+ * city page, two on the films one and one on the server one.
  *
  * The fixture captures one snapshot at the end of each test, so each test
  * settles its view and ends without a capture call.
@@ -26,6 +26,9 @@ const EMPTY_MESSAGE = "No cities found";
 // The second page, by its explicit shell file name. Whether the static host
 // serves the extensionless form is untested; this works on both.
 const FILMS_PATH = "/movies.html";
+
+// The third page, with both of its filters set by the address.
+const SERVER_PATH = "/server.html?filter.year=1994&filter.runtime=min.120";
 
 test("default view", async ({ page }) => {
   await page.goto("/");
@@ -140,4 +143,18 @@ test("films right-to-left locale", async ({ page }) => {
     timeout: DATASET_READY_TIMEOUT_MS,
   });
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+});
+
+// ponytail: one server state, billed like the rest. It holds the mock server
+// controls and the filter chips, which no other page draws.
+test("server page with filters", async ({ page }) => {
+  await page.goto(SERVER_PATH);
+  const table = page.getByRole("table", { name: /with 27 entries/ });
+  await expect(table).toBeVisible({ timeout: DATASET_READY_TIMEOUT_MS });
+  // The answer's rows, and not the dimmed ones of a request still running.
+  await expect(table.locator("..")).toHaveAttribute("aria-busy", "false");
+  await expect(
+    page.getByRole("button", { name: /^Clear (Year|Runtime):/ }),
+  ).toHaveCount(2);
+  await expect(page.getByRole("group", { name: "Mock server" })).toBeVisible();
 });
