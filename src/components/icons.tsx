@@ -122,6 +122,15 @@ export function SortIcon(props: IconProps) {
   );
 }
 
+/** The download button, an arrow into a tray. */
+export function DownloadIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14" />
+    </Icon>
+  );
+}
+
 /** The column menu, a frame split in three. */
 export function ColumnsIcon(props: IconProps) {
   return (

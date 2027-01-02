@@ -44,6 +44,9 @@ export function buildFilmColumns(catalog: Catalog, tag: string) {
     return direction === "desc" ? -comparison : comparison;
   };
 
+  // A semicolon, because a name can hold a comma.
+  const joinList = (values: readonly string[]) => values.join("; ");
+
   return [
     col.key("title", { label: headings.title }),
     col.key("year", { label: headings.year, numeric: true }),
@@ -60,16 +63,19 @@ export function buildFilmColumns(catalog: Catalog, tag: string) {
       label: headings.directors,
       renderCell: list,
       compare: compareList,
+      exportValue: joinList,
     }),
     col.key("genres", {
       label: headings.genres,
       renderCell: list,
       compare: compareList,
+      exportValue: joinList,
     }),
     col.key("countries", {
       label: headings.countries,
       renderCell: list,
       compare: compareList,
+      exportValue: joinList,
     }),
   ];
 }

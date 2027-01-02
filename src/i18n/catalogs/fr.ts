@@ -117,6 +117,7 @@ export const fr = {
     lastPage: "Aller à la dernière page",
     searchName: "Rechercher",
     columnVisibility: "Colonnes",
+    exportRows: "Télécharger en CSV",
     columnWidths: "Largeur des colonnes",
     columnWidth: (columnLabel: string) =>
       `Largeur de la colonne ${columnLabel}`,

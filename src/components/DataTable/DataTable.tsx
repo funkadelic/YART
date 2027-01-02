@@ -57,6 +57,9 @@ export type {
  */
 const HEADER_ROW_COUNT = 1;
 
+/** What a failed or busy table offers to download. */
+const NO_ROWS: readonly never[] = [];
+
 /** Sorts nothing, so the hook hands a server's rows back as they came. */
 const NO_SORT_KEYS: readonly never[] = [];
 
@@ -101,6 +104,8 @@ export interface DataTableLabels {
   readonly columnWidths?: ColumnWidthLabels | undefined;
   /** Strings for several sorts, used only with onSortsChange too. */
   readonly sorts?: SortLabels | undefined;
+  /** Names the download button, shown only with exportFileName too. */
+  readonly exportRows?: string | undefined;
   /** Handed on whole to the page controls below the table. */
   readonly pagination: PaginationLabels;
 }
@@ -157,6 +162,11 @@ export interface DataTableProps<T, Id extends string> {
    */
   readonly filterValues?:
     readonly ColumnFilterValues<NoInfer<Id>>[] | undefined;
+  /**
+   * Shows a button that saves every matching row as a CSV file of this name,
+   * given an exportRows label too. Ignored with `server` set.
+   */
+  readonly exportFileName?: string | undefined;
   readonly loading: boolean;
   // False until the underlying collection has arrived at least once.
   readonly datasetReady: boolean;
@@ -270,6 +280,7 @@ export function DataTable<T, Id extends string>({
   onColumnWidthsChange,
   onFiltersChange,
   filterValues,
+  exportFileName,
   loading,
   datasetReady,
   errorMessage,
@@ -509,6 +520,10 @@ export function DataTable<T, Id extends string>({
         pinnedId={pinnedId}
         pageRows={view.rows}
         table={table}
+        exportFileName={served ? undefined : exportFileName}
+        exportLabel={labels.exportRows}
+        // Until the new rows settle, these are the last view's.
+        exportableRows={arrived && !sorting ? sortedRows : NO_ROWS}
       />
 
       {body}

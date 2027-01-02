@@ -187,6 +187,7 @@ function DatasetView<T, Id extends string>({
           {...tableProps}
           stickyHeader
           pinFirstColumn
+          exportFileName={`${domain}.csv`}
           loading={loading}
           datasetReady={datasetReady}
           errorMessage={errorMessage}

@@ -157,6 +157,7 @@ export const en = {
     lastPage: "Go to last page",
     searchName: "Search",
     columnVisibility: "Columns",
+    exportRows: "Download CSV",
     columnWidths: "Column widths",
     columnWidth: (columnLabel: string) => `Width of ${columnLabel}`,
     widthShare: (tag: string, percent: number) =>

@@ -14,6 +14,7 @@
 .menus,
 .chips,
 .menuSummary,
+.export,
 .sectionSummary,
 .chip,
 .option {
@@ -54,6 +55,7 @@
 
 // The fields too, because the browser's dark fill leaves a border short of 3:1.
 .menuSummary,
+.export,
 .reset,
 .chip,
 .field,
@@ -67,6 +69,7 @@
 
 // Font properties too, so the buttons match the summaries beside them.
 .menuSummary,
+.export,
 .reset,
 .chip,
 .clearAll {
@@ -82,15 +85,22 @@
 }
 
 .menuSummary,
+.export,
 .reset,
 .field {
   padding: var(--yart-space-1-5) var(--yart-space-3);
 }
 
 .menuSummary:hover,
+.export:hover:not([aria-disabled="true"]),
 .reset:hover,
 .chip:hover {
   background-color: var(--yart-color-surface-hover);
+}
+
+.export[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .controls summary::-webkit-details-marker {
@@ -214,7 +224,7 @@
   }
 }
 
-// Three buttons with a glyph each would wrap on a phone.
+// The buttons with a glyph each would wrap on a phone.
 @media (width <= 768px) {
   .glyph {
     display: none;

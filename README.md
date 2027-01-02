@@ -25,6 +25,7 @@ An accessible React table that sorts, filters and paginates large datasets, in t
 - Sorting by up to three columns, by header click or from a menu of native selects
 - Pagination, a search box, and optional column filters, hidden columns and resizable columns
 - Custom cell formatting, with a function per column that gets the value and its row and returns text or JSX
+- An optional button that downloads every matching row as CSV
 - An optional sticky header, and a first column that can stay pinned on narrow screens
 - Server mode: your server searches, filters and sorts, and the table shows one page at a time
 - Search, sorts, page, filters and hidden columns carried in the address, so a link reopens them

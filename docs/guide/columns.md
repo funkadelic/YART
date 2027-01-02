@@ -15,14 +15,15 @@ col.accessor("total", (row) => row.qty * row.unitPrice, { label: "Total" });
 
 Ids have to be unique. A builder throws on an id it has already issued, so use one builder per column array.
 
-| Option       | Type                          | Default                                                                                                                                                         |
-| ------------ | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`      | `string`                      | Required. The header text and the column's name in sort announcements                                                                                           |
-| `numeric`    | `boolean`                     | `false`. When true, cells align to the end and use tabular figures                                                                                              |
-| `renderCell` | `(value, row) => ReactNode`   | The value as a string, or an empty cell when it is `null` or `undefined`                                                                                        |
-| `filter`     | `"values" \| "range"`         | None. Lists the column's values, or, for numbers, takes a minimum and maximum. See [Filtering columns](search-and-filters.md#filtering-columns)                 |
-| `compare`    | `(a, b, direction) => number` | The [shared comparator](sorting.md#sort-comparison)                                                                                                             |
-| `width`      | `string`                      | None. A CSS width for the header cell. Above 768px, once any shown column has a share from `columnWidths`, every column takes one and `width` no longer applies |
+| Option        | Type                                                    | Default                                                                                                                                                         |
+| ------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`       | `string`                                                | Required. The header text and the column's name in sort announcements                                                                                           |
+| `numeric`     | `boolean`                                               | `false`. When true, cells align to the end and use tabular figures                                                                                              |
+| `renderCell`  | `(value, row) => ReactNode`                             | The value as a string, or an empty cell when it is `null` or `undefined`                                                                                        |
+| `filter`      | `"values" \| "range"`                                   | None. Lists the column's values, or, for numbers, takes a minimum and maximum. See [Filtering columns](search-and-filters.md#filtering-columns)                 |
+| `compare`     | `(a, b, direction) => number`                           | The [shared comparator](sorting.md#sort-comparison)                                                                                                             |
+| `exportValue` | `(value, row) => string \| number \| null \| undefined` | The column's own value. What a [download](#downloading-rows) holds for the column                                                                               |
+| `width`       | `string`                                                | None. A CSS width for the header cell. Above 768px, once any shown column has a share from `columnWidths`, every column takes one and `width` no longer applies |
 
 `renderCell` and `compare` receive the column's value already read, so neither has to know where it came from:
 
@@ -109,3 +110,29 @@ Both lists are required, and neither applies to the other's layout. `wide` holds
 An entry for a column the table does not have is not drawn, but stays in the value the callback gets, so the column has its width when it returns. A reset clears it too, in the layout on screen. A second entry for the same column and a number the table cannot use are dropped. A share of 0, like any value outside the range, counts as no share, and a size has to be finite and above 0. Once one shown column has a share, the table gives each column without one the average and scales them all to add up to 100. A column pinned with `pinFirstColumn` takes no size.
 
 The table draws `columnWidths` with or without the controls and stores nothing, so saving it is your job. The callback runs on every step of a slider, and once when a drag is released.
+
+## Downloading rows
+
+Pass `exportFileName`, extension included, and give `labels` an `exportRows` entry, which `englishTableLabels` already has. A button beside the menus then saves a CSV file:
+
+```tsx
+<DataTable {...tableProps} exportFileName="parts.csv" />
+```
+
+The file holds every row that matches, not only the page on screen, in the sorted order. Hidden columns are left out. The button is disabled while `loading` is true or a sort is running. With `server` set the table has one page of rows, so no button renders.
+
+Each field is the column's own value, not what `renderCell` returns, so numbers stay numbers in a spreadsheet. Set `exportValue` to write something else, for example when the value is a date, an array or an object:
+
+```tsx
+col.key("tags", {
+  label: "Tags",
+  renderCell: (tags) => <TagList tags={tags} />,
+  exportValue: (tags) => tags.join("; "),
+});
+```
+
+A column object you write by hand, without `columns<T>()`, is left out of the file unless it has an `exportValue`.
+
+Text that starts with `=`, `+`, `-`, `@`, a tab or a line break gets a leading `'`, so a spreadsheet does not run it as a formula. The same goes for `=`, `+`, `-` or `@` after a semicolon or a line break inside the text.
+
+Fields are separated by commas. Where the computer's regional settings use a decimal comma, as in France and Spain, Excel may open the file with each row in one column. Import it there with **Data > From Text/CSV** and choose the comma as the delimiter. Decimals are written with a point, so give those columns their type there with an English locale.

@@ -11,7 +11,8 @@ import {
 } from "./ColumnFilters.js";
 import { ColumnVisibility } from "./ColumnVisibility.js";
 import { WidthFields, type ColumnWidthLabels } from "./ColumnWidthPanel.js";
-import { ColumnsIcon, FilterIcon, SortIcon } from "../icons.js";
+import { ColumnsIcon, DownloadIcon, FilterIcon, SortIcon } from "../icons.js";
+import { downloadCsv, rowsToCsv } from "./exportRows.js";
 import { Menu } from "./Menu.js";
 import { SortFields } from "./SortPanel.js";
 import type { ColumnFilter, ColumnSort } from "./tableState.js";
@@ -49,6 +50,11 @@ interface TableControlsProps<T, Id extends string> {
   readonly pageRows: readonly T[];
   /** The table being measured, null while none is mounted. */
   readonly table: HTMLTableElement | null;
+  /** The download's file name, or undefined when the table has no download. */
+  readonly exportFileName: string | undefined;
+  readonly exportLabel: string | undefined;
+  /** Every row a download holds, empty while there is nothing settled to save. */
+  readonly exportableRows: readonly T[];
 }
 
 interface ColumnsMenuProps<T, Id extends string> extends Pick<
@@ -117,6 +123,40 @@ function ColumnsMenu<T, Id extends string>({
   );
 }
 
+/**
+ * Saves the rows as CSV. An icon alone, which leaves the menus their room.
+ *
+ * a11y: with nothing to save it is aria-disabled, which keeps it focusable.
+ */
+function ExportButton<T, Id extends string>({
+  fileName,
+  label,
+  rows,
+  columns,
+}: {
+  readonly fileName: string;
+  readonly label: string;
+  readonly rows: readonly T[];
+  readonly columns: readonly Column<T, Id>[];
+}) {
+  const nothing =
+    rows.length === 0 || !columns.some(({ exportValue }) => exportValue);
+  return (
+    <button
+      type="button"
+      className={styles.export}
+      aria-label={label}
+      title={label}
+      aria-disabled={nothing}
+      onClick={() => {
+        if (!nothing) downloadCsv(fileName, rowsToCsv(rows, columns));
+      }}
+    >
+      <DownloadIcon className={styles.icon} />
+    </button>
+  );
+}
+
 /** A control's handler beside its labels, once the rows are in and both are given. */
 function control<Change, Labels>(
   ready: boolean,
@@ -128,8 +168,8 @@ function control<Change, Labels>(
 }
 
 /**
- * The search box and the filter, sort and column menus in one row, and a row of
- * chips while a filter is on. Each menu needs its handler and its labels.
+ * The search box, the filter, sort and column menus and the download in one row,
+ * and a row of chips while a filter is on. Each needs its handler and its labels.
  */
 export function TableControls<T, Id extends string>({
   search,
@@ -151,6 +191,9 @@ export function TableControls<T, Id extends string>({
   pinnedId,
   pageRows,
   table,
+  exportFileName,
+  exportLabel,
+  exportableRows,
 }: TableControlsProps<T, Id>) {
   const controlsRef = useRef<HTMLDivElement>(null);
   const panels = useRef(new Set<PendingBounds>());
@@ -166,7 +209,8 @@ export function TableControls<T, Id extends string>({
   const visibility = control(ready, onHiddenColumnsChange, visibilityLabel);
   const sorting = ready ? several : undefined;
   const sliders = ready ? widthLabels : undefined;
-  const menus = filtering || sorting || visibility || sliders;
+  const download = control(ready, exportFileName, exportLabel);
+  const menus = filtering || sorting || visibility || sliders || download;
   if (!menus && !search && !chips) return null;
 
   return (
@@ -222,6 +266,14 @@ export function TableControls<T, Id extends string>({
               pageRows={pageRows}
               table={table}
             />
+            {download ? (
+              <ExportButton
+                fileName={download.change}
+                label={download.labels}
+                rows={exportableRows}
+                columns={visibleColumns}
+              />
+            ) : null}
           </div>
         ) : null}
       </div>
