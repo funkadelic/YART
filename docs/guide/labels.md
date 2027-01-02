@@ -33,6 +33,7 @@ const PART_LABELS: DataTableLabels = {
 | `error`                   | `(message) => string`                | The error alert, wrapping the `errorMessage` prop                                                                 |
 | `retry`                   | `string`                             | The retry button, shown when `onRetry` is passed                                                                  |
 | `columnVisibility`        | `string`                             | Optional. The name of the column menu, shown when `onHiddenColumnsChange` is passed                               |
+| `exportRows`              | `string`                             | Optional. The download button's tooltip and accessible name, shown when `exportFileName` is passed                |
 | `filters`                 | `FilterLabels`                       | Optional. The filter controls' strings, below; the controls render only with `onFiltersChange` too                |
 | `columnWidths`            | `ColumnWidthLabels`                  | Optional. The width controls' strings, below; they render only with `onColumnWidthsChange` too                    |
 | `sorts`                   | `SortLabels`                         | Optional. The strings for several sorts, below; used only with `onSortsChange` too                                |

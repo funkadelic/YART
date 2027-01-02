@@ -3,7 +3,7 @@
 ## Using the package
 
 - [Getting started](guide/getting-started.md): how the pieces fit, the package format, table state and row ids
-- [Columns](guide/columns.md): building, hiding and resizing them
+- [Columns](guide/columns.md): building, hiding and resizing them, and downloading the rows
 - [Search and filters](guide/search-and-filters.md)
 - [Sorting](guide/sorting.md): comparison, several columns, and large row sets
 - [Pagination](guide/pagination.md)

@@ -79,6 +79,7 @@ export const pseudo = {
     lastPage: pseudoize(en.common.lastPage),
     searchName: pseudoize(en.common.searchName),
     columnVisibility: pseudoize(en.common.columnVisibility),
+    exportRows: pseudoize(en.common.exportRows),
     columnWidths: pseudoize(en.common.columnWidths),
     columnWidth: (columnLabel: string) =>
       pseudoize(en.common.columnWidth(columnLabel)),

@@ -46,6 +46,13 @@ What the three demo pages do: [cities](https://funkadelic.github.io/YART/), [fil
 - The lists hold the values in the rows the search matched. A chosen value the search left out stays listed, so it can be unchecked
 - The films page has no column filters. The server page filters films by year and runtime, as [Server mode](#server-mode) describes
 
+## Download
+
+- On the cities and films pages, the download button beside the menus saves every row that matches the search and the filters, not only the page on screen, in the sorted order and without the hidden columns
+- The file holds plain values: a population has no separators, and a runtime is a number of minutes
+- It uses commas. Excel set to French or Spanish regional settings may show each row in one column, and importing the file from its Data tab fixes that
+- The button is disabled while nothing matches. The server page has no button, because it holds one page of films at a time
+
 ## Column widths
 
 - The Columns menu holds a width slider for each shown column, and a button that resets them. Above 768px a single shown column gets no slider, and at 768px and below a pinned first column gets none

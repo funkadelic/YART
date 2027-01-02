@@ -66,6 +66,7 @@ export const englishTableLabels: DataTableLabels = {
   sortClearedAnnouncement: "Sort removed",
   unsorted: "not sorted",
   columnVisibility: "Columns",
+  exportRows: "Download CSV",
   filters: {
     panel: "Filters",
     control: (columnLabel) => `Filter by ${columnLabel}`,

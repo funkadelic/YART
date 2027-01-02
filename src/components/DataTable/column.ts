@@ -22,6 +22,8 @@ export interface Column<T, Id extends string = string> {
     | { readonly type: "values"; readonly read: (row: T) => string }
     | { readonly type: "range"; readonly read: (row: T) => number }
     | undefined;
+  /** The value a download holds, unformatted. Without it the column is left out. */
+  readonly exportValue?: ((row: T) => unknown) | undefined;
 }
 
 /**
@@ -46,6 +48,9 @@ export interface ColumnOptions<T, V> {
   readonly renderCell?: ((value: V, row: T) => ReactNode) | undefined;
   readonly compare?:
     ((a: V, b: V, direction: SortDirection) => number) | undefined;
+  /** What a download holds instead of the column's own value. */
+  readonly exportValue?:
+    ((value: V, row: T) => string | number | null | undefined) | undefined;
 }
 
 /**
@@ -94,7 +99,7 @@ export function columns<T>(collator: Intl.Collator) {
     }
     issued.add(id);
 
-    const { renderCell, compare } = options;
+    const { renderCell, compare, exportValue } = options;
 
     return {
       id,
@@ -109,6 +114,7 @@ export function columns<T>(collator: Intl.Collator) {
         : (a, b, direction) =>
             compareValues(read(a), read(b), direction, collator),
       filter: fusedFilter(options.filter, read),
+      exportValue: exportValue ? (row) => exportValue(read(row), row) : read,
     };
   }
 

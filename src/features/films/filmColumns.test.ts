@@ -42,6 +42,13 @@ function order(id: string, a: Film, b: Film, direction: SortDirection) {
 }
 
 describe("buildFilmColumns", () => {
+  it("downloads a list as one field and a runtime as plain minutes", () => {
+    const row = film({ directors: ["Doe, Jane", "Roe"], runtime: 112 });
+
+    expect(column("directors").exportValue?.(row)).toBe("Doe, Jane; Roe");
+    expect(column("runtime").exportValue?.(row)).toBe(112);
+  });
+
   it("builds the six columns the film row type has fields for", () => {
     expect(COLUMNS.map((candidate) => candidate.id)).toEqual([
       "title",
