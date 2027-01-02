@@ -1,7 +1,19 @@
-import { existsSync, globSync, readdirSync, readFileSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import {
+  existsSync,
+  globSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, relative, sep } from "node:path";
 import ts from "typescript";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import globalSetup from "../e2e/globalSetup";
 import { required } from "./test/required";
 import { scopedClassName } from "../vite.shared";
 
@@ -1273,6 +1285,55 @@ describe("the class names the package ships", () => {
     const byPrefix = Map.groupBy(sheets, (sheet) => scopedClassName("", sheet));
     const shared = [...byPrefix.values()].filter((group) => group.length > 1);
     expect(shared, "these stylesheets would share class names").toEqual([]);
+  });
+});
+
+describe("the build check before the end-to-end suite", () => {
+  let root = "";
+
+  /** Writes an empty file whose time is a number of seconds. */
+  const write = (file: string, seconds: number) => {
+    const path = join(root, file);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, "");
+    utimesSync(path, seconds, seconds);
+  };
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), "stale-build-"));
+    write("src/index.tsx", 100);
+    write("dist/index.html", 200);
+    write("dist/movies.html", 200);
+    write("dist/server.html", 200);
+  });
+
+  afterEach(() => {
+    rmSync(root, { recursive: true });
+  });
+
+  it("accepts a build newer than every source, whatever the tests' age", () => {
+    write("src/index.test.tsx", 300);
+    write("src/yart.test-d.ts", 300);
+    write("src/test/required.ts", 300);
+    write("src/__screenshots__/a11y.browser.test.tsx/sweep.png", 300);
+    write("src/data/films/license.md", 300);
+
+    expect(() => globalSetup(root)).not.toThrow();
+  });
+
+  it.each(["src/a/deep.scss", "public/robots.txt", "index.html"])(
+    "refuses a build older than %s",
+    (file) => {
+      write(file, 300);
+
+      expect(() => globalSetup(root)).toThrow(`${join(file)} changed after`);
+    },
+  );
+
+  it("refuses a build with a shell missing", () => {
+    rmSync(join(root, "dist/movies.html"));
+
+    expect(() => globalSetup(root)).toThrow("movies.html is missing");
   });
 });
 

@@ -34,7 +34,7 @@ The history contains a one-time commit that reformatted every file. Run `git con
 
 `npm run test:browser` and `npm run test:e2e` both drive a real Chromium. `npm ci` downloads neither that browser nor the system libraries it needs, so a clean clone fetches both once with `npx playwright install --with-deps --only-shell chromium`, whose `--with-deps` half needs `sudo` on Linux. CI runs that same command, so every path installs the same binary.
 
-`npm run test:e2e` serves a production build rather than making one, so run `npm run build` first. Without a build it stops in well under a second and names the command to run.
+`npm run test:e2e` serves a production build rather than making one, so run `npm run build` first. Without a build, or with one older than the code, it stops at once and names the command to run.
 
 Both are optional for ordinary development. `npm test` needs nothing extra, and the accessibility sweep runs only under `npm run test:browser`.
 

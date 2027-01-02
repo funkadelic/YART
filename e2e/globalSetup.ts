@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, globSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 // Resolved from this file's own location, because the working directory is
@@ -7,8 +7,37 @@ import { join } from "node:path";
 const here = import.meta as ImportMeta & { dirname: string };
 const projectRoot = join(here.dirname, "..");
 
+// What ends up in the build. The lockfile stands for the installed packages.
+const SOURCES = [
+  "{src,public}/**/*",
+  "*.html",
+  "vite.config.ts",
+  "vite.shared.ts",
+  "tsconfig.json",
+  "package.json",
+  "package-lock.json",
+];
+
+// Files under src/ that no build reads. The browser suite writes screenshots
+// there when it fails.
+const NOT_BUILT =
+  /\.test(-d)?\.tsx?$|^src[\\/].*\.(md|csv)$|[\\/]__screenshots__[\\/]|^src[\\/]test[\\/]/;
+
+/** The first source file written after the build's oldest shell, if any. */
+function newerThanBuild(root: string, shells: readonly string[]) {
+  const builtAt = Math.min(
+    ...shells.map((shell) => statSync(join(root, shell)).mtimeMs),
+  );
+  return globSync(SOURCES, { cwd: root }).find((file) => {
+    if (NOT_BUILT.test(file)) return false;
+    const entry = statSync(join(root, file));
+    // A folder's time moves when a test file is added to it.
+    return entry.isFile() && entry.mtimeMs > builtAt;
+  });
+}
+
 /**
- * Refuses the run when there is no build to serve.
+ * Refuses the run when there is no build to serve, or only an old one.
  *
  * Called from playwright.config.ts at module scope. Registering it as the
  * runner's own global setup fails, because that hook is measured to run after
@@ -22,17 +51,31 @@ const projectRoot = join(here.dirname, "..");
  * server instead of the build. That is the difference between a ten second fix
  * and an issue filed about a flaky suite.
  *
- * ponytail: this checks the entry documents only, not staleness. A build older
- * than the sources still passes. Compare modification times if that ever bites.
+ * ponytail: a deleted or moved source passes, and a git operation that rewrites a
+ * file unchanged is refused. Hash the sources into the build if that ever bites.
  */
-export default function globalSetup(): void {
+export default function globalSetup(root = projectRoot): void {
+  const shells = ["index.html", "movies.html", "server.html"].map((shell) =>
+    join("dist", shell),
+  );
+
   // Named one at a time, so a build that dropped an entry says which one
   // instead of reporting a count.
-  for (const shell of ["index.html", "movies.html", "server.html"]) {
-    if (!existsSync(join(projectRoot, "dist", shell))) {
+  for (const shell of shells) {
+    if (!existsSync(join(root, shell))) {
       throw new Error(
-        `dist/${shell} is missing. The end-to-end suite serves an existing build. Run: npm run build`,
+        `${shell} is missing. The end-to-end suite serves an existing build. Run: npm run build`,
       );
     }
+  }
+
+  // Each worker loads the config again, and an edit during the run is no reason
+  // to fail the specs still to come.
+  if (process.env.TEST_WORKER_INDEX !== undefined) return;
+  const newer = newerThanBuild(root, shells);
+  if (newer !== undefined) {
+    throw new Error(
+      `${newer} changed after dist/ was built, so the end-to-end suite would test old code. Run: npm run build`,
+    );
   }
 }
