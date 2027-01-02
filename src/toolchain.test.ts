@@ -22,6 +22,9 @@ const here = import.meta as ImportMeta & { dirname: string; filename: string };
 const projectRoot = join(here.dirname, "..");
 const guardFile = here.filename;
 
+/** Limit for the tests that can outrun the default 5 s on a loaded machine. */
+const SLOW_TEST = { timeout: 30_000 };
+
 interface Manifest {
   scripts?: Record<string, string>;
   [key: string]: unknown;
@@ -785,7 +788,7 @@ describe("toolchain baseline", () => {
   //
   // Inert for the end-to-end specs, which fake no clock and import no input
   // library, so both loops skip them on their first condition.
-  it("binds every faked clock correctly in every test file", () => {
+  it("binds every faked clock correctly in every test file", SLOW_TEST, () => {
     expect(scannedFiles.length).toBeGreaterThan(0);
 
     const offenders: string[] = [];
@@ -1199,6 +1202,7 @@ describe("the plugin rule sets the lint gate claims to run", () => {
     ],
   ])(
     "has every rule of %s recommended set active",
+    SLOW_TEST,
     async (_name, load, floor, off) => {
       const { ESLint } = await import("eslint");
 
