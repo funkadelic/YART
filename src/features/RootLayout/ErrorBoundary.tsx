@@ -1,8 +1,15 @@
 import { Component } from "react";
 
+import { RecoveryContext, type Recovery } from "./recoveryContext";
 import styles from "./RootLayout.module.css";
 
 import type { ReactNode } from "react";
+
+/**
+ * The retry that leaves out every sort. Before it, each of the three a table
+ * takes is left out once and tried alone once.
+ */
+const LAST_ATTEMPT = 7;
 
 /**
  * The fallback's two strings, as props because a class cannot call a hook. The
@@ -21,6 +28,7 @@ export interface ErrorBoundaryProps {
 
 interface ErrorBoundaryState {
   hasError: boolean;
+  recovery: Recovery;
 }
 
 // The only render-fallback mechanism React offers. It cannot catch a promise
@@ -29,18 +37,45 @@ export class ErrorBoundary extends Component<
   ErrorBoundaryProps,
   ErrorBoundaryState
 > {
-  state: ErrorBoundaryState = { hasError: false };
+  /** The next retry's number. 0 means the page is not being brought back. */
+  private next = 0;
 
-  static getDerivedStateFromError(): ErrorBoundaryState {
+  /** The next failure is a new one, and gets the fallback. */
+  private readonly endRecovery = () => {
+    this.next = 0;
+  };
+
+  state: ErrorBoundaryState = {
+    hasError: false,
+    recovery: { attempt: 0, endRecovery: this.endRecovery },
+  };
+
+  static getDerivedStateFromError(): Partial<ErrorBoundaryState> {
     return { hasError: true };
   }
 
-  // The reporting lifecycle method is omitted; a client-only bundle has nowhere to send a report.
+  /**
+   * A page that fails again after it was shown again is retried with fewer
+   * sorts. Nothing is reported: a client-only bundle has nowhere to send it.
+   */
+  componentDidCatch() {
+    if (this.next > 0 && this.next <= LAST_ATTEMPT) this.retry();
+  }
 
   // Resetting state re-renders the children. A reload would re-download the
   // whole dataset to recover from a probably render-local fault.
+  private retry() {
+    this.setState({
+      hasError: false,
+      recovery: { attempt: this.next, endRecovery: this.endRecovery },
+    });
+    this.next += 1;
+  }
+
+  // A press starts over, with every sort.
   handleReset = () => {
-    this.setState({ hasError: false });
+    this.next = 0;
+    this.retry();
   };
 
   render() {
@@ -61,6 +96,10 @@ export class ErrorBoundary extends Component<
       );
     }
 
-    return this.props.children;
+    return (
+      <RecoveryContext value={this.state.recovery}>
+        {this.props.children}
+      </RecoveryContext>
+    );
   }
 }

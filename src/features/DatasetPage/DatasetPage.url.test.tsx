@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import type { City } from "../../api/getCities";
 import type { Film } from "../../api/getFilms";
 import { SYNC_SORT_ROWS } from "../../hooks/useSortedRows";
+import { setLocaleChoice } from "../../i18n/localeStore";
 import { required } from "../../test/required";
 import { CITY_PAGE } from "../cities/cityPage";
 import { FILM_PAGE } from "../films/filmPage";
@@ -398,6 +399,149 @@ describe("DatasetPage and the address", () => {
       expect(consoleError).toHaveBeenCalled();
     },
   );
+
+  /** Enough cities to sort across frames, which fails after the page is up. */
+  const MANY_CITIES = Array.from(
+    { length: SYNC_SORT_ROWS + 1 },
+    (_, index) => ({
+      ...required(PAGED_CITIES[0], "a city"),
+      id: index + 1,
+      name: `City ${index + 1}`,
+    }),
+  );
+
+  it.each([
+    ["inside the render", PAGED_CITIES],
+    ["across frames", MANY_CITIES],
+  ])(
+    "drops only the linked sort that fails %s, in one press",
+    async (_, rows) => {
+      const consoleError = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => {});
+      openAt("?q=City&sort=name&sort=-population&sort=country&page=2&size=25");
+      const user = userEvent.setup({ delay: null });
+      const config = {
+        ...CITY_PAGE,
+        buildColumns: throwingNameColumns,
+        search: () => Promise.resolve(rows),
+      };
+
+      render(<DatasetPage config={config} />);
+      await screen.findByText(/could not be displayed/);
+      expect(window.location.search).toContain("sort=name");
+
+      await user.click(screen.getByRole("button", { name: "Show it again" }));
+
+      await waitFor(() => {
+        expect(window.location.search).toBe(
+          "?q=City&sort=-population&sort=country&page=2&size=25",
+        );
+      });
+      await screen.findByText(/^Page 2 of/);
+      expect(screen.queryByText(/could not be displayed/)).toBeNull();
+      expect(consoleError).toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["sort=name&sort=country&sort=-population", "?sort=-population&page=2"],
+    ["sort=name&sort=country", "?page=2"],
+  ])("drops both failing sorts of ?%s", async (sorts, left) => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    openAt(`?${sorts}&page=2`);
+    const user = userEvent.setup({ delay: null });
+    const config = {
+      ...pageOf(),
+      buildColumns: (...given: Parameters<typeof throwingNameColumns>) =>
+        throwingNameColumns(...given).map((column, _, all) =>
+          column.id === "country"
+            ? {
+                ...column,
+                compare: required(all[0], "the name column").compare,
+              }
+            : column,
+        ),
+    };
+
+    render(<DatasetPage config={config} />);
+    await user.click(
+      await screen.findByRole("button", { name: "Show it again" }),
+    );
+
+    await screen.findByText(/^Page 2 of/);
+    expect(window.location.search).toBe(left);
+    expect(consoleError).toHaveBeenCalled();
+  });
+
+  it("keeps a working sort through a later error that is not its own", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    openAt("?sort=-population");
+    const user = userEvent.setup({ delay: null });
+    let broken = false;
+    /** City columns whose name cell can be told to throw. */
+    const buildColumns: (typeof CITY_PAGE)["buildColumns"] = (...given) =>
+      CITY_PAGE.buildColumns(...given).map((column) =>
+        column.id === "name"
+          ? {
+              ...column,
+              renderCell: (row) => {
+                if (broken) throw new Error("cell broke");
+                return row.name;
+              },
+            }
+          : column,
+      );
+    render(<DatasetPage config={{ ...pageOf(), buildColumns }} />);
+    await screen.findByRole("table");
+
+    for (let time = 0; time < 2; time += 1) {
+      broken = true;
+      // Draws the cells again without a change to the view.
+      act(() => setLocaleChoice(time === 0 ? "fr" : "en"));
+      const again = await screen.findByRole("button", {
+        name: /Show it again|Afficher à nouveau/,
+      });
+      broken = false;
+      await user.click(again);
+      await screen.findByRole("table");
+
+      expect(window.location.search).toBe("?sort=-population");
+    }
+    expect(consoleError).toHaveBeenCalled();
+  });
+
+  it("keeps a working sort each time a different one fails", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    openAt("?sort=-population");
+    const user = userEvent.setup({ delay: null });
+
+    render(
+      <DatasetPage
+        config={{ ...pageOf(), buildColumns: throwingNameColumns }}
+      />,
+    );
+    await screen.findByRole("table");
+
+    for (let time = 0; time < 2; time += 1) {
+      await user.click(screen.getByRole("button", { name: "City" }));
+      await user.click(
+        await screen.findByRole("button", { name: "Show it again" }),
+      );
+
+      expect(
+        await screen.findByRole("columnheader", { name: "Population" }),
+      ).toHaveAttribute("aria-sort", "descending");
+      expect(window.location.search).toBe("?sort=-population");
+    }
+    expect(consoleError).toHaveBeenCalled();
+  });
 
   it("carries a tracking parameter and an unrecognized key through a write, behind the keys it owns", async () => {
     const user = userEvent.setup({ delay: null });
