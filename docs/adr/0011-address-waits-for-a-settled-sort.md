@@ -1,6 +1,6 @@
 # 11. The address waits for a sort to reach the screen
 
-Status: accepted
+Status: accepted, extended by [30](0030-a-failing-linked-sort-is-dropped.md)
 Date recorded: 2026-09-30
 
 ## Context

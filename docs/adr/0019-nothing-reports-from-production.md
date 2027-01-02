@@ -1,6 +1,6 @@
 # 19. Nothing reports from production
 
-Status: accepted
+Status: accepted, superseded in part by [30](0030-a-failing-linked-sort-is-dropped.md)
 Date recorded: 2026-10-07
 
 ## Context

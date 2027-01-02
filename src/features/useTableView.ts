@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   DEFAULT_TABLE_STATE,
   applyTableAction,
@@ -13,13 +13,18 @@ import {
   type TableState,
 } from "yet-another-react-table";
 
-import { laterSortsKey } from "../components/DataTable/tableState";
+import {
+  MAX_SORTS,
+  effectiveSorts,
+  laterSortsKey,
+} from "../components/DataTable/tableState";
 import type { PageId } from "../i18n/catalogs/en";
 import {
   readColumnWidths,
   saveColumnWidths,
   subscribeColumnWidths,
 } from "./DatasetPage/columnWidthStore";
+import { RecoveryContext } from "./RootLayout/recoveryContext";
 
 /** How long typing has to pause before the term is committed. */
 const SEARCH_DEBOUNCE_MS = 150;
@@ -45,17 +50,45 @@ function readView<T, Id extends string>(
 }
 
 /**
- * The view state the page types share: address, handlers, search box and widths.
- * ponytail: a throwing sort the address already names throws again on reset.
+ * The view to retry with. The first retry keeps every sort, the next ones leave
+ * out one each, then three sorts are tried alone, and after those none is left.
  */
+function viewForAttempt<Id extends string>(
+  view: TableState<Id>,
+  columnIds: readonly Id[],
+  attempt: number,
+): TableState<Id> {
+  if (attempt === 0) return view;
+  const sorts = effectiveSorts(columnIds, view);
+  const { length } = sorts;
+  let left: readonly ColumnSort<Id>[] = [];
+  if (attempt <= length) left = sorts.toSpliced(-attempt, 1);
+  // With fewer than three, leaving one out has already tried each alone.
+  else if (length === MAX_SORTS)
+    left = sorts.slice(attempt - length - 1, attempt - length);
+  const [first, ...later] = left;
+  return {
+    ...view,
+    sortColumnId: first?.columnId ?? null,
+    sortDirection: first?.direction ?? null,
+    thenSortBy: later,
+  };
+}
+
+/** The view state the page types share: address, handlers, search box and widths. */
 export function useTableView<T, Id extends string>({
   page,
   columnIds,
   columns,
   waitsForSort,
 }: TableViewOptions<T, Id>) {
+  const { attempt, endRecovery } = useContext(RecoveryContext);
+
   // Read here first, so the first render is already the restored view.
-  const [state, setState] = useState(() => readView(columnIds, columns));
+  const [linked] = useState(() => readView(columnIds, columns));
+  const [state, setState] = useState(() =>
+    waitsForSort ? viewForAttempt(linked, columnIds, attempt) : linked,
+  );
 
   // Beside the view state, not in it, so no width reaches the address.
   const [columnWidths, setColumnWidths] = useState(() =>
@@ -72,11 +105,12 @@ export function useTableView<T, Id extends string>({
   );
 
   // The sorts last on screen, so a sort that fails across frames stays out of
-  // the address.
+  // the address. They start as the linked ones, so a retry with fewer is written
+  // only once it has worked.
   const [settledSort, setSettledSort] = useState(() => ({
-    sortColumnId: state.sortColumnId,
-    sortDirection: state.sortDirection,
-    thenSortBy: state.thenSortBy,
+    sortColumnId: linked.sortColumnId,
+    sortDirection: linked.sortDirection,
+    thenSortBy: linked.thenSortBy,
   }));
   const sortPending =
     waitsForSort &&
@@ -92,6 +126,7 @@ export function useTableView<T, Id extends string>({
       sortDirection: SortDirection | null,
       thenSortBy?: readonly ColumnSort<Id>[],
     ) => {
+      endRecovery();
       setSettledSort((settled) =>
         settled.sortColumnId === sortColumnId &&
         settled.sortDirection === sortDirection &&
@@ -100,7 +135,7 @@ export function useTableView<T, Id extends string>({
           : { sortColumnId, sortDirection, thenSortBy },
       );
     },
-    [],
+    [endRecovery],
   );
 
   // What is in the box, which is not yet what the table was asked for.
@@ -131,14 +166,22 @@ export function useTableView<T, Id extends string>({
 
   // The functional updater form keeps these dependency arrays empty.
   /** Cycles one column's sort. */
-  const handleSort = useCallback((columnId: Id) => {
-    setState((view) => applyTableAction(view, { type: "sort", columnId }));
-  }, []);
+  const handleSort = useCallback(
+    (columnId: Id) => {
+      endRecovery();
+      setState((view) => applyTableAction(view, { type: "sort", columnId }));
+    },
+    [endRecovery],
+  );
 
   /** Takes the whole list of sorts. */
-  const handleSortsChange = useCallback((sorts: readonly ColumnSort<Id>[]) => {
-    setState((view) => applyTableAction(view, { type: "sorts", sorts }));
-  }, []);
+  const handleSortsChange = useCallback(
+    (sorts: readonly ColumnSort<Id>[]) => {
+      endRecovery();
+      setState((view) => applyTableAction(view, { type: "sorts", sorts }));
+    },
+    [endRecovery],
+  );
 
   /** Goes to another page. */
   const handlePageChange = useCallback((next: number) => {
@@ -232,7 +275,7 @@ export function useTableView<T, Id extends string>({
       columnWidths,
       onColumnWidthsChange: handleColumnWidthsChange,
       onFiltersChange: handleFiltersChange,
-      onSortSettled: waitsForSort ? handleSortSettled : undefined,
+      onSortSettled: handleSortSettled,
     },
     searchBox: {
       value: searchInput,

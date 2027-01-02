@@ -35,5 +35,6 @@ Most of these were made during the build and written down on 2026-09-15, so the 
 | [27](0027-server-page-writes-its-address-at-once.md) | The server page writes its address as soon as the user asks                            |
 | [28](0028-a-mock-server-in-the-published-demo.md)    | The published demo runs a mock server on a page of its own                             |
 | [29](0029-the-logo-colors-stay-in-the-demo.md)       | The logo colors are the demo's and not in the package                                  |
+| [30](0030-a-failing-linked-sort-is-dropped.md)       | A page that keeps failing comes back without the sort that fails                       |
 
 [Front-end practices](../frontend-practices.md) is the survey these sit under: what the repo already does, what it has adopted, and what it weighed and skipped.
