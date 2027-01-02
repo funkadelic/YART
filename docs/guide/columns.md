@@ -41,6 +41,25 @@ A custom `compare` gets the direction and returns the order for that direction, 
 
 The header and the cells both come from the column array, so adding or reordering a column is one edit.
 
+## Formatting cells
+
+`renderCell` returns what a cell shows: text or any React node. Its second argument is the whole row, so a cell can combine several fields. This one links each part's name to its page and adds the SKU:
+
+```tsx
+col.key("name", {
+  label: "Part",
+  renderCell: (name, part) => (
+    <a href={`/parts/${encodeURIComponent(part.sku)}`}>
+      {name} ({part.sku})
+    </a>
+  ),
+});
+```
+
+To format a single cell differently, check the value or the row inside the function.
+
+Sorting and column filters still use the column's own value, not what `renderCell` returns. Here the column sorts by `name` alone. To sort or filter on a combined value, compute it with `accessor`.
+
 ## Hiding columns
 
 Pass `onHiddenColumnsChange`, turn it into a `hiddenColumns` action, and give `labels` a `columnVisibility` entry, which `englishTableLabels` already has. Without both the handler and the label, no control renders. The checkboxes open from a Columns menu above the table.
