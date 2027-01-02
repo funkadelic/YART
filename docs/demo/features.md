@@ -52,7 +52,7 @@ What the three demo pages do: [cities](https://funkadelic.github.io/YART/), [fil
 - Above 768px a column can also be resized by dragging its edge in the header. The next column gives up the space, so the table keeps its width, and the last column's slider trades with the one before it. A resize stops when either column reaches 6rem
 - At 768px and below there is no drag. Each slider sets a width in pixels, and a column gets no narrower than its content
 - The two layouts keep separate widths, and the reset clears only the one on screen
-- Each page remembers its widths in this browser, apart from the other pages, and keeps them out of the address
+- Each page remembers its widths in this browser, apart from the other pages, and keeps them out of the address. A change shows in other open tabs of the same page
 
 ## Server mode
 

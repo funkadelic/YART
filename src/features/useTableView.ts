@@ -18,6 +18,7 @@ import type { PageId } from "../i18n/catalogs/en";
 import {
   readColumnWidths,
   saveColumnWidths,
+  subscribeColumnWidths,
 } from "./DatasetPage/columnWidthStore";
 
 /** How long typing has to pause before the term is committed. */
@@ -59,6 +60,15 @@ export function useTableView<T, Id extends string>({
   // Beside the view state, not in it, so no width reaches the address.
   const [columnWidths, setColumnWidths] = useState(() =>
     readColumnWidths(page, columnIds),
+  );
+
+  // A drag in progress goes on over the new widths, and its release wins.
+  useEffect(
+    () =>
+      subscribeColumnWidths(page, () => {
+        setColumnWidths(readColumnWidths(page, columnIds));
+      }),
+    [page, columnIds],
   );
 
   // The sorts last on screen, so a sort that fails across frames stays out of
