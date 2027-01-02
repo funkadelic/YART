@@ -27,6 +27,13 @@ const good = () => Response.json({ rowCount: 1 });
 /** An answer with an error status and nothing else. */
 const failing = (status: number) => new Response(null, { status });
 
+/** A fetch that never answers. As the platform's own does, an abort rejects it. */
+const stalled: typeof fetch = (_, init) =>
+  new Promise((_resolve, reject) => {
+    const signal = init!.signal!;
+    signal.addEventListener("abort", () => reject(signal.reason as Error));
+  });
+
 /** Runs the faked clock on, with everything it wakes. */
 const advance = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
@@ -66,6 +73,82 @@ describe("requestPage with no mock server", () => {
     expect(fetched).not.toHaveBeenCalled();
     expect(onRetry).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("gives up on a start that stalls, reloads if asked again, and uses a late one", async () => {
+    const reload = vi.fn();
+    vi.stubGlobal("location", { reload });
+    let finish = () => {};
+    startWorker.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    fetched.mockResolvedValue(good());
+    const { outcome, done } = await start();
+
+    await advance(59_999);
+    expect(done()).toBe(false);
+    await advance(1);
+    expect((await outcome).error).toMatchObject({ code: "transport" });
+    expect(reload).not.toHaveBeenCalled();
+
+    await start();
+    expect(reload).toHaveBeenCalledOnce();
+    expect(fetched).not.toHaveBeenCalled();
+
+    finish();
+    await advance(0);
+    const late = await start();
+
+    expect((await late.outcome).value).toEqual({ rowCount: 1 });
+    expect(reload).toHaveBeenCalledOnce();
+    expect(startWorker).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("requestPage time limit", () => {
+  it("retries a request that got no answer in time", async () => {
+    fetched.mockImplementationOnce(stalled).mockResolvedValueOnce(good());
+    const onRetry = vi.fn();
+    const { outcome } = await start({ onRetry });
+
+    await advance(14_999 + 500);
+    expect(onRetry).not.toHaveBeenCalled();
+    await advance(1);
+
+    expect((await outcome).value).toEqual({ rowCount: 1 });
+    expect(onRetry).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("gives up when every attempt stalls", async () => {
+    fetched.mockImplementation(stalled);
+    const { outcome, done } = await start();
+
+    await advance(4 * 15_000 + 3_500 - 1);
+    expect(done()).toBe(false);
+    await advance(1);
+
+    expect((await outcome).error).toMatchObject({ code: "transport" });
+    expect(fetched).toHaveBeenCalledTimes(4);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("covers a body that stalls after the headers", async () => {
+    fetched.mockImplementationOnce((url, init) => {
+      const response = good();
+      vi.spyOn(response, "json").mockImplementation(() => stalled(url, init));
+      return Promise.resolve(response);
+    });
+    fetched.mockResolvedValueOnce(good());
+    const { outcome } = await start();
+
+    await advance(15_500);
+
+    expect((await outcome).value).toEqual({ rowCount: 1 });
+    expect(fetched).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -168,16 +251,7 @@ describe("requestPage retries", () => {
 
 describe("requestPage abort", () => {
   it("rejects at once when aborted during a request, and asks no more", async () => {
-    // As the platform's own fetch does: the abort rejects what is in flight.
-    fetched.mockImplementation(
-      (_, init) =>
-        new Promise((_resolve, reject) => {
-          const signal = init!.signal!;
-          signal.addEventListener("abort", () =>
-            reject(signal.reason as Error),
-          );
-        }),
-    );
+    fetched.mockImplementation(stalled);
     const onRetry = vi.fn();
     const { controller, done } = await start({ onRetry });
 
