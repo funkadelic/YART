@@ -7,7 +7,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type FocusEvent,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -27,14 +26,21 @@ import { TableBody } from "./TableBody.js";
 import { TableControls } from "./TableControls.js";
 import type { ColumnWidthLabels } from "./ColumnWidthPanel.js";
 import type { ColumnFilterValues, FilterLabels } from "./ColumnFilters.js";
-import type { SortedColumn, SortLabels } from "./SortPanel.js";
+import type { SortLabels } from "./SortPanel.js";
 import { Pagination, type PaginationLabels } from "./Pagination.js";
 import { tableSorts } from "./tableSorts.js";
 import { useColumnWidths } from "./useColumnWidths.js";
 import { useInlineOverflow } from "../../hooks/useInlineOverflow.js";
 import { useSortedRows } from "../../hooks/useSortedRows.js";
-import { paginate } from "../paginate.js";
-import { serverView, type ServerMode } from "./serverMode.js";
+import {
+  resultsAnnouncement,
+  sortAnnouncement,
+  sortSummary,
+  useAnnouncements,
+} from "./announcements.js";
+import { nothingYet, pageView } from "./pageView.js";
+import { revealFocused } from "./revealFocused.js";
+import type { ServerMode } from "./serverMode.js";
 import styles from "./DataTable.module.scss";
 
 export type {
@@ -215,54 +221,6 @@ function ErrorRegion({
   );
 }
 
-/** Room for a focus ring, which the host draws outside its control. */
-const FOCUS_RING_PX = 4;
-
-/**
- * a11y: scrolls a keyboard-focused control out from under the pinned cell,
- * moving this table's own scroller and nothing else.
- */
-function revealFocused({
-  currentTarget: table,
-  target,
-}: FocusEvent<HTMLTableElement>): void {
-  // Portals bubble here too, and a pressed text field is :focus-visible.
-  if (
-    !table.contains(target) ||
-    !target.matches(":focus-visible:not(:active)")
-  ) {
-    return;
-  }
-  const pinned = [
-    ...table.querySelectorAll(`:scope > * > tr > .${styles.pinned}`),
-  ];
-  if (pinned.some((cell) => cell.contains(target))) return;
-  // The header cell, which spans its column; one exists wherever a cell does.
-  const pin = pinned[0]!.getBoundingClientRect();
-  const box = target.getBoundingClientRect();
-  const rtl = getComputedStyle(table).direction === "rtl";
-  const overlap = rtl ? box.right - pin.left : pin.right - box.left;
-  // The table sits straight inside its scroller.
-  const scroller = table.parentElement!;
-  if (overlap > 0) {
-    const shift = overlap + FOCUS_RING_PX;
-    scroller.scrollLeft += rtl ? shift : -shift;
-  }
-  // WebKit scrolls to the control only after this event, and lands clear of
-  // the pinned cell when told how much of the edge it covers. Undone before
-  // focus moves on, or entering the pinned column would scroll the table.
-  scroller.style.scrollPaddingInlineStart = `${pin.width + FOCUS_RING_PX}px`;
-  const undone = new AbortController();
-  const undo = () => {
-    scroller.style.scrollPaddingInlineStart = "";
-    undone.abort();
-  };
-  const { signal } = undone;
-  target.addEventListener("blur", undo, { signal });
-  // A control removed while focused may never blur, but Tab is still a key press.
-  document.addEventListener("keydown", undo, { capture: true, signal });
-}
-
 /** The scroller's base class, plus one for each state or option that is on. */
 function containerClassName(
   busy: boolean,
@@ -287,130 +245,6 @@ function firstVisibleId<T, Id extends string>(
   hiddenIds: readonly Id[],
 ): Id | undefined {
   return columns.find((column) => !hiddenIds.includes(column.id))?.id;
-}
-
-/** A link can carry a sort nobody pressed, so hasSorted gates the first. */
-function sortAnnouncement(
-  labels: DataTableLabels,
-  sorted: readonly SortedColumn[],
-  hasSorted: boolean,
-): string {
-  if (!hasSorted) return "";
-  const [first] = sorted;
-  if (!first?.columnLabel) return labels.sortClearedAnnouncement;
-  // More than one sort is only in effect with the labels for it.
-  if (sorted.length > 1) return labels.sorts!.announcement(sorted);
-  // The direction travels as a value, because which word it becomes is a
-  // fact about a language.
-  return labels.sortedAnnouncement(first.columnLabel, first.direction);
-}
-
-/**
- * Silent until settled, because a count mid-request or mid-sort names rows
- * about to go.
- */
-function resultsAnnouncement(
-  labels: DataTableLabels,
-  settled: boolean,
-  shown: number,
-  total: number,
-): string {
-  if (!settled) return "";
-  if (total === 0) return labels.emptyAnnouncement;
-  return labels.results(shown, total);
-}
-
-/** Describes the sort for the caption, whose words differ from the region's. */
-function sortSummary(
-  labels: DataTableLabels,
-  sorted: readonly SortedColumn[],
-): string {
-  const [first] = sorted;
-  if (!first) return labels.unsorted;
-  if (sorted.length > 1) return labels.sorts!.summary(sorted);
-  return labels.sortSummary(first.columnLabel, first.direction);
-}
-
-/** The rows to render and the numbers describing them, from a server or sliced here. */
-function pageView<T>(
-  server: ServerMode | undefined,
-  rows: readonly T[],
-  page: number,
-  pageSize: number,
-  asking: boolean,
-) {
-  if (server) {
-    const view = serverView(server, { page, pageSize }, asking);
-    // Decided by the total, since a page past the end can be empty on its own.
-    return { ...view, rows, empty: view.total === 0 };
-  }
-  const slice = paginate(rows, page, pageSize);
-  return {
-    rows: slice.paginatedData,
-    total: rows.length,
-    firstRow: (slice.effectivePage - 1) * pageSize + 1,
-    page: slice.effectivePage,
-    totalPages: slice.totalPages,
-    empty: slice.paginatedData.length === 0,
-  };
-}
-
-/**
- * The text last seen while not held, returned while held. An undefined hold
- * returns the text as it is and stores nothing.
- */
-function useHeldText(text: string, hold: boolean | undefined): string {
-  const [held, setHeld] = useState("");
-  if (hold === false && text !== held) setHeld(text);
-  return hold ? held : text;
-}
-
-/**
- * Whether to show the loading label. Not decided by loading alone, or a refetch
- * would replace the table; work over an empty result has nothing else to show.
- */
-function nothingYet(
-  datasetReady: boolean,
-  working: boolean,
-  total: number,
-): boolean {
-  return !datasetReady || (working && total === 0);
-}
-
-/** What the two live regions could say, and what decides whether they may. */
-interface Announcements {
-  readonly sort: string;
-  readonly results: string;
-  readonly served: boolean;
-  readonly sorting: boolean;
-  readonly loading: boolean;
-  readonly failed: boolean;
-  readonly empty: boolean;
-}
-
-/**
- * a11y: a server's page holds both announcements until it arrives, so an
- * unchanged one is not spoken again. A sort that failed stays unannounced.
- */
-function useAnnouncements({
-  sort,
-  results,
-  served,
-  sorting,
-  loading,
-  failed,
-  empty,
-}: Announcements) {
-  const sortText = useHeldText(
-    sorting ? "" : sort,
-    served ? loading || failed : undefined,
-  );
-  const resultsText = useHeldText(
-    results,
-    // Not over an empty answer, so a second one in a row is still spoken.
-    served ? loading && !failed && !empty : undefined,
-  );
-  return { sortText, resultsText };
 }
 
 /**
