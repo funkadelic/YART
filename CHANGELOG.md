@@ -2,6 +2,15 @@
 
 ## [0.5.2](https://github.com/funkadelic/YART/compare/v0.5.1...v0.5.2) (2027-01-02)
 
+### What's new
+
+* The table works the same as in 0.5.1. The fixes in this version are to the demo.
+* The guide now shows how to format cells with `renderCell`, for example to add a link or combine two fields: https://funkadelic.github.io/YART/docs/guide/columns/#formatting-cells
+* In the demo:
+  * Column widths you change in one tab now show in other open tabs of the same page.
+  * If a shared link holds a sort that fails, "Show it again" now brings the table back and keeps the sorts that work.
+  * On the server page, a request with no answer within 15 seconds is now retried. After three retries the page shows an error with a "Try again" button.
+
 
 ### Fixed
 
