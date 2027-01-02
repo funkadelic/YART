@@ -38,19 +38,6 @@ Shift+click on a column adds it ascending, then turns it descending, then remove
 
 Up to 5,000 rows sort while the table renders. Above that, a sort the table has not kept runs across frames, and the previous order stays on screen, marked busy, until it finishes. A table that opens on such a sort has no previous order, so it shows the `loading` label until then.
 
-```mermaid
-flowchart TD
-    change["Rows or sorts change"] --> any{"Any sort on?"}
-    any -->|no| given["Show the rows as given"]
-    any -->|yes| kept{"Order kept from before?"}
-    kept -->|yes| reuse["Reuse it"]
-    kept -->|no| size{"More than 5,000 rows?"}
-    size -->|no| render["Sort while rendering"]
-    size -->|yes| frames["Sort across frames,<br/>old order, if any,<br/>stays on screen"]
-    render --> settled["onSortSettled"]
-    frames --> settled
-    reuse --> settled
-    given --> settled
-```
+![How a change of rows or sorts is handled. With no sort, the rows show as given. An order kept from before is reused. Otherwise up to 5,000 rows sort while rendering, and more sort across frames while the old order, if any, stays on screen. Every path ends in onSortSettled.](../assets/diagrams/sort-path.svg)
 
 `onSortSettled` runs when the sorts in `state` become the order on screen, so a caller that writes the address can wait for it. In [server mode](server-mode.md#while-a-page-loads) the server sorts, and the call comes when loading ends without an error, paging included. [Decision record 9](../adr/0009-cold-sort-across-frames.md) has the reasoning.

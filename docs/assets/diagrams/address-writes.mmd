@@ -1,0 +1,24 @@
+---
+config:
+  theme: base
+  fontFamily: Arial, Helvetica, sans-serif
+  htmlLabels: false
+  flowchart:
+    htmlLabels: false
+    useMaxWidth: false
+  themeVariables:
+    primaryColor: "#eeeeee"
+    primaryTextColor: "#111111"
+    primaryBorderColor: "#808080"
+    lineColor: "#808080"
+    edgeLabelBackground: "#ffffff"
+---
+flowchart TD
+    address["Address"] -->|"parseTableState on load and on popstate"| state["Table state"]
+    state --> settled{"Sorts on screen yet?"}
+    settled -->|no| wait["Wait for onSortSettled"]
+    wait --> settled
+    settled -->|yes| same{"Same as the address?"}
+    same -->|yes| nothing["Write nothing"]
+    same -->|no| write["replaceState"]
+    write --> address

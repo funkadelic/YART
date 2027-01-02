@@ -52,6 +52,8 @@ python3 -m venv .venv
 
 CI builds the site on every pull request and fails on a broken link. A new page also needs a line in the `nav` list in `zensical.toml`, except a decision record, which the index in `docs/adr/README.md` links.
 
+Diagrams are SVG files in `docs/assets/diagrams/`, so no page loads a script to draw one. Each has its Mermaid source beside it in a `.mmd` file. To change a diagram, edit that file and replace the SVG with one [Mermaid](https://mermaid.js.org/) renders from it, in its [live editor](https://mermaid.live/) for example. The settings at the top of the file keep the text and lines readable on both the light and the dark page. Update the image's alt text too, since it says what the diagram shows.
+
 ## Browser targets
 
 `BUILD_TARGET` in `vite.shared.ts` is the one place the supported browser versions live, shared by the app build and the library build. It names them explicitly instead of taking the bundler default, so a Vite upgrade cannot change which browsers the output targets. Lightning CSS minifies the stylesheet against the same targets, so the array decides both which syntax is lowered and which vendor prefixes the stylesheet gets.

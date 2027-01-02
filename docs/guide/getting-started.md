@@ -2,15 +2,7 @@
 
 The table comes in two pieces. `DataTable<T, Id>` renders any collection and holds no state: the sort, the page, the page size, the search term, the hidden columns and the column filters arrive in one `state` object, and every user action comes back out as a callback. The component above it, the container, keeps that object and decides what comes next. In this app the container is `DatasetPage`.
 
-```mermaid
-flowchart LR
-    container["Container<br/>keeps the state"]
-    table["DataTable<br/>keeps no state"]
-    action["applyTableAction"]
-    container -->|"state, rows, columns, labels"| table
-    table -->|"onSortChange, onPageChange, ..."| action
-    action -->|"next state"| container
-```
+![The state loop. The container keeps the state and passes state, rows, columns and labels to DataTable, which keeps none. DataTable calls onSortChange, onPageChange and the other callbacks, applyTableAction works out the next state, and the container stores it.](../assets/diagrams/table-state.svg)
 
 Start from the [minimal table](https://github.com/funkadelic/YART#a-minimal-table) in the README, which has the install command and the stylesheet import. The shorter examples in the other guide pages spread its props as `tableProps`.
 
