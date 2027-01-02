@@ -51,7 +51,7 @@ What the three demo pages do: [cities](https://funkadelic.github.io/YART/), [fil
 - On the cities and films pages, the download button beside the menus saves every row that matches the search and the filters, not only the page on screen, in the sorted order and without the hidden columns
 - The file holds plain values: a population has no separators, and a runtime is a number of minutes
 - It uses commas. Excel set to French or Spanish regional settings may show each row in one column, and importing the file from its Data tab fixes that
-- The button is disabled while nothing matches. The server page has no button, because it holds one page of films at a time
+- The button is disabled while nothing matches, and until a new search, filter or sort is on screen. The server page has no button, because it holds one page of films at a time
 
 ## Column widths
 

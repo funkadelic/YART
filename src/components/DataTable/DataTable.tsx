@@ -57,7 +57,7 @@ export type {
  */
 const HEADER_ROW_COUNT = 1;
 
-/** What a failed table offers to download. */
+/** What a failed or busy table offers to download. */
 const NO_ROWS: readonly never[] = [];
 
 /** Sorts nothing, so the hook hands a server's rows back as they came. */
@@ -522,7 +522,8 @@ export function DataTable<T, Id extends string>({
         table={table}
         exportFileName={served ? undefined : exportFileName}
         exportLabel={labels.exportRows}
-        exportableRows={errorMessage === null ? sortedRows : NO_ROWS}
+        // Until the new rows settle, these are the last view's.
+        exportableRows={arrived && !sorting ? sortedRows : NO_ROWS}
       />
 
       {body}

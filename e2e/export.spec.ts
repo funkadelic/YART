@@ -53,5 +53,7 @@ test("saves a film's runtime as a number and its lists in one field", async ({
   const { name, text } = await download(page);
 
   expect(name).toBe("films.csv");
-  expect(text).toMatch(/\r\nPulp Fiction,1994,\d+,Quentin Tarantino,/);
+  expect(text).toMatch(
+    /\r\nPulp Fiction,1994,\d+,Quentin Tarantino,action film; action thriller; /,
+  );
 });

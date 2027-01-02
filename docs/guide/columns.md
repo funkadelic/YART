@@ -119,9 +119,9 @@ Pass `exportFileName`, extension included, and give `labels` an `exportRows` ent
 <DataTable {...tableProps} exportFileName="parts.csv" />
 ```
 
-The file holds every row that matches, not only the page on screen, in the sorted order. Hidden columns are left out. With `server` set the table has one page of rows, so no button renders.
+The file holds every row that matches, not only the page on screen, in the sorted order. Hidden columns are left out. The button is disabled while `loading` is true or a sort is running. With `server` set the table has one page of rows, so no button renders.
 
-Each field is the column's own value, not what `renderCell` returns, so numbers stay numbers in a spreadsheet. Set `exportValue` to write something else, for example when the value is an array or an object:
+Each field is the column's own value, not what `renderCell` returns, so numbers stay numbers in a spreadsheet. Set `exportValue` to write something else, for example when the value is a date, an array or an object:
 
 ```tsx
 col.key("tags", {
@@ -131,6 +131,8 @@ col.key("tags", {
 });
 ```
 
-Text that starts with `=`, `+`, `-` or `@` gets a leading `'`, so a spreadsheet does not run it as a formula. The same goes for one of those characters after a semicolon or a line break inside the text.
+A column object you write by hand, without `columns<T>()`, is left out of the file unless it has an `exportValue`.
 
-Fields are separated by commas. Where the computer's regional settings use a decimal comma, as in France and Spain, Excel may open the file with each row in one column. Import it there with **Data > From Text/CSV** and choose the comma as the delimiter.
+Text that starts with `=`, `+`, `-`, `@`, a tab or a line break gets a leading `'`, so a spreadsheet does not run it as a formula. The same goes for `=`, `+`, `-` or `@` after a semicolon or a line break inside the text.
+
+Fields are separated by commas. Where the computer's regional settings use a decimal comma, as in France and Spain, Excel may open the file with each row in one column. Import it there with **Data > From Text/CSV** and choose the comma as the delimiter. Decimals are written with a point, so give those columns their type there with an English locale.

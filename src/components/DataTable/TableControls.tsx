@@ -53,7 +53,7 @@ interface TableControlsProps<T, Id extends string> {
   /** The download's file name, or undefined when the table has no download. */
   readonly exportFileName: string | undefined;
   readonly exportLabel: string | undefined;
-  /** Every row a download holds, in the order on screen. */
+  /** Every row a download holds, empty while there is nothing settled to save. */
   readonly exportableRows: readonly T[];
 }
 
@@ -139,7 +139,8 @@ function ExportButton<T, Id extends string>({
   readonly rows: readonly T[];
   readonly columns: readonly Column<T, Id>[];
 }) {
-  const nothing = rows.length === 0;
+  const nothing =
+    rows.length === 0 || !columns.some(({ exportValue }) => exportValue);
   return (
     <button
       type="button"

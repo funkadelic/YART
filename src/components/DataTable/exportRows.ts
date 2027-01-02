@@ -7,10 +7,10 @@ const BYTE_ORDER_MARK = "\uFEFF";
 const REVOKE_AFTER_MS = 60_000;
 
 /**
- * First characters that make a spreadsheet run text as a formula, with the
- * full-width forms some of them also accept.
+ * Text a spreadsheet can run as a formula, with the full-width forms some of
+ * them also accept.
  */
-const FORMULA_START = /^[=+\-@\t\r\n＝＋－＠]/;
+const FORMULA_START = /^(?:[\t\r\n]| *[=+\-@＝＋－＠])/;
 
 /** A formula after a semicolon or line break, where some Excel setups start a new cell. */
 const INNER_FORMULA = /([;\r\n][ \t"]*)(?=[=+\-@＝＋－＠])/g;
@@ -19,7 +19,7 @@ const INNER_FORMULA = /([;\r\n][ \t"]*)(?=[=+\-@＝＋－＠])/g;
 function csvField<V>(value: V): string {
   if (value == null) return "";
   let text = String(value);
-  if (typeof value !== "number") {
+  if (typeof value !== "number" && typeof value !== "bigint") {
     text = text.replace(INNER_FORMULA, "$1'");
     if (FORMULA_START.test(text)) text = `'${text}`;
   }

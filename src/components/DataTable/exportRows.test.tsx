@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { englishTableLabels } from "../../englishLabels";
 import { collatorFor } from "../../i18n/format";
+import { SYNC_SORT_ROWS } from "../../hooks/useSortedRows";
 import { columns } from "./column";
 import { DataTable, type DataTableProps } from "./DataTable";
 import { rowsToCsv } from "./exportRows";
@@ -63,12 +64,20 @@ describe("rowsToCsv", () => {
     expect(lineFor({ sku })).toBe(`${field},north,1\r\n`);
   });
 
-  it.each(["=1+1", "+1", "-1", "@SUM(A1)", "\t=1", "＝1"])(
-    "keeps a spreadsheet from running the text %j",
-    (sku) => {
-      expect(lineFor({ sku })).toBe(`'${sku},north,1\r\n`);
-    },
-  );
+  it.each([
+    "=1+1",
+    "+1",
+    "-1",
+    "@SUM(A1)",
+    "\t=1",
+    "  =1",
+    "＝1",
+    "＋1",
+    "－1",
+    "＠A1",
+  ])("keeps a spreadsheet from running the text %j", (sku) => {
+    expect(lineFor({ sku })).toBe(`'${sku},north,1\r\n`);
+  });
 
   it.each([
     ["x;=1+1", "x;'=1+1"],
@@ -89,8 +98,15 @@ describe("rowsToCsv", () => {
     );
   });
 
+  it.each(["\r=1", "\n=1"])("escapes and quotes %j", (sku) => {
+    expect(lineFor({ sku })).toBe(`"'${sku[0]}'=1",north,1\r\n`);
+  });
+
   it("leaves a negative number a number", () => {
     expect(lineFor({ qty: -5 })).toBe("a,north,-5\r\n");
+    const col = columns<Part>(collatorFor("en-US"));
+    const big = col.accessor("big", () => -5n, { label: "Big" });
+    expect(rowsToCsv([part({})], [big])).toBe("Big\r\n-5\r\n");
   });
 
   it("escapes a label too", () => {
@@ -152,9 +168,13 @@ describe("the download button", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     saved.length = 0;
+    // A subclass, so the real URL never carries the stubs.
     vi.stubGlobal(
       "URL",
-      Object.assign(URL, { createObjectURL, revokeObjectURL }),
+      class extends URL {
+        static override createObjectURL = createObjectURL;
+        static override revokeObjectURL = revokeObjectURL;
+      },
     );
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
       this: HTMLAnchorElement,
@@ -218,12 +238,45 @@ describe("the download button", () => {
   it.each([
     ["no row matches", { rows: [] }],
     ["the request failed", { errorMessage: "offline" }],
+    ["new rows are on their way", { loading: true }],
+    [
+      "no shown column has a value to save",
+      { columns: COLUMNS.map((c) => ({ ...c, exportValue: undefined })) },
+    ],
   ])("is disabled but focusable when %s", (_when, change) => {
     render(<DataTable {...props} {...change} />);
     expect(button()).toHaveAttribute("aria-disabled", "true");
     button().focus();
     expect(button()).toHaveFocus();
 
+    fireEvent.click(button());
+    expect(saved).toEqual([]);
+  });
+
+  it("waits for a sort across frames, which still shows the last filter's rows", () => {
+    const many = Array.from({ length: SYNC_SORT_ROWS + 1 }, (_, i) =>
+      part({ sku: String(i), bin: "south", qty: i }),
+    );
+    const rows = [part({ sku: "n" }), ...many];
+    /** The table sorted by quantity, filtered to one bin. */
+    const table = (bin: string) => (
+      <DataTable
+        {...props}
+        rows={rows}
+        state={{
+          ...DEFAULT_TABLE_STATE,
+          sortColumnId: "qty",
+          sortDirection: "asc",
+          filters: [{ columnId: "bin", type: "values", values: [bin] }],
+        }}
+      />
+    );
+    const view = render(table("north"));
+    expect(button()).toHaveAttribute("aria-disabled", "false");
+
+    view.rerender(table("south"));
+
+    expect(screen.getByRole("cell", { name: "north" })).toBeInTheDocument();
     fireEvent.click(button());
     expect(saved).toEqual([]);
   });
